@@ -1,4 +1,4 @@
-import { cleanLessonText } from "./lesson-text.ts"
+import { cleanLessonText, splitKnowledgeCheck } from "./lesson-text.ts"
 import { courseBundle as loadGoogleCourse } from "./course-text.ts"
 import type { Loaded } from "./course-text.ts"
 import type { Course } from "./reading-view.ts"
@@ -24,7 +24,7 @@ function escapeHtml(text: string): string {
 
 // videos: the page ids of the course's video lessons. A video lesson is its title and a video stop, so Read Aloud gives it the same
 // button as a video in a public reading; no transcript is kept.
-function privateBundle(records: Awaited<ReturnType<typeof readPrivateReadings>>, videos: Set<string> = new Set()): Bundle {
+export function privateBundle(records: Awaited<ReturnType<typeof readPrivateReadings>>, videos: Set<string> = new Set()): Bundle {
   const bundle: Bundle = { contentObjects: [], articles: [], blocks: [], components: [] }
   records.forEach((record, index) => {
     const article = `${record.pageId}-article`
@@ -32,13 +32,21 @@ function privateBundle(records: Awaited<ReturnType<typeof readPrivateReadings>>,
     bundle.contentObjects.push({ _id: record.pageId, _type: "page", _sortOrder: index, title: record.title })
     bundle.articles.push({ _id: article, _parentId: record.pageId, _sortOrder: 0 })
     bundle.blocks.push({ _id: block, _parentId: article, _sortOrder: 0 })
-    bundle.components.push({
-      _id: `${record.pageId}-text`,
-      _parentId: block,
-      _sortOrder: 0,
-      _component: "text",
-      body: cleanLessonText(record.text).split(/\r?\n/).map((line) => line.trim()).filter(Boolean).map((line) => `<p>${escapeHtml(line)}</p>`).join(""),
-    })
+    const lines = (text: string) => text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).map((line) => `<p>${escapeHtml(line)}</p>`).join("")
+    const cleaned = cleanLessonText(record.text)
+    // A knowledge check is done on Google: it is left out and the page gets a button for it, where it stood. What follows it (the key
+    // takeaway) is read, in an article of its own, since the rest of an article after a review is skipped.
+    const check = splitKnowledgeCheck(cleaned)
+    bundle.components.push({ _id: `${record.pageId}-text`, _parentId: block, _sortOrder: 0, _component: "text", body: lines(check ? check.before : cleaned) })
+    if (check) {
+      bundle.components.push({ _id: `${record.pageId}-check`, _parentId: block, _sortOrder: 1, _component: "mcq", _isQuestionType: true })
+      if (check.after) {
+        const later = `${record.pageId}-article-after`
+        bundle.articles.push({ _id: later, _parentId: record.pageId, _sortOrder: 1 })
+        bundle.blocks.push({ _id: `${record.pageId}-block-after`, _parentId: later, _sortOrder: 0 })
+        bundle.components.push({ _id: `${record.pageId}-text-after`, _parentId: `${record.pageId}-block-after`, _sortOrder: 0, _component: "text", body: lines(check.after) })
+      }
+    }
     if (videos.has(record.pageId)) bundle.components.push({ _id: `${record.pageId}-video`, _parentId: block, _sortOrder: 1, _component: "videoStream" })
   })
   return bundle
@@ -66,7 +74,7 @@ export const privateReadingProvider: ReadingProvider = {
       // Google's page is the only source of order, and the crawl manifest is its saved copy. Without a trusted one no order can be proven.
       const bundle = privateBundle(orderByManifest(records, trusted), new Set((manifest?.lessons ?? []).filter((lesson) => lesson.kind === "video").map((lesson) => lesson.pageId)))
       // No ids: a private page's id is made by the capture, not by Google, so a link built from it would not exist.
-      return { ok: true, bundle, pages: pageList(bundle), ids: [], ...(trusted ? {} : { orderUnchecked: true as const }) }
+      return { ok: true, bundle, pages: pageList(bundle), ids: [], lessonHrefs: Object.fromEntries((manifest?.lessons ?? []).map((lesson) => [lesson.pageId, lesson.href])), ...(trusted ? {} : { orderUnchecked: true as const }) }
     } catch (error) {
       // One damaged file must not take down the Read Aloud overview or the offline worker; the message names no text.
       return {

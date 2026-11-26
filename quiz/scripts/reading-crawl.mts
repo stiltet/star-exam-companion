@@ -8,6 +8,7 @@
 import { type Frame, type Page } from "@playwright/test"
 import { listPacks, loadPack, repoRoot, type Pack } from "../lib/pack.ts"
 import { describeError, maskAddress } from "../lib/debug-log.ts"
+import { expandLessonInPage } from "../lib/lesson-expand.ts"
 import { cleanLessonText } from "../lib/lesson-text.ts"
 import { looksLikePdf, pdfText } from "../lib/pdf-text.ts"
 import { privateReadingRoot, readPrivateReadings, savePrivateReading } from "../lib/private-reading.ts"
@@ -192,6 +193,20 @@ async function noPageText(page: Page): Promise<{ status: "ok"; text: string } | 
   return text ? { status: "ok", text } : { status: "empty" }
 }
 
+// Once the text has settled: open the expandables, read every tab in turn and mark the links, then read the page again. A page that
+// refuses any of that keeps the text it had.
+async function withHiddenParts(frame: Frame, settled: string): Promise<string> {
+  try {
+    const report = await frame.evaluate(expandLessonInPage)
+    debug("lesson.expanded", report)
+    const text = cleanLessonText((await frame.evaluate(() => (document.body ? document.body.innerText : ""))).trim())
+    return text.length >= MIN_TEXT_CHARS ? text : settled
+  } catch (error) {
+    debug("lesson.expand-failed", { error: describeError(error) })
+    return settled
+  }
+}
+
 async function readLesson(page: Page, href: string): Promise<{ status: "ok"; text: string } | { status: "signin" } | { status: "empty" }> {
   const began = Date.now()
   // Not "networkidle": the site keeps loading trackers, so that wait can run out on a page that is already readable.
@@ -219,12 +234,12 @@ async function readLesson(page: Page, href: string): Promise<{ status: "ok"; tex
       sameSince = Date.now()
     } else if (text.length >= MIN_TEXT_CHARS && Date.now() - sameSince >= SETTLE_MS && Date.now() - started >= MIN_WATCH_MS) {
       debug("lesson.settled", { chars: text.length, watchedMs: Date.now() - started })
-      return { status: "ok", text }
+      return { status: "ok", text: await withHiddenParts(frame, text) }
     }
     if (text.length < MIN_TEXT_CHARS && Date.now() - started >= EMPTY_AFTER_MS) return noPageText(page)
     await sleep(600)
   }
-  return last.length >= MIN_TEXT_CHARS ? { status: "ok", text: last } : noPageText(page)
+  return last.length >= MIN_TEXT_CHARS ? { status: "ok", text: await withHiddenParts(frame, last) } : noPageText(page)
 }
 
 const startedAt = Date.now()

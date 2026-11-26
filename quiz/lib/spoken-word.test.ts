@@ -112,3 +112,13 @@ test("a line with a full stop inside splits into clips whose first words line up
   const all = words(line)
   for (const part of sentences(line)) assert.equal(all.slice(part.first).join("").startsWith(part.text), true)
 })
+
+test("a link marker is a clip of its own, between the words before it and the sentence after it", () => {
+  const spoken = sentences("See the made-up guide - LINK - for more. Then it ends.").map((part) => part.text)
+  assert.deepEqual(spoken, ["See the made-up guide", "- LINK -", "for more.", "Then it ends."])
+  assert.deepEqual(sentences("Open the made-up page - LINK -.").map((part) => part.text), ["Open the made-up page", "- LINK -."])
+  assert.deepEqual(sentences("- LINK - only").map((part) => part.text), ["- LINK -", "only"])
+  const text = "A made-up page - LINK - and more."
+  const parts = sentences(text)
+  assert.equal(words(text)[parts[1]!.first]!.trim(), "-")
+})

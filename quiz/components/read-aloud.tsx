@@ -28,7 +28,7 @@ type Props = {
   next: { href: string; title: string } | null
   // The reading on Google Skills, when it has a review: done there, it is ticked off there.
   // direct is false when only the course page could be linked; the button then says so.
-  review: { url: string; direct: boolean } | null
+  review: { url: string; direct: boolean; label?: string } | null
   // Each paragraph a review or a Start button stood before. A page can have several.
   reviewAt: number[]
   // The same reading on Google, when it has videos: most play only there, not on YouTube.
@@ -471,7 +471,7 @@ export function ReadAloud({ place, title, paragraphs, next, review, reviewAt, vi
   const nextId = useId()
   const reviewButton = review && (
     <ActionLink variant="filled" placement={wide} href={review.url} arrow>
-      {review.direct ? "DO THE REVIEW ON GOOGLE" : "OPEN THE COURSE ON GOOGLE TO DO THE REVIEW"}
+      {review.label ?? (review.direct ? "DO THE REVIEW ON GOOGLE" : "OPEN THE COURSE ON GOOGLE TO DO THE REVIEW")}
     </ActionLink>
   )
   const videoButton = video && (
@@ -586,7 +586,7 @@ export function ReadAloud({ place, title, paragraphs, next, review, reviewAt, vi
               onClick={() => playFrom(index)}
               aria-current={now ? "true" : undefined}
               style={scrollMargin}
-              className={`block w-full text-left px-2 ${now ? "shadow-[-4px_0_0_0_var(--foreground)]" : ""} ${paragraph.heading ? (titleIsFirstLine && index === 0 ? PARAGRAPH_HEADING.first : PARAGRAPH_HEADING.other) : ""}`}
+              className={`block w-full min-w-0 text-left px-2 [overflow-wrap:anywhere] ${now ? "shadow-[-4px_0_0_0_var(--foreground)]" : ""} ${paragraph.heading ? (titleIsFirstLine && index === 0 ? PARAGRAPH_HEADING.first : PARAGRAPH_HEADING.other) : ""}`}
             >
               {text}
             </button>

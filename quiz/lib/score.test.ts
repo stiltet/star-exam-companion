@@ -184,3 +184,15 @@ test("an exam's own length decides what a finished exam may claim", () => {
   assert.equal(acceptAnswer(long, { ...pools, examLength: { questions: 60, minutes: 90 } }, now) !== null, false, "90 minutes is that exam's limit")
   assert.equal(acceptAnswer(long, { ...pools, examLength: { questions: 80, minutes: 180 } }, now) !== null, true, "3 hours fits a 180-minute exam")
 })
+
+test("the link marker is said as the word Link, never spelled out", async () => {
+  const { speakable } = await import("./score.ts")
+  assert.equal(speakable("- LINK -"), "Link.")
+  assert.equal(speakable("- LINK -."), "Link.")
+})
+
+test("the plural marker is said as Links", async () => {
+  const { speakable } = await import("./score.ts")
+  assert.equal(speakable("Add these: - LINKS -"), "Add these: Links.")
+  assert.equal(speakable("- LINKS -."), "Links.")
+})

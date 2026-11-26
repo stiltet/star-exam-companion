@@ -163,6 +163,7 @@ pnpm reading:crawl
 ```
 
 With no argument it covers every exam on the server; `pnpm reading:crawl <exam>` limits it to one.
+Before it reads a lesson it opens every expandable and selects each tab in turn, so the text it saves holds all of them (each tab's title just before its own text), and it puts `- LINK -` right after the words of every link, in the same sentence, which Read Aloud says as the word Link with a pause before and after. A web address is never shown or read out: it becomes `- LINK -`, or `- LINKS -` for several in a row. A lesson's knowledge check is left out of the reading and replaced by a Do the knowledge check button that opens the lesson on Google Skills. "(opens in a new tab)" is never read.
 It starts a separate headless Chrome for Testing of its own (the one the browser tests already use, on its own
 profile folder, apart from your everyday Chrome), signs in by pressing the browser's **Continue as** button for your saved Google
 account when Google Skills offers it, or else the site's **Sign in** and **Sign in with Google** buttons, and closes it when it ends. A lesson delivered as a PDF is read too: the command fetches it in memory and extracts its text. The first time only, sign in to Google Skills once in a

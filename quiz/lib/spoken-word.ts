@@ -26,6 +26,19 @@ export function spokenWord(text: string, time: number, duration: number): number
   return last
 }
 
+// "- LINK -", possibly with punctuation after the last dash, as three words of a text.
+function isLinkMarkerAt(list: string[], index: number): boolean {
+  return list[index]?.trim() === "-" && /^LINKS?$/.test(list[index + 1]?.trim() ?? "") && /^-[.,;:!?)]*$/.test(list[index + 2]?.trim() ?? "")
+}
+
+function inMarker(list: string[], index: number): boolean {
+  return isLinkMarkerAt(list, index) || isLinkMarkerAt(list, index - 1) || isLinkMarkerAt(list, index - 2)
+}
+
+function markerEnd(list: string[], index: number): number {
+  return isLinkMarkerAt(list, index) ? index + 2 : isLinkMarkerAt(list, index - 1) ? index + 1 : index
+}
+
 // The sentences of a text, each with the index in words(text) of its first word. Read Aloud
 // speaks one clip per sentence, so the estimated word cannot drift past a full stop.
 // Abbreviations such as "e.g." and initials such as "A." do not end a sentence.
@@ -35,6 +48,20 @@ export function sentences(text: string): { text: string; first: number }[] {
   let start = 0
   list.forEach((word, index) => {
     const bare = word.trim()
+    // The capture's "- LINK -" after a link is a clip of its own, so it is said apart from the sentence around it.
+    const markerStarts = isLinkMarkerAt(list, index)
+    if (markerStarts && start < index) {
+      const before = list.slice(start, index).join("").trim()
+      if (before) out.push({ text: before, first: start })
+      start = index
+    }
+    if (inMarker(list, index)) {
+      if (index === markerEnd(list, index)) {
+        out.push({ text: list.slice(start, index + 1).join("").trim(), first: start })
+        start = index + 1
+      }
+      return
+    }
     const ends = /[.?!]["”’)\]]*$/.test(bare) && !/^(e\.g|i\.e|etc|vs|approx|incl)\.$/i.test(bare) && !/^[A-Z]\.$/.test(bare)
     if (index === list.length - 1 || (ends && word !== bare)) {
       const said = list.slice(start, index + 1).join("").trim()

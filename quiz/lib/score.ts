@@ -291,7 +291,8 @@ export function saidHeading(text: string): string {
 }
 
 export function speakable(text: string): string {
-  const said = RESPELLED.reduce((line, [word, spelled]) => line.replace(word, spelled), text.replace(/\*\*/g, ""))
+  // The capture's "- LINK -" after a link is said as the word "Link", not spelled letter by letter.
+  const said = RESPELLED.reduce((line, [word, spelled]) => line.replace(word, spelled), text.replace(/\*\*/g, "").replace(/-\s*LINKS\s*-[.,;:!?)]*/g, "Links.").replace(/-\s*LINK\s*-[.,;:!?)]*/g, "Link."))
   return said.replace(/\b([A-Z]{2,})(s?)\b/g, (_, letters: string, plural: string) => {
     const said = SPOKEN[letters]
     // "frequently asked questions" is plural already, so "FAQs" adds nothing.

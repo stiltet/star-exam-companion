@@ -44,6 +44,9 @@ export default async function ReadingPage({ params }: Props) {
   const google = reviewUrl(course, loaded.ids, list.length, at)
   // A private course's video opens the video lesson itself on Google Skills; its page id is the video's number.
   const watch = course.provider === "private" ? { url: `${course.path}/course_templates/${course.template}/video/${pageId}`, direct: true } : google
+  // A private lesson's knowledge check is done on the lesson's own page on Google Skills; the manifest saved its address.
+  const lessonHref = loaded.lessonHrefs?.[pageId]
+  const check = { url: lessonHref ? `${course.path}${lessonHref}` : google.url, direct: Boolean(lessonHref), label: "DO THE KNOWLEDGE CHECK" }
   const previous = previousLesson(course, list, pageId)
   const following = nextReading(course, list, pageId, ordered)
 
@@ -58,7 +61,7 @@ export default async function ReadingPage({ params }: Props) {
           title={page.title}
           paragraphs={page.paragraphs}
           next={following}
-          review={page.review ? google : null}
+          review={page.review ? (course.provider === "private" ? check : google) : null}
           reviewAt={page.reviewAt}
           video={page.videoAt.length > 0 ? watch : null}
           videoAt={page.videoAt}

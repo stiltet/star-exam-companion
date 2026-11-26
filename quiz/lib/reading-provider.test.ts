@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import test, { afterEach } from "node:test"
 import { pageList, reading } from "./reading.ts"
-import { courseBundle } from "./reading-provider.ts"
+import { courseBundle, privateBundle } from "./reading-provider.ts"
 import { clearCourseCache } from "./course-text.ts"
 import { loadPack } from "./pack.ts"
 import { testRoot } from "./test-pack.ts"
@@ -152,3 +152,21 @@ for (const [name, manifest] of [["no manifest", null], ["an unfinished manifest"
     assert.equal(loaded.pages.length, 4)
   })
 }
+
+test("a private lesson's knowledge check is left out and becomes a review stop, with the key takeaway still read", () => {
+  const text = ["Made-up heading", "Teaching line.", "Knowledge check", "A made-up question?", "Option one", "Option two", "Key takeaway", "Remember this."].join("\n")
+  const bundle = privateBundle([{ pageId: "9", title: "Made-up heading", text, savedAt: "2026-11-27T00:00:00.000Z" }])
+  const page = reading(bundle, "9")
+  assert.ok(page)
+  assert.deepEqual(page.paragraphs.map((paragraph) => paragraph.text), ["Made-up heading", "Teaching line.", "Key takeaway", "Remember this."])
+  assert.equal(page.review, true)
+  assert.deepEqual(page.reviewAt, [2])
+})
+
+test("a private lesson with the knowledge check last keeps its button at the end", () => {
+  const bundle = privateBundle([{ pageId: "9", title: "T", text: "T\nLine.\nKnowledge check\nQuestion?\nOption", savedAt: "2026-11-27T00:00:00.000Z" }])
+  const page = reading(bundle, "9")
+  assert.ok(page)
+  assert.deepEqual(page.paragraphs.map((paragraph) => paragraph.text), ["Line."])
+  assert.equal(page.review, true)
+})
