@@ -41,10 +41,13 @@ function decodeEntities(value: string): string {
 }
 
 // One card to one activity. A card that is not a course or a lab (any other kind of card) is left out, and counted by the caller.
-// A finished card has no bar, so it reads 100. A card with neither tick nor bar is 0. A tick together with a bar below 1 is a
-// disagreement the page should never show: stop rather than choose.
-export function toActivities(cards: RawCard[]): { activities: Activity[]; skipped: number } {
+// done is the tick, or a bar of exactly 1. A finished card has no bar, so it reads 100. A card with neither tick nor bar is 0. A bar
+// below 1 reads at most 99 (a bar of 0.996 is not finished), and a tick together with a bar below 1 is a disagreement the page should
+// never show: stop rather than choose. A name the page lists twice is kept, in order, and returned in `duplicates` so the run reports it.
+export function toActivities(cards: RawCard[]): { activities: Activity[]; skipped: number; duplicates: string[] } {
   const activities: Activity[] = []
+  const seen = new Set<string>()
+  const duplicates: string[] = []
   let skipped = 0
   for (const card of cards) {
     if (card.type !== "course" && card.type !== "lab") {
@@ -53,22 +56,25 @@ export function toActivities(cards: RawCard[]): { activities: Activity[]; skippe
     }
     if (card.name.trim().length === 0) throw new CardsProblem("A card has no name.")
     let percent = 0
+    let full = false
     if (card.progress !== null) {
       const fraction = Number(card.progress)
       if (!/^\d(\.\d+)?$/.test(card.progress) || fraction > 1) {
         throw new CardsProblem(`The card "${card.name}" has a progress value that is not between 0 and 1.`)
       }
-      // A bar that rounds to 100 on a card with no tick is not finished: the file never says 100 per cent with done false.
-      percent = Math.min(Math.round(fraction * 100), 99)
+      full = fraction === 1
+      percent = full ? 100 : Math.min(Math.round(fraction * 100), 99)
     }
     if (card.completed) {
-      if (card.progress !== null && Number(card.progress) < 1) throw new CardsProblem(`The card "${card.name}" shows a done tick and a bar below 100.`)
+      if (card.progress !== null && !full) throw new CardsProblem(`The card "${card.name}" shows a done tick and a bar below 100.`)
       percent = 100
     }
-    activities.push({ name: card.name, kind: card.type, percent, done: card.completed })
+    if (seen.has(card.name)) duplicates.push(card.name)
+    seen.add(card.name)
+    activities.push({ name: card.name, kind: card.type, percent, done: card.completed || full })
   }
   if (activities.length === 0) throw new CardsProblem("The page shows no course or lab cards.")
-  return { activities, skipped }
+  return { activities, skipped, duplicates }
 }
 
 // The grid and the list view must tell the same story: same activities, same order, same numbers.
@@ -88,7 +94,7 @@ export function viewsDisagree(grid: Activity[], list: Activity[]): string | null
 // one-line reason to stop with. Neither address is ever put in the reason.
 export function accountRefusal(wanted: string | undefined, signedIn: string | null): string | null {
   const expected = (wanted ?? "").trim().toLowerCase()
-  if (expected.length === 0) return "PROGRESS_GOOGLE_ACCOUNT is not set."
+  if (expected.length === 0) return "PROGRESS_GOOGLE_ACCOUNT is not set. Set it in your shell to your real Google address (never in a file in the repository)."
   if (signedIn === null) return "Could not confirm which account is signed in."
   if (signedIn.trim().toLowerCase() !== expected) return "The signed-in account is not PROGRESS_GOOGLE_ACCOUNT."
   return null

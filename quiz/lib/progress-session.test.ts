@@ -1,9 +1,9 @@
 import assert from "node:assert/strict"
-import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import test from "node:test"
-import { clearRestorableSession, profileInUse } from "./progress-session.ts"
+import { clearRestorableSession, ensurePrivateFolder, profileInUse } from "./progress-session.ts"
 
 function profile(lockPid: number | null): { dir: string; sessions: string; cookies: string } {
   const dir = mkdtempSync(path.join(tmpdir(), "progress-session-"))
@@ -45,5 +45,21 @@ test("a profile held by a running Chrome is left alone and reported, a lock from
   } finally {
     rmSync(live.dir, { recursive: true, force: true })
     rmSync(dead.dir, { recursive: true, force: true })
+  }
+})
+
+test("a folder for the real account's data is made private, new or already there", () => {
+  const base = mkdtempSync(path.join(tmpdir(), "progress-private-"))
+  try {
+    const fresh = path.join(base, "a", "b")
+    ensurePrivateFolder(fresh)
+    assert.equal(statSync(fresh).mode & 0o077, 0)
+    const loose = path.join(base, "loose")
+    mkdirSync(loose, { mode: 0o755 })
+    chmodSync(loose, 0o755)
+    ensurePrivateFolder(loose)
+    assert.equal(statSync(loose).mode & 0o077, 0)
+  } finally {
+    rmSync(base, { recursive: true, force: true })
   }
 })

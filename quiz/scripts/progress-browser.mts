@@ -3,7 +3,7 @@
 // debugging port, so neither command can reach the other's Chrome. The fetch always starts its own Chrome and never attaches to one.
 import { spawn, type ChildProcess } from "node:child_process"
 import { chromium, type Browser, type BrowserContext, type Page } from "@playwright/test"
-import { clearRestorableSession } from "../lib/progress-session.ts"
+import { clearRestorableSession, ensurePrivateFolder } from "../lib/progress-session.ts"
 import { progressPort, progressProfileFolder } from "../lib/progress-settings.ts"
 import { SITE, sleep } from "./reading-browser.mts"
 
@@ -28,9 +28,15 @@ export async function openProgressBrowser(): Promise<{ opened: ProgressBrowser }
   if (await chromium.connectOverCDP(endpoint).then((found) => found.close().then(() => true), () => false)) {
     return { reason: `Something already listens on port ${port} (an earlier progress fetch, or the progress:login window, may still be open). Close it and run the command again; it never attaches to a running Chrome.` }
   }
-  const cleared = clearRestorableSession(progressProfileFolder())
-  if (!cleared.ok) return { reason: cleared.reason }
-  const child: ChildProcess = spawn(chromium.executablePath(), ["--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${progressProfileFolder()}`], { stdio: "ignore", detached: true })
+  let child: ChildProcess
+  try {
+    ensurePrivateFolder(progressProfileFolder())
+    const cleared = clearRestorableSession(progressProfileFolder())
+    if (!cleared.ok) return { reason: cleared.reason }
+    child = spawn(chromium.executablePath(), ["--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${progressProfileFolder()}`], { stdio: "ignore", detached: true })
+  } catch (error) {
+    return { reason: `Could not start Chrome for Testing (${error instanceof Error ? error.message.split("\n")[0] : String(error)}). Install it once with: pnpm e2e:install` }
+  }
   child.unref()
   let exited = false
   const gone = new Promise<void>((resolve) => child.on("exit", () => { exited = true; resolve() }))

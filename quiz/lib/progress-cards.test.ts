@@ -24,13 +24,23 @@ test("activities carry name, kind, percent and done; other card kinds are left o
   ])
 })
 
-test("an unfinished card never reads 100: a bar of 1 or 0.996 without a tick is 99", () => {
+test("a bar of exactly 1 is done at 100 as the plan says; a bar that only rounds to 100 is 99 and not done", () => {
   const base: RawCard = { name: "A", type: "course", completed: false, progress: null }
-  for (const progress of ["1", "0.996", "0.995"]) {
+  const full = toActivities([{ ...base, progress: "1" }]).activities[0]
+  assert.deepEqual([full?.percent, full?.done], [100, true])
+  for (const progress of ["0.996", "0.995", "0.999999"]) {
     const activity = toActivities([{ ...base, progress }]).activities[0]
     assert.deepEqual([activity?.percent, activity?.done], [99, false], progress)
   }
   assert.deepEqual(toActivities([{ ...base, completed: true, progress: "1" }]).activities[0], { name: "A", kind: "course", percent: 100, done: true })
+})
+
+test("a name listed twice is kept in order and returned as a duplicate, so the run can report it", () => {
+  const card = (name: string): RawCard => ({ name, type: "course", completed: false, progress: null })
+  const { activities, duplicates } = toActivities([card("A"), card("B"), card("A")])
+  assert.deepEqual(activities.map((activity) => activity.name), ["A", "B", "A"])
+  assert.deepEqual(duplicates, ["A"])
+  assert.deepEqual(toActivities([card("A"), card("B")]).duplicates, [])
 })
 
 test("a progress fraction rounds to a whole percent", () => {

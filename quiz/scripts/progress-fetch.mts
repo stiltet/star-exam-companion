@@ -87,7 +87,7 @@ try {
       await writeFile(temporary, `${JSON.stringify(buildProgressFile(exam.id, exam.path, grid.activities, new Date()), null, 2)}\n`, { mode: 0o600 })
       await rename(temporary, file)
       const done = grid.activities.filter((activity) => activity.done).length
-      console.log(`✔ ${exam.id}: ${grid.activities.length} activities read (${done} done, ${grid.skipped} other cards skipped). Written to ${file}`)
+      console.log(`✔ ${exam.id}: ${grid.activities.length} activities read (${done} done, ${grid.skipped} other cards skipped${grid.duplicates.length > 0 ? `, duplicate names kept: ${grid.duplicates.join(", ")}` : ""}). Written to ${file}`)
     } catch (error) {
       failed += 1
       // A page that was sent away shows an error page instead of its cards, so the guard's report comes first.

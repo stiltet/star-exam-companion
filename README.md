@@ -206,7 +206,7 @@ secondary account above. It always starts its own headless Chrome and never atta
 
 It opens only the account page, to confirm who is signed in, and each exam's path page. When the signed-in address is not
 `PROGRESS_GOOGLE_ACCOUNT`, or cannot be confirmed, it stops with one line, opens nothing else and writes nothing. It never opens a lesson,
-course page, quiz or lab (Google counts an opened lesson as completed): any other navigation is refused, and tabs Chrome restores from
+course page, quiz or lab (Google counts an opened lesson as completed): any other page of the site is refused, in a tab, a popup or a frame, and tabs Chrome restores from
 the last session, or that the page opens, are closed unread. It reads the grid view and the list view and stops when they disagree.
 Close the `progress:login` window before a fetch: the open window holds the profile.
 Before Chrome starts it deletes the profile's saved session (the list of tabs to restore), so "Continue where you left off" never reopens a
