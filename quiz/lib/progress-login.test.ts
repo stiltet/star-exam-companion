@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"
-import { spawnSync } from "node:child_process"
+import { spawn, spawnSync } from "node:child_process"
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
@@ -26,13 +26,18 @@ test("progress-login refuses the crawl's profile folder and opens no window", ()
   }
 })
 
+import type { ChildProcess } from "node:child_process"
+let chromeStandIn: ChildProcess | null = null
+
 test("progress-login stops, and says so, when Chrome already holds the progress profile, instead of printing a false success", () => {
   const base = mkdtempSync(path.join(tmpdir(), "progress-login-"))
   try {
     const profile = path.join(base, "profile")
     mkdirSync(profile)
-    // The lock names this test's own process, which is alive, as a running Chrome's lock names that Chrome.
-    symlinkSync(`example-host-${process.pid}`, path.join(profile, "SingletonLock"))
+    // The lock names a live process whose command line says chrome, as a running Chrome's lock names that Chrome.
+    const standIn = spawn(process.execPath, ["-e", "setTimeout(() => {}, 60000)", "chrome-stand-in"], { stdio: "ignore" })
+    chromeStandIn = standIn
+    symlinkSync(`example-host-${standIn.pid}`, path.join(profile, "SingletonLock"))
     const run = spawnSync(process.execPath, ["scripts/progress-login.mts"], {
       cwd: path.join(testRoot, "quiz"),
       env: { ...process.env, NO_COLOR: "1", PROGRESS_PROFILE_DIR: profile, READING_PROFILE_DIR: path.join(base, "crawl"), PROGRESS_CDP_PORT: "40334" },
@@ -43,6 +48,7 @@ test("progress-login stops, and says so, when Chrome already holds the progress 
     assert.match(run.stderr, /Chrome already holds the progress profile/)
     assert.ok(!run.stdout.includes("Window closed"))
   } finally {
+    chromeStandIn?.kill()
     rmSync(base, { recursive: true, force: true })
   }
 })

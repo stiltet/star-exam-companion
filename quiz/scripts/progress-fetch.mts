@@ -7,13 +7,14 @@
 //
 // PROGRESS_GOOGLE_ACCOUNT (an environment variable) names the real address. When the signed-in address is not that account, or cannot be
 // confirmed, the command stops with one line and writes nothing; no path page is even opened.
-import { chmod, mkdir, rename, stat, writeFile } from "node:fs/promises"
+import { rename, rm, stat, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { CardsProblem, accountRefusal, buildProgressFile, toActivities, viewsDisagree, type RawCard } from "../lib/progress-cards.ts"
 import { progressExams, type ProgressExam } from "../lib/progress-exams.ts"
+import { ensurePrivateFolder } from "../lib/progress-session.ts"
 import { repoRoot } from "../lib/pack.ts"
 import { SITE, signedInAs } from "./reading-browser.mts"
-import { openProgressBrowser, progressOutFolder, wrongProfileReason } from "./progress-browser.mts"
+import { openProgressBrowser, progressCardsWaitMs, progressOutFolder, wrongProfileReason } from "./progress-browser.mts"
 import type { Page } from "@playwright/test"
 
 // Inside the browser section a stop is thrown, so the finally block still closes Chrome.
@@ -57,9 +58,14 @@ const found = progressExams(repoRoot())
 const known = found.exams.map((exam) => exam.id)
 if (target !== "all" && !known.includes(target)) stop(`Unknown exam "${target}". Exams with a learning path: ${known.join(", ") || "none"}.`, 2)
 const selected: ProgressExam[] = found.exams.filter((exam) => target === "all" || exam.id === target)
-if (selected.length === 0) stop("No exam names a learning path.", 2)
+if (selected.length === 0) stop("No exam names a learning path. Add a learningPath address to an exam's pack.json, or add the exam with /add-exam.", 2)
 
-const started = await openProgressBrowser()
+let started: Awaited<ReturnType<typeof openProgressBrowser>>
+try {
+  started = await openProgressBrowser()
+} catch (error) {
+  stop(`Could not start the browser: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`)
+}
 if ("reason" in started) stop(started.reason)
 const { page, close, blocked, allowPath } = started.opened
 let failed = 0
@@ -71,7 +77,7 @@ try {
     try {
       allowPath(exam.path)
       await page.goto(`${SITE}/paths/${exam.path}`, { waitUntil: "domcontentloaded", timeout: 60_000 })
-      await page.waitForSelector("ql-activity-card", { state: "attached", timeout: Number(process.env.PROGRESS_CARDS_WAIT_MS || 30_000) })
+      await page.waitForSelector("ql-activity-card", { state: "attached", timeout: progressCardsWaitMs() })
       const grid = toActivities(await readCards(page))
       // The list view: the view switch only changes how the same cards look. Both reads must agree.
       await page.locator("#view-selector").getByRole("button", { name: "List" }).click({ timeout: 10_000 })
@@ -80,12 +86,17 @@ try {
       const disagreement = viewsDisagree(grid.activities, list.activities)
       if (disagreement) throw new StopRun(disagreement)
       if (blocked.length > 0) throw new StopRun(`The page tried to navigate away (${blocked.length} time(s)); nothing written.`)
-      await mkdir(out, { recursive: true, mode: 0o700 })
-      await chmod(out, 0o700)
+      ensurePrivateFolder(out)
       const file = path.join(out, `${exam.id}.json`)
       const temporary = `${file}.${process.pid}.tmp`
-      await writeFile(temporary, `${JSON.stringify(buildProgressFile(exam.id, exam.path, grid.activities, new Date()), null, 2)}\n`, { mode: 0o600 })
-      await rename(temporary, file)
+      try {
+        await writeFile(temporary, `${JSON.stringify(buildProgressFile(exam.id, exam.path, grid.activities, new Date()), null, 2)}\n`, { mode: 0o600 })
+        await rename(temporary, file)
+      } catch (error) {
+        // A half-written file holds the learner's progress: it is removed, and the exam's earlier file is left as it was.
+        await rm(temporary, { force: true })
+        throw error
+      }
       const done = grid.activities.filter((activity) => activity.done).length
       console.log(`✔ ${exam.id}: ${grid.activities.length} activities read (${done} done, ${grid.skipped} other cards skipped${grid.duplicates.length > 0 ? `, duplicate names kept: ${grid.duplicates.join(", ")}` : ""}). Written to ${file}`)
     } catch (error) {
@@ -106,4 +117,6 @@ try {
   await close()
 }
 if (found.skipped.length > 0 && target === "all") console.log(`Skipped, no learning path in pack.json: ${found.skipped.join(", ")}`)
+// A file's fetchedAt is the last run that worked for that exam: an exam that failed keeps its earlier file.
+if (failed > 0) console.error(`✖ ${failed} of ${selected.length} ${selected.length === 1 ? "exam" : "exams"} failed (see above); a failed exam keeps its earlier file.`)
 process.exit(failed > 0 ? 1 : 0)

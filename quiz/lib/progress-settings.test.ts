@@ -1,7 +1,9 @@
 import assert from "node:assert/strict"
-import { readFileSync } from "node:fs"
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from "node:fs"
+import { tmpdir } from "node:os"
+import path from "node:path"
 import test from "node:test"
-import { crawlProfileFolder, progressOutFolder, progressPort, progressProfileFolder, wrongProfileReason } from "./progress-settings.ts"
+import { crawlProfileFolder, progressCardsWaitMs, progressOutFolder, progressPort, progressProfileFolder, wrongProfileReason } from "./progress-settings.ts"
 
 // The settings progress-browser and progress-login use. The progress commands must never share a browser, a profile or a port with the reading crawl, which signs in with another account.
 
@@ -61,7 +63,25 @@ test("progress-browser: the settings replace the defaults, and a shared profile 
 test("progress-browser guards against the crawl's real defaults: the folder name and the port are still the ones reading-browser uses", () => {
   // The guard copies two facts from the crawl's file. If the crawl changes either, this fails and the guard is updated with it.
   const crawl = readFileSync(new URL("../scripts/reading-browser.mts", import.meta.url), "utf8")
-  assert.match(crawl, /"cft-profile"/)
-  assert.match(crawl, /READING_CDP_URL \|\| "http:\/\/127\.0\.0\.1:9222"/)
-  assert.match(crawl, /process\.env\.READING_PROFILE_DIR/)
+  assert.match(crawl, /return path\.join\(base, "star-exam-companion", "cft-profile"\)/)
+  assert.match(crawl, /export const ENDPOINT = process\.env\.READING_CDP_URL \|\| "http:\/\/127\.0\.0\.1:9222"/)
+  assert.match(crawl, /if \(process\.env\.READING_PROFILE_DIR\) return process\.env\.READING_PROFILE_DIR/)
+})
+
+test("a link to the crawl's profile is the crawl's profile, and the cards wait setting ignores anything that is not a positive number", async () => {
+  const base = mkdtempSync(path.join(tmpdir(), "progress-settings-"))
+  try {
+    mkdirSync(path.join(base, "crawl"))
+    symlinkSync(path.join(base, "crawl"), path.join(base, "link"))
+    await withEnv({ ...clean, PROGRESS_PROFILE_DIR: path.join(base, "link"), READING_PROFILE_DIR: path.join(base, "crawl") }, () => {
+      assert.match(wrongProfileReason() ?? "", /crawl's profile folder/)
+    })
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+  for (const [value, expected] of [[undefined, 30_000], ["2000", 2000], ["abc", 30_000], ["0", 30_000], ["-5", 30_000], ["", 30_000]] as const) {
+    await withEnv({ PROGRESS_CARDS_WAIT_MS: value }, () => {
+      assert.equal(progressCardsWaitMs(), expected, String(value))
+    })
+  }
 })

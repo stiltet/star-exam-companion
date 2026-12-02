@@ -27,5 +27,6 @@ which uses another account. An agent never runs the sign-in step: it opens a win
 
 - The signed-in account is not `PROGRESS_GOOGLE_ACCOUNT`, or cannot be confirmed: the command stops with one line, opens no learning
   path page and writes nothing. Run step 1 again with the right account.
-- Chrome already holds the profile: close the login window or the earlier run, then run the command again.
+- Chrome already holds the profile: close the login window, or stop a fetch that is still running (a headless one has no window:
+  `pkill -f progress-profile`), then run the command again.
 - The grid and the list view disagree, or a card cannot be read: that exam stops with the reason and the others still run; the exit code is 1.

@@ -5,7 +5,7 @@
 // Skills home page, never on a lesson, because progress:fetch refuses to start while the window is open.
 import { spawn } from "node:child_process"
 import { chromium } from "@playwright/test"
-import { ensurePrivateFolder, profileInUse } from "../lib/progress-session.ts"
+import { CHROME_BUSY_HELP, ensurePrivateFolder, profileInUse } from "../lib/progress-session.ts"
 import { SITE } from "./reading-browser.mts"
 import { progressProfileFolder, wrongProfileReason } from "./progress-browser.mts"
 
@@ -15,7 +15,7 @@ if (wrong) {
   process.exit(1)
 }
 if (profileInUse(progressProfileFolder())) {
-  console.error("✖ Chrome already holds the progress profile (an earlier login window or a fetch). Close it and run the command again.")
+  console.error(`✖ Chrome already holds the progress profile. ${CHROME_BUSY_HELP}`)
   process.exit(1)
 }
 ensurePrivateFolder(progressProfileFolder())

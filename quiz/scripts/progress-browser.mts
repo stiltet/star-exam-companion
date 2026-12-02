@@ -3,30 +3,42 @@
 // debugging port, so neither command can reach the other's Chrome. The fetch always starts its own Chrome and never attaches to one.
 import { spawn, type ChildProcess } from "node:child_process"
 import { chromium, type Browser, type BrowserContext, type Page } from "@playwright/test"
-import { clearRestorableSession, ensurePrivateFolder } from "../lib/progress-session.ts"
+import { isRefusedNavigation } from "../lib/progress-guard.ts"
+import { CHROME_BUSY_HELP, clearRestorableSession, ensurePrivateFolder } from "../lib/progress-session.ts"
 import { progressPort, progressProfileFolder } from "../lib/progress-settings.ts"
 import { SITE, sleep } from "./reading-browser.mts"
 
-export { crawlProfileFolder, progressOutFolder, progressPort, progressProfileFolder, wrongProfileReason } from "../lib/progress-settings.ts"
+export { crawlProfileFolder, progressCardsWaitMs, progressOutFolder, progressPort, progressProfileFolder, wrongProfileReason } from "../lib/progress-settings.ts"
 
 export type ProgressBrowser = {
   context: BrowserContext
   page: Page
-  // Top-level navigations (of any tab, popups included) the guard refused (anything but the account page and the allowed path page).
+  // Navigations the guard refused (see lib/progress-guard.ts), as host and path.
   blocked: string[]
   // The one learning path page the guard lets the tab open next (a path number). The account page is always allowed.
   allowPath: (number: number) => void
   close: () => Promise<void>
 }
 
+// Stops the Chrome and the helpers in its process group (it was started detached, as its own group leader), so none keeps the profile
+// and the port. Where a group cannot be signalled, the Chrome itself is.
+function signalChrome(child: ChildProcess, signal: NodeJS.Signals): void {
+  try {
+    if (child.pid) process.kill(-child.pid, signal)
+  } catch {
+    child.kill(signal)
+  }
+}
+
 // Starts a headless Chrome on the progress profile and returns one tab of its own. The saved session is deleted first, so Chrome restores no
-// tabs ("Continue where you left off" would reopen the last ones, perhaps a lesson); a page that still appears is closed at once, unread. Null with a reason when Chrome
-// cannot be started (the login window still open, or the port taken).
+// tabs ("Continue where you left off" would reopen the last ones, perhaps a lesson); the guard is installed before any page of ours exists,
+// and a page that still appears is closed at once, unread. A reason comes back when Chrome cannot be started (the login window still open,
+// the port taken, Chrome for Testing not installed).
 export async function openProgressBrowser(): Promise<{ opened: ProgressBrowser } | { reason: string }> {
   const port = progressPort()
   const endpoint = `http://127.0.0.1:${port}`
   if (await chromium.connectOverCDP(endpoint).then((found) => found.close().then(() => true), () => false)) {
-    return { reason: `Something already listens on port ${port} (an earlier progress fetch, or the progress:login window, may still be open). Close it and run the command again; it never attaches to a running Chrome.` }
+    return { reason: `Something already listens on port ${port}. ${CHROME_BUSY_HELP} It never attaches to a running Chrome.` }
   }
   let child: ChildProcess
   try {
@@ -39,18 +51,37 @@ export async function openProgressBrowser(): Promise<{ opened: ProgressBrowser }
   }
   child.unref()
   let exited = false
+  let spawnError: string | null = null
   const gone = new Promise<void>((resolve) => child.on("exit", () => { exited = true; resolve() }))
-  // Ctrl-C or a kill must not leave a headless Chrome holding the profile and the port.
-  const onSignal = (): void => {
-    child.kill()
-    process.exit(130)
+  // A browser that is not installed fails here, after the spawn call returned.
+  child.on("error", (error) => {
+    spawnError = error.message.split("\n")[0] ?? "unknown error"
+    exited = true
+  })
+  // However this command ends, a Chrome it started must not be left holding the profile and the port.
+  const onExit = (): void => {
+    if (!exited) signalChrome(child, "SIGKILL")
   }
-  process.once("SIGINT", onSignal)
-  process.once("SIGTERM", onSignal)
-  const stopChrome = (): void => {
-    process.off("SIGINT", onSignal)
-    process.off("SIGTERM", onSignal)
-    child.kill()
+  const onSignal = (signal: NodeJS.Signals): void => {
+    signalChrome(child, "SIGKILL")
+    process.exit(signal === "SIGINT" ? 130 : 143)
+  }
+  const onInterrupt = (): void => onSignal("SIGINT")
+  const onTerminate = (): void => onSignal("SIGTERM")
+  process.once("exit", onExit)
+  process.once("SIGINT", onInterrupt)
+  process.once("SIGTERM", onTerminate)
+  const release = (): void => {
+    process.off("SIGINT", onInterrupt)
+    process.off("SIGTERM", onTerminate)
+    process.off("exit", onExit)
+  }
+  // Asks Chrome to leave, waits a few seconds, then kills what is left.
+  const stopChrome = async (): Promise<void> => {
+    release()
+    if (!exited) signalChrome(child, "SIGTERM")
+    await Promise.race([gone, sleep(5_000)])
+    if (!exited) signalChrome(child, "SIGKILL")
   }
   try {
     let browser: Browser | undefined
@@ -59,34 +90,45 @@ export async function openProgressBrowser(): Promise<{ opened: ProgressBrowser }
       if (!browser) await sleep(500)
     }
     if (!browser) {
-      stopChrome()
-      return { reason: "Could not start Chrome on the progress profile. Is the progress:login window still open?" }
+      await stopChrome()
+      return {
+        reason: spawnError
+          ? `Could not start Chrome for Testing (${spawnError}). Install it once with: pnpm e2e:install`
+          : `Could not start Chrome on the progress profile. ${CHROME_BUSY_HELP}`,
+      }
     }
     const connected = browser
     const context = connected.contexts()[0] as BrowserContext
-    const page = await context.newPage()
-    for (const old of context.pages()) if (old !== page) await old.close().catch(() => {})
-    context.on("page", (extra) => {
-      if (extra !== page) void extra.close().catch(() => {})
-    })
     const site = new URL(SITE)
     const blocked: string[] = []
     let allowedPath = ""
+    // The guard comes first, before any page of ours exists, so a page Chrome restored or opened is already under it.
     await context.route("**/*", (route) => {
       const request = route.request()
       if (request.isNavigationRequest()) {
-        const url = new URL(request.url())
-        const onSite = url.host === site.host
-        const allowedPage = url.pathname === "/users/edit" || url.pathname === allowedPath
-        // A tab or popup (top level) may open only the account page and the allowed path page. A frame inside a page may load anything
-        // except another page of the site itself, so an embedded lesson is refused too while the page's own widgets still load.
-        const refused = request.frame().parentFrame() === null ? !(url.protocol === "about:" || (onSite && allowedPage)) : onSite && !allowedPage
+        let refused: boolean
+        try {
+          refused = isRefusedNavigation({ url: request.url(), topLevel: request.frame().parentFrame() === null, siteHost: site.host, allowedPath })
+        } catch {
+          // A request whose frame cannot be read (a worker's) is not one of the page's navigations; refusing it is the safe answer.
+          refused = true
+        }
         if (refused) {
-          blocked.push(`${url.host}${url.pathname}`)
+          try {
+            const url = new URL(request.url())
+            blocked.push(`${url.host}${url.pathname}`)
+          } catch {
+            blocked.push("unreadable address")
+          }
           return route.abort()
         }
       }
       return route.continue()
+    })
+    const page = await context.newPage()
+    for (const old of context.pages()) if (old !== page) await old.close().catch(() => {})
+    context.on("page", (extra) => {
+      if (extra !== page) void extra.close().catch(() => {})
     })
     return {
       opened: {
@@ -97,19 +139,18 @@ export async function openProgressBrowser(): Promise<{ opened: ProgressBrowser }
           allowedPath = `/paths/${number}`
         },
         close: async () => {
-          process.off("SIGINT", onSignal)
-          process.off("SIGTERM", onSignal)
+          release()
           await page.close().catch(() => {})
           await connected.newBrowserCDPSession().then((closer) => closer.send("Browser.close")).catch(() => {})
           await connected.close().catch(() => {})
           // A Chrome that does not leave in a few seconds is killed, so it never keeps the profile and the port.
           await Promise.race([gone, sleep(5_000)])
-          if (!exited) child.kill("SIGKILL")
+          if (!exited) signalChrome(child, "SIGKILL")
         },
       },
     }
   } catch (error) {
-    stopChrome()
+    await stopChrome()
     throw error
   }
 }
