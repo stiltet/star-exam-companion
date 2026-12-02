@@ -20,6 +20,8 @@
     "reading:list": "node scripts/reading-list.mts",
     "reading:prune": "node scripts/reading-prune.mts",
     "reading:path": "node scripts/reading-path.mts",
+    "progress:login": "node scripts/progress-login.mts",
+    "progress:fetch": "node scripts/progress-fetch.mts",
     "start": "NEXT_TELEMETRY_DISABLED=1 next start -H 0.0.0.0",
     "start:local": "NEXT_TELEMETRY_DISABLED=1 next start -H 127.0.0.1"
   },

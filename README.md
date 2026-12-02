@@ -191,6 +191,25 @@ account is the one you asked for", when another account is signed in, when the s
 `READING_PROFILE_DIR`, `READING_SKIP_SIGNIN` and the `READING_*_MS` timings) exist so the tests can point the command at a fake lesson site. Leave them
 unset: `READING_SITE` and `READING_FRAME_HOSTS` decide which hosts the signed-in session is sent to.
 
+**Reading your own progress (read-only).** `pnpm progress:fetch` reads the percent bar and done tick of every course and lab on the Google
+Skills learning path of every exam on the server (the `learningPath` address in each exam's `pack.json`), and writes one private JSON file
+per exam outside the repository, `<exam id>.json` in `PROGRESS_OUT_DIR` (default `star-exam-companion/progress` in your application-data
+folder): `{ "fetchedAt", "exam", "path", "account": "real", "activities": [ { "name", "kind": "course" | "lab", "percent", "done" } ] }`.
+`pnpm progress:fetch <exam>` limits it to one exam; an exam whose pack names no learning path is skipped and named. It uses no AI
+and never writes your address. It has a Chrome for Testing profile of its own, `progress-profile` (`PROGRESS_PROFILE_DIR`), and its
+own debugging port, 9333 (`PROGRESS_CDP_PORT`), so it never shares a browser or an account with `reading:crawl`, which uses the
+secondary account above. It always starts its own headless Chrome and never attaches to a running one.
+
+1. Once, run `pnpm progress:login` (it opens a window): press Sign in, then Sign in with Google, choose your real account, and close the
+   window on the Google Skills home page, never on a lesson.
+2. Set `PROGRESS_GOOGLE_ACCOUNT` to your real address in your shell (never in a file in this repository) and run `pnpm progress:fetch`.
+
+It opens only the account page, to confirm who is signed in, and each exam's path page. When the signed-in address is not
+`PROGRESS_GOOGLE_ACCOUNT`, or cannot be confirmed, it stops with one line, opens nothing else and writes nothing. It never opens a lesson,
+course page, quiz or lab (Google counts an opened lesson as completed): any other navigation is refused, and tabs Chrome restores from
+the last session, or that the page opens, are closed unread. It reads the grid view and the list view and stops when they disagree.
+Close the `progress:login` window before a fetch: the open window holds the profile.
+
 To add a new exam, use the `/add-exam <exam name>` skill ([`skills/add-exam/SKILL.md`](skills/add-exam/SKILL.md)). It lists the
 exam's Google Skills learning path in Google's order with `pnpm reading:path <address>` (which prints the courses, or with
 `--json` the whole `courses.json`), creates the exam, runs the crawl for it, and then writes the glossary, voice scenes, study

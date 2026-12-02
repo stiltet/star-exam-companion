@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head><title>Synthetic learning path</title></head>
+<body>
+<h1>Example Path</h1>
+<ql-button-group id="view-selector" options='[{"label":"Grid","value":"grid"},{"label":"List","value":"list"}]'></ql-button-group>
+<div id="activities-wrapper" class="grid">
+  <ql-activity-card name="Example Lab One" type="lab" path="/focuses/1?parent=catalog&amp;path=111" duration="45 minutes" viewmode="grid" completed></ql-activity-card>
+  <ql-activity-card name="Example Course &amp; Basics" type="course" path="/paths/111/course_templates/1" duration="1 hour" viewmode="grid" completed></ql-activity-card>
+  <ql-activity-card name="Example Course Two" type="course" path="/paths/111/course_sessions/2/video" duration="5 hours" viewmode="grid" progress="0.5"></ql-activity-card>
+  <ql-activity-card name="Example Course Three" type="course" path="/paths/111/course_templates/3" duration="2 hours" viewmode="grid"></ql-activity-card>
+  <ql-activity-card name="Example Quiz Card" type="assessment" path="/paths/111/quiz/4" viewmode="grid"></ql-activity-card>
+</div>
+</body>
+</html>
