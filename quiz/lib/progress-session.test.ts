@@ -4,7 +4,7 @@ import { spawn } from "node:child_process"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import test from "node:test"
-import { clearRestorableSession, ensurePrivateFolder, pidLooksLikeChrome, profileInUse } from "./progress-session.ts"
+import { acquireRunLock, clearRestorableSession, ensurePrivateFolder, lockHolderPid, pidLooksLikeChrome, profileInUse } from "./progress-session.ts"
 
 function profile(lockPid: number | null): { dir: string; sessions: string; cookies: string } {
   const dir = mkdtempSync(path.join(tmpdir(), "progress-session-"))
@@ -82,6 +82,38 @@ test("a folder for the real account's data is made private, new or already there
     chmodSync(loose, 0o755)
     ensurePrivateFolder(loose)
     assert.equal(statSync(loose).mode & 0o077, 0)
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test("only one command holds the run lock at a time, and a lock left by a dead process is taken over", () => {
+  const base = mkdtempSync(path.join(tmpdir(), "progress-lock-"))
+  try {
+    const lockFile = path.join(base, "profile.lock")
+    const first = acquireRunLock(lockFile)
+    assert.equal(first.ok, true)
+    const second = acquireRunLock(lockFile)
+    assert.equal(second.ok, false)
+    assert.match(second.ok ? "" : second.reason, /already running/)
+    if (first.ok) first.release()
+    assert.equal(existsSync(lockFile), false, "released")
+    // A pid that cannot exist stands for a process that died holding the lock.
+    writeFileSync(lockFile, "2147483646")
+    const taken = acquireRunLock(lockFile)
+    assert.equal(taken.ok, true)
+    if (taken.ok) taken.release()
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test("the profile lock names the process that holds it, and nobody when there is no lock", () => {
+  const base = mkdtempSync(path.join(tmpdir(), "progress-holder-"))
+  try {
+    assert.equal(lockHolderPid(base), null)
+    symlinkSync("example-host-4321", path.join(base, "SingletonLock"))
+    assert.equal(lockHolderPid(base), 4321)
   } finally {
     rmSync(base, { recursive: true, force: true })
   }

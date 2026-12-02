@@ -2,7 +2,7 @@
 // session's tabs, and one of them could be a lesson, which Google counts as completed. The saved session is only the list of tabs to
 // restore (cookies, settings and the sign-in live elsewhere), so it is deleted before Chrome starts and nothing is restored.
 import { spawnSync } from "node:child_process"
-import { chmodSync, lstatSync, mkdirSync, readlinkSync, rmSync } from "node:fs"
+import { chmodSync, lstatSync, mkdirSync, readFileSync, readlinkSync, rmSync, writeFileSync } from "node:fs"
 import path from "node:path"
 
 const SESSION_ENTRIES = ["Sessions", "Current Session", "Last Session", "Current Tabs", "Last Tabs"]
@@ -35,6 +35,52 @@ export function profileInUse(profile: string, looksLikeChrome: (pid: number) => 
     if (!(error instanceof Error && "code" in error && error.code === "EPERM")) return false
   }
   return looksLikeChrome(pid)
+}
+
+// The pid in Chrome's own lock on the profile, or null where there is no lock or it cannot be read.
+export function lockHolderPid(profile: string): number | null {
+  try {
+    const pid = Number(readlinkSync(path.join(profile, "SingletonLock")).split("-").pop())
+    return Number.isInteger(pid) && pid > 0 ? pid : null
+  } catch {
+    // No lock yet, or not a link: nobody is named.
+    return null
+  }
+}
+
+// One progress command at a time per profile: an exclusive lock file holding this process's pid, created before Chrome is looked at or
+// started and removed once Chrome has gone. A lock whose process is gone (a crash) is taken over.
+export function acquireRunLock(lockFile: string): { ok: true; release: () => void } | { ok: false; reason: string } {
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      writeFileSync(lockFile, String(process.pid), { flag: "wx", mode: 0o600 })
+      return { ok: true, release: () => rmSync(lockFile, { force: true }) }
+    } catch {
+      // The file exists: whose is it?
+    }
+    const holder = Number(readFileSafe(lockFile))
+    let alive = Number.isInteger(holder) && holder > 0
+    if (alive) {
+      try {
+        process.kill(holder, 0)
+      } catch (error) {
+        // EPERM means the process exists under another user: still alive. ESRCH means it is gone.
+        alive = error instanceof Error && "code" in error && error.code === "EPERM"
+      }
+    }
+    if (alive) return { ok: false, reason: `Another progress command is already running (process ${holder}). Wait for it to finish, then run this again.` }
+    rmSync(lockFile, { force: true })
+  }
+  return { ok: false, reason: "Another progress command took the run lock first. Wait for it to finish, then run this again." }
+}
+
+function readFileSafe(file: string): string {
+  try {
+    return readFileSync(file, "utf8").trim()
+  } catch {
+    // Gone between the check and the read: the caller sees an empty holder and takes the lock over.
+    return ""
+  }
 }
 
 // What to say when a Chrome holds the profile or the port. A headless fetch has no window to close, so the message names how to stop it.

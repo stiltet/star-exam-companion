@@ -227,7 +227,9 @@ names, percentages and done ticks of your real account, and never your address. 
 `progress` folder to remove them all. The `progress-profile` folder holds the signed-in Google session of your real account: delete it to
 sign that account out of this browser (run `pnpm progress:login` to sign in again). Neither folder is ever in the repository.
 `PROGRESS_OUT_DIR`, `PROGRESS_PROFILE_DIR` and `PROGRESS_CDP_PORT` change the three places; leave them unset, like the other settings in
-this section. The commands share only the site address setting with the crawl (`READING_SITE`).
+this section. The commands share only the site address setting with the crawl (`READING_SITE`). A profile or progress folder inside a
+repository checkout, also through a link, is refused. Only one progress command runs at a time: a lock file next to the profile folder
+holds the run, and a second command says so and stops. A learning path address in an exam's pack must be on the Skills site itself.
 
 To add a new exam, use the `/add-exam <exam name>` skill ([`skills/add-exam/SKILL.md`](skills/add-exam/SKILL.md)). It lists the
 exam's Google Skills learning path in Google's order with `pnpm reading:path <address>` (which prints the courses, or with

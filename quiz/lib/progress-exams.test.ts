@@ -5,11 +5,14 @@ import path from "node:path"
 import test from "node:test"
 import { pathNumber, progressExams } from "./progress-exams.ts"
 
+const HOST = "skills.example.test"
+
 test("the path number is read from a learning path address, and from nothing else", () => {
-  assert.equal(pathNumber("https://skills.example.test/paths/111"), 111)
-  assert.equal(pathNumber("https://skills.example.test/paths/222/"), 222)
+  assert.equal(pathNumber("https://skills.example.test/paths/111", HOST), 111)
+  assert.equal(pathNumber("https://skills.example.test/paths/222/", HOST), 222)
+  assert.equal(pathNumber("https://other.example.test/paths/111", HOST), null, "another host is not the Skills site")
   for (const bad of ["https://skills.example.test/focuses/5", "https://skills.example.test/paths/x", "paths/111", "", 7, null, undefined]) {
-    assert.equal(pathNumber(bad), null)
+    assert.equal(pathNumber(bad, HOST), null)
   }
 })
 
@@ -27,7 +30,7 @@ test("every pack with a learning path is listed, in id order, and the others are
     pack("broken", "{ not json")
     pack("no-file", null)
     writeFileSync(path.join(root, "exams", "README.md"), "not a folder")
-    assert.deepEqual(progressExams(root), {
+    assert.deepEqual(progressExams(root, HOST), {
       exams: [
         { id: "alpha-test", title: "Alpha exam", path: 111 },
         { id: "beta-test", title: "Beta exam", path: 222 },

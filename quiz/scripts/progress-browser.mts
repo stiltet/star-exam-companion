@@ -4,11 +4,11 @@
 import { spawn, type ChildProcess } from "node:child_process"
 import { chromium, type Browser, type BrowserContext, type Page } from "@playwright/test"
 import { isRefusedNavigation } from "../lib/progress-guard.ts"
-import { CHROME_BUSY_HELP, clearRestorableSession, ensurePrivateFolder } from "../lib/progress-session.ts"
+import { CHROME_BUSY_HELP, acquireRunLock, clearRestorableSession, ensurePrivateFolder, lockHolderPid } from "../lib/progress-session.ts"
 import { progressPort, progressProfileFolder } from "../lib/progress-settings.ts"
 import { SITE, sleep } from "./reading-browser.mts"
 
-export { crawlProfileFolder, progressCardsWaitMs, progressOutFolder, progressPort, progressProfileFolder, wrongProfileReason } from "../lib/progress-settings.ts"
+export { crawlProfileFolder, insideCheckout, progressCardsWaitMs, progressOutFolder, progressPort, progressProfileFolder, wrongProfileReason } from "../lib/progress-settings.ts"
 
 export type ProgressBrowser = {
   context: BrowserContext
@@ -37,16 +37,31 @@ function signalChrome(child: ChildProcess, signal: NodeJS.Signals): void {
 export async function openProgressBrowser(): Promise<{ opened: ProgressBrowser } | { reason: string }> {
   const port = progressPort()
   const endpoint = `http://127.0.0.1:${port}`
+  const profile = progressProfileFolder()
+  // One progress command at a time: the lock comes before the port and the profile are looked at, and is held until Chrome has gone.
+  let unlock = (): void => {}
+  try {
+    ensurePrivateFolder(profile)
+    const lock = acquireRunLock(`${profile}.lock`)
+    if (!lock.ok) return { reason: lock.reason }
+    unlock = lock.release
+  } catch (error) {
+    return { reason: `Could not prepare the progress profile (${error instanceof Error ? error.message.split("\n")[0] : String(error)}).` }
+  }
   if (await chromium.connectOverCDP(endpoint).then((found) => found.close().then(() => true), () => false)) {
+    unlock()
     return { reason: `Something already listens on port ${port}. ${CHROME_BUSY_HELP} It never attaches to a running Chrome.` }
   }
   let child: ChildProcess
   try {
-    ensurePrivateFolder(progressProfileFolder())
-    const cleared = clearRestorableSession(progressProfileFolder())
-    if (!cleared.ok) return { reason: cleared.reason }
-    child = spawn(chromium.executablePath(), ["--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${progressProfileFolder()}`], { stdio: "ignore", detached: true })
+    const cleared = clearRestorableSession(profile)
+    if (!cleared.ok) {
+      unlock()
+      return { reason: cleared.reason }
+    }
+    child = spawn(chromium.executablePath(), ["--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`], { stdio: "ignore", detached: true })
   } catch (error) {
+    unlock()
     return { reason: `Could not start Chrome for Testing (${error instanceof Error ? error.message.split("\n")[0] : String(error)}). Install it once with: pnpm e2e:install` }
   }
   child.unref()
@@ -61,6 +76,7 @@ export async function openProgressBrowser(): Promise<{ opened: ProgressBrowser }
   // However this command ends, a Chrome it started must not be left holding the profile and the port.
   const onExit = (): void => {
     if (!exited) signalChrome(child, "SIGKILL")
+    unlock()
   }
   const onSignal = (signal: NodeJS.Signals): void => {
     signalChrome(child, "SIGKILL")
@@ -76,25 +92,40 @@ export async function openProgressBrowser(): Promise<{ opened: ProgressBrowser }
     process.off("SIGTERM", onTerminate)
     process.off("exit", onExit)
   }
-  // Asks Chrome to leave, waits a few seconds, then kills what is left.
+  // Asks Chrome to leave, waits a few seconds, then kills what is left. The handlers stay installed until Chrome has gone, so an interrupt
+  // that arrives meanwhile still stops it.
   const stopChrome = async (): Promise<void> => {
-    release()
     if (!exited) signalChrome(child, "SIGTERM")
     await Promise.race([gone, sleep(5_000)])
     if (!exited) signalChrome(child, "SIGKILL")
+    release()
+    unlock()
   }
   try {
     let browser: Browser | undefined
-    for (let attempt = 0; attempt < 40 && !browser && !exited; attempt += 1) {
-      browser = await chromium.connectOverCDP(endpoint).catch(() => undefined)
-      if (!browser) await sleep(500)
+    let foreign = false
+    for (let attempt = 0; attempt < 40 && !browser && !exited && !foreign; attempt += 1) {
+      const found = await chromium.connectOverCDP(endpoint).catch(() => undefined)
+      if (found) {
+        // The Chrome on the port must be the one this command started: Chrome's lock on the profile names its process. Another program
+        // that took the port is left alone, and is never closed.
+        const holder = lockHolderPid(profile)
+        if (holder === child.pid) browser = found
+        else {
+          await found.close().catch(() => {})
+          foreign = holder !== null
+        }
+      }
+      if (!browser && !foreign) await sleep(500)
     }
     if (!browser) {
       await stopChrome()
       return {
-        reason: spawnError
-          ? `Could not start Chrome for Testing (${spawnError}). Install it once with: pnpm e2e:install`
-          : `Could not start Chrome on the progress profile. ${CHROME_BUSY_HELP}`,
+        reason: foreign
+          ? `Something else answered on port ${port} before the Chrome this command started. ${CHROME_BUSY_HELP} It never attaches to a running Chrome.`
+          : spawnError
+            ? `Could not start Chrome for Testing (${spawnError}). Install it once with: pnpm e2e:install`
+            : `Could not start Chrome on the progress profile. ${CHROME_BUSY_HELP}`,
       }
     }
     const connected = browser
@@ -139,13 +170,15 @@ export async function openProgressBrowser(): Promise<{ opened: ProgressBrowser }
           allowedPath = `/paths/${number}`
         },
         close: async () => {
-          release()
           await page.close().catch(() => {})
           await connected.newBrowserCDPSession().then((closer) => closer.send("Browser.close")).catch(() => {})
           await connected.close().catch(() => {})
-          // A Chrome that does not leave in a few seconds is killed, so it never keeps the profile and the port.
+          // A Chrome that does not leave in a few seconds is killed, so it never keeps the profile and the port. The interrupt handlers
+          // and the run lock go only after it has gone.
           await Promise.race([gone, sleep(5_000)])
           if (!exited) signalChrome(child, "SIGKILL")
+          release()
+          unlock()
         },
       },
     }

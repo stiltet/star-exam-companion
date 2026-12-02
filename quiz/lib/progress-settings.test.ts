@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from "node:
 import { tmpdir } from "node:os"
 import path from "node:path"
 import test from "node:test"
-import { crawlProfileFolder, progressCardsWaitMs, progressOutFolder, progressPort, progressProfileFolder, wrongProfileReason } from "./progress-settings.ts"
+import { crawlProfileFolder, insideCheckout, progressCardsWaitMs, progressOutFolder, progressPort, progressProfileFolder, wrongProfileReason } from "./progress-settings.ts"
 
 // The settings progress-browser and progress-login use. The progress commands must never share a browser, a profile or a port with the reading crawl, which signs in with another account.
 
@@ -65,6 +65,7 @@ test("progress-browser guards against the crawl's real defaults: the folder name
   const crawl = readFileSync(new URL("../scripts/reading-browser.mts", import.meta.url), "utf8")
   assert.match(crawl, /return path\.join\(base, "star-exam-companion", "cft-profile"\)/)
   assert.match(crawl, /export const ENDPOINT = process\.env\.READING_CDP_URL \|\| "http:\/\/127\.0\.0\.1:9222"/)
+  assert.match(crawl, /export const SITE = process\.env\.READING_SITE \|\| "https:\/\/www\.skills\.google"/)
   assert.match(crawl, /if \(process\.env\.READING_PROFILE_DIR\) return process\.env\.READING_PROFILE_DIR/)
 })
 
@@ -84,4 +85,40 @@ test("a link to the crawl's profile is the crawl's profile, and the cards wait s
       assert.equal(progressCardsWaitMs(), expected, String(value))
     })
   }
+})
+
+test("a profile that is a link to a crawl profile not yet created is still the crawl's profile", async () => {
+  const base = mkdtempSync(path.join(tmpdir(), "progress-settings-"))
+  try {
+    symlinkSync(path.join(base, "crawl-later"), path.join(base, "link"))
+    await withEnv({ ...clean, PROGRESS_PROFILE_DIR: path.join(base, "link"), READING_PROFILE_DIR: path.join(base, "crawl-later") }, () => {
+      assert.match(wrongProfileReason() ?? "", /crawl's profile folder/)
+    })
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test("a profile or output folder inside a repository checkout is refused, also through a link", async () => {
+  const base = mkdtempSync(path.join(tmpdir(), "progress-settings-"))
+  try {
+    mkdirSync(path.join(base, "checkout", ".git"), { recursive: true })
+    mkdirSync(path.join(base, "elsewhere"))
+    symlinkSync(path.join(base, "checkout"), path.join(base, "elsewhere", "link"))
+    for (const inside of [path.join(base, "checkout", "profile"), path.join(base, "elsewhere", "link", "profile")]) {
+      await withEnv({ ...clean, PROGRESS_PROFILE_DIR: inside }, () => {
+        assert.match(wrongProfileReason() ?? "", /inside a repository checkout/, inside)
+      })
+      assert.equal(insideCheckout(inside), true, inside)
+    }
+    assert.equal(insideCheckout(path.join(base, "elsewhere", "plain")), false)
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test("a malformed crawl address is a clear refusal, not a crash", async () => {
+  await withEnv({ ...clean, READING_CDP_URL: "not a url" }, () => {
+    assert.match(wrongProfileReason() ?? "", /READING_CDP_URL is not an address/)
+  })
 })

@@ -7,14 +7,14 @@
 //
 // PROGRESS_GOOGLE_ACCOUNT (an environment variable) names the real address. When the signed-in address is not that account, or cannot be
 // confirmed, the command stops with one line and writes nothing; no path page is even opened.
-import { rename, rm, stat, writeFile } from "node:fs/promises"
+import { rename, rm, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { CardsProblem, accountRefusal, buildProgressFile, toActivities, viewsDisagree, type RawCard } from "../lib/progress-cards.ts"
 import { progressExams, type ProgressExam } from "../lib/progress-exams.ts"
 import { ensurePrivateFolder } from "../lib/progress-session.ts"
 import { repoRoot } from "../lib/pack.ts"
 import { SITE, signedInAs } from "./reading-browser.mts"
-import { openProgressBrowser, progressCardsWaitMs, progressOutFolder, wrongProfileReason } from "./progress-browser.mts"
+import { insideCheckout, openProgressBrowser, progressCardsWaitMs, progressOutFolder, wrongProfileReason } from "./progress-browser.mts"
 import type { Page } from "@playwright/test"
 
 // Inside the browser section a stop is thrown, so the finally block still closes Chrome.
@@ -25,13 +25,9 @@ function stop(reason: string, code = 1): never {
   process.exit(code)
 }
 
-// A folder that sits inside any git checkout is refused: this is private data.
-async function assertOutsideRepository(folder: string): Promise<void> {
-  for (let current = path.resolve(folder); ; current = path.dirname(current)) {
-    const inside = await stat(path.join(current, ".git")).then(() => true, () => false)
-    if (inside) stop("PROGRESS_OUT_DIR is inside a git repository. The progress files must stay outside it.")
-    if (path.dirname(current) === current) return
-  }
+// A folder that sits inside any repository checkout, links resolved, is refused: this is private data.
+function assertOutsideRepository(folder: string): void {
+  if (insideCheckout(folder)) stop("PROGRESS_OUT_DIR is inside a git repository. The progress files must stay outside it.")
 }
 
 async function readCards(page: Page): Promise<RawCard[]> {
@@ -48,7 +44,7 @@ async function readCards(page: Page): Promise<RawCard[]> {
 const wrong = wrongProfileReason()
 if (wrong) stop(wrong)
 const out = progressOutFolder()
-await assertOutsideRepository(out)
+assertOutsideRepository(out)
 if (!process.env.PROGRESS_GOOGLE_ACCOUNT?.trim()) stop(accountRefusal(process.env.PROGRESS_GOOGLE_ACCOUNT, null) as string)
 
 const given = process.argv.slice(2)

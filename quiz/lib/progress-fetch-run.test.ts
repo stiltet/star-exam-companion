@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { spawn, spawnSync } from "node:child_process"
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
-import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, readFile, rm, stat, symlink, writeFile } from "node:fs/promises"
 import { createServer } from "node:http"
 import { createServer as createNetServer, type AddressInfo } from "node:net"
 import { tmpdir } from "node:os"
@@ -88,12 +88,12 @@ async function exists(file: string): Promise<boolean> {
 }
 
 // A scratch server root with the exams named (id -> path number), a scratch profile and a scratch output folder.
-async function scratch(exams: Record<string, number | null> = { "alpha-test": 111, "beta-test": 222 }): Promise<{ base: string; env: Record<string, string> }> {
+async function scratch(exams: Record<string, number | null> = { "alpha-test": 111, "beta-test": 222 }, siteUrl = "https://skills.example.test"): Promise<{ base: string; env: Record<string, string> }> {
   const base = await mkdtemp(path.join(tmpdir(), "progress-run-"))
   for (const [id, number] of Object.entries(exams)) {
     await mkdir(path.join(base, "root", "exams", id), { recursive: true })
     const meta: Record<string, unknown> = { id, title: `Made-up ${id}` }
-    if (number !== null) meta.learningPath = `https://skills.example.test/paths/${number}`
+    if (number !== null) meta.learningPath = `${siteUrl}/paths/${number}`
     await writeFile(path.join(base, "root", "exams", id, "pack.json"), JSON.stringify(meta))
   }
   return {
@@ -105,6 +105,7 @@ async function scratch(exams: Record<string, number | null> = { "alpha-test": 11
       PROGRESS_OUT_DIR: path.join(base, "out"),
       PROGRESS_CDP_PORT: String(await freePort()),
       PROGRESS_GOOGLE_ACCOUNT: ACCOUNT,
+      READING_SITE: siteUrl,
     },
   }
 }
@@ -139,11 +140,31 @@ test("the fetch refuses, before any browser starts, when the account is unset, t
   }
 })
 
+test("an output folder that is a link into a repository checkout, or a run while another is running, is refused before any browser starts", { timeout: 60_000 }, async () => {
+  const { base, env } = await scratch()
+  try {
+    await mkdir(path.join(base, "checkout", ".git"), { recursive: true })
+    await symlink(path.join(base, "checkout"), path.join(base, "out-link"))
+    const linked = await run({ ...env, PROGRESS_OUT_DIR: path.join(base, "out-link", "progress") })
+    assert.equal(linked.code, 1)
+    assert.match(linked.err, /inside a git repository/)
+    assert.equal(await exists(path.join(base, "checkout", "progress")), false, "nothing is created through the link")
+    // A lock held by a live process (this one) is another progress command running.
+    await writeFile(`${env.PROGRESS_PROFILE_DIR}.lock`, String(process.pid))
+    const busy = await run(env)
+    assert.equal(busy.code, 1)
+    assert.match(busy.err, /Another progress command is already running/)
+    assert.equal(await exists(env.PROGRESS_OUT_DIR as string), false)
+  } finally {
+    await rm(base, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 })
+  }
+})
+
 const noPathPage = (site: Site): boolean => !site.requests.some((request) => request.startsWith("/paths/"))
 
 async function withSite<T>(address: string, mischief: "popup" | "redirect" | "iframe" | undefined, exams: Record<string, number | null>, body: (site: Site, env: Record<string, string>) => Promise<T>): Promise<T> {
-  const { base, env } = await scratch(exams)
   const site = await startSite(address, mischief)
+  const { base, env } = await scratch(exams, site.url)
   try {
     return await body(site, { ...env, READING_SITE: site.url })
   } finally {
@@ -328,8 +349,8 @@ browserTest("a tab Chrome would restore from the last session, left on a lesson,
 })
 
 browserTest("an interrupted fetch leaves no Chrome on its port", { timeout: 120_000 }, async () => {
-  const { base, env } = await scratch({ "alpha-test": 111 })
   const site = await startSite(ACCOUNT, undefined, true)
+  const { base, env } = await scratch({ "alpha-test": 111 }, site.url)
   const port = Number(env.PROGRESS_CDP_PORT)
   const merged: NodeJS.ProcessEnv = { ...process.env, NO_COLOR: "1", ...env, READING_SITE: site.url }
   const child = spawn(process.execPath, ["scripts/progress-fetch.mts"], { cwd: quiz, env: merged })
@@ -359,8 +380,8 @@ browserTest("an interrupted fetch leaves no Chrome on its port", { timeout: 120_
 })
 
 browserTest("a Chrome already on the port is refused, not attached to and not closed", { timeout: 120_000 }, async () => {
-  const { base, env } = await scratch({ "alpha-test": 111 })
   const site = await startSite(ACCOUNT)
+  const { base, env } = await scratch({ "alpha-test": 111 }, site.url)
   const port = Number(env.PROGRESS_CDP_PORT)
   const other = startChrome(path.join(base, "other-profile"), port)
   try {
