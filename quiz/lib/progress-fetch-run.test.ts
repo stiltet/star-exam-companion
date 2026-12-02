@@ -38,13 +38,12 @@ async function startSite(signedInAddress: string, mischief?: "popup" | "redirect
       response.end(`<html><body><input value="${signedInAddress}"></body></html>`)
     } else if (PATHS[pathname]) {
       const names = PATHS[pathname] as string[]
-      const script = mischief === "popup"
+      // Every mischief first tells the site that the page's script ran, so a run that "refused" a popup is proved to have been attacked.
+      const script = mischief === undefined ? "" : "fetch('/beacon')\n" + (mischief === "popup"
         ? "window.open('/lessons/1')"
         : mischief === "redirect"
           ? "location.href = '/lessons/2'"
-          : mischief === "iframe"
-            ? "const frame = document.createElement('iframe'); frame.src = '/lessons/3'; document.body.append(frame)"
-            : ""
+          : "const frame = document.createElement('iframe'); frame.src = '/lessons/3'; document.body.append(frame)")
       response.end(`<html><body><h1>Made-up path</h1>
 <ql-button-group id="view-selector"></ql-button-group>
 <div id="wrap">${cardsFor(names, "grid")}</div>
@@ -230,6 +229,7 @@ browserTest("a page that opens, embeds or redirects to a lesson is refused: no l
         // A refused attempt is counted: the exam then fails with the guard's reason and writes nothing. Whether a popup's request reaches
         // the guard before the popup is closed is a race, so the popup case accepts either end, and the invariants are the same: no lesson
         // was requested, and a run that wrote the file did not see a refusal.
+        assert.ok(site.requests.includes("/beacon"), `the page's script did not run: ${site.requests.join(" ")}`)
         const wrote = await exists(path.join(env.PROGRESS_OUT_DIR as string, "alpha-test.json"))
         if (result.code === 0) {
           assert.equal(mischief, "popup", `only a popup may be closed before it navigates: ${result.err}`)

@@ -7,7 +7,7 @@
 //
 // PROGRESS_GOOGLE_ACCOUNT (an environment variable) names the real address. When the signed-in address is not that account, or cannot be
 // confirmed, the command stops with one line and writes nothing; no path page is even opened.
-import { mkdir, rename, stat, writeFile } from "node:fs/promises"
+import { chmod, mkdir, rename, stat, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { CardsProblem, accountRefusal, buildProgressFile, toActivities, viewsDisagree, type RawCard } from "../lib/progress-cards.ts"
 import { progressExams, type ProgressExam } from "../lib/progress-exams.ts"
@@ -81,6 +81,7 @@ try {
       if (disagreement) throw new StopRun(disagreement)
       if (blocked.length > 0) throw new StopRun(`The page tried to navigate away (${blocked.length} time(s)); nothing written.`)
       await mkdir(out, { recursive: true, mode: 0o700 })
+      await chmod(out, 0o700)
       const file = path.join(out, `${exam.id}.json`)
       const temporary = `${file}.${process.pid}.tmp`
       await writeFile(temporary, `${JSON.stringify(buildProgressFile(exam.id, exam.path, grid.activities, new Date()), null, 2)}\n`, { mode: 0o600 })

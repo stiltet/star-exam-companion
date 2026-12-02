@@ -33,6 +33,7 @@ export function progressPort(): number {
 
 // Stops with a reason when the profile or port could reach the crawl's browser.
 export function wrongProfileReason(): string | null {
+  if (!Number.isInteger(progressPort()) || progressPort() < 1024 || progressPort() > 65535) return "PROGRESS_CDP_PORT is not a port number between 1024 and 65535."
   if (path.resolve(progressProfileFolder()) === path.resolve(crawlProfileFolder())) return "PROGRESS_PROFILE_DIR is the crawl's profile folder."
   if (progressPort() === 9222 || progressPort() === Number(new URL(process.env.READING_CDP_URL || "http://127.0.0.1:9222").port)) {
     return "The progress debugging port is the crawl's port."

@@ -45,6 +45,11 @@ test("progress-browser: the settings replace the defaults, and a shared profile 
   await withEnv({ ...clean, PROGRESS_PROFILE_DIR: "/scratch/a", READING_PROFILE_DIR: "/scratch/a" }, () => {
     assert.match(wrongProfileReason() ?? "", /crawl's profile folder/)
   })
+  for (const bad of ["abc", "0", "80", "70000", "9333.5"]) {
+    await withEnv({ ...clean, PROGRESS_CDP_PORT: bad }, () => {
+      assert.match(wrongProfileReason() ?? "", /not a port number/, bad)
+    })
+  }
   await withEnv({ ...clean, PROGRESS_CDP_PORT: "9222" }, () => {
     assert.match(wrongProfileReason() ?? "", /crawl's port/)
   })

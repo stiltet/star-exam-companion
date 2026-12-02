@@ -43,6 +43,7 @@ test("a bad or contradictory card stops the run instead of guessing", () => {
   assert.throws(() => toActivities([{ ...base, progress: "1.5" }]), CardsProblem)
   assert.throws(() => toActivities([{ ...base, progress: "" }]), CardsProblem)
   assert.throws(() => toActivities([{ ...base, progress: "abc" }]), CardsProblem)
+  for (const odd of ["0x1", "1e0", " 0.5 ", "-0.1", ".5", "1.", "01"]) assert.throws(() => toActivities([{ ...base, progress: odd }]), CardsProblem, odd)
   assert.throws(() => toActivities([{ ...base, completed: true, progress: "0.4" }]), CardsProblem)
   assert.throws(() => toActivities([{ ...base, name: "  " }]), CardsProblem)
   assert.throws(() => toActivities([]), CardsProblem)

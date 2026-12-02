@@ -55,7 +55,7 @@ export function toActivities(cards: RawCard[]): { activities: Activity[]; skippe
     let percent = 0
     if (card.progress !== null) {
       const fraction = Number(card.progress)
-      if (card.progress.trim() === "" || !Number.isFinite(fraction) || fraction < 0 || fraction > 1) {
+      if (!/^\d(\.\d+)?$/.test(card.progress) || fraction > 1) {
         throw new CardsProblem(`The card "${card.name}" has a progress value that is not between 0 and 1.`)
       }
       // A bar that rounds to 100 on a card with no tick is not finished: the file never says 100 per cent with done false.
