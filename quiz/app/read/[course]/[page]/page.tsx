@@ -7,6 +7,7 @@ import { ReadAloud } from "@/components/read-aloud"
 import { PageNav } from "@/components/page-nav"
 import { ActionLink } from "@/components/atoms/button"
 import { courseBundle } from "@/lib/reading-provider"
+import { knowledgeCheckLink } from "@/lib/knowledge-check"
 import { activePack } from "@/lib/pack"
 import { courseById, nextReading, previousLesson, reading, reviewUrl } from "@/lib/reading"
 
@@ -46,7 +47,7 @@ export default async function ReadingPage({ params }: Props) {
   const watch = course.provider === "private" ? { url: `${course.path}/course_templates/${course.template}/video/${pageId}`, direct: true } : google
   // A private lesson's knowledge check is done on the lesson's own page on Google Skills; the manifest saved its address.
   const lessonHref = loaded.lessonHrefs?.[pageId]
-  const check = { url: lessonHref ? `${course.path}${lessonHref}` : google.url, direct: Boolean(lessonHref), label: "DO THE KNOWLEDGE CHECK" }
+  const check = knowledgeCheckLink(course.path, lessonHref, google.url)
   const previous = previousLesson(course, list, pageId)
   const following = nextReading(course, list, pageId, ordered)
 

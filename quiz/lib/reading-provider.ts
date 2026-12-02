@@ -74,7 +74,7 @@ export const privateReadingProvider: ReadingProvider = {
       // Google's page is the only source of order, and the crawl manifest is its saved copy. Without a trusted one no order can be proven.
       const bundle = privateBundle(orderByManifest(records, trusted), new Set((manifest?.lessons ?? []).filter((lesson) => lesson.kind === "video").map((lesson) => lesson.pageId)))
       // No ids: a private page's id is made by the capture, not by Google, so a link built from it would not exist.
-      return { ok: true, bundle, pages: pageList(bundle), ids: [], lessonHrefs: Object.fromEntries((manifest?.lessons ?? []).map((lesson) => [lesson.pageId, lesson.href])), ...(trusted ? {} : { orderUnchecked: true as const }) }
+      return { ok: true, bundle, pages: pageList(bundle), ids: [], lessonHrefs: Object.fromEntries((trusted?.lessons ?? []).map((lesson) => [lesson.pageId, lesson.href])), ...(trusted ? {} : { orderUnchecked: true as const }) }
     } catch (error) {
       // One damaged file must not take down the Read Aloud overview or the offline worker; the message names no text.
       return {
