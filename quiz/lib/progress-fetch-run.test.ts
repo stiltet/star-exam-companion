@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"
-import { spawn } from "node:child_process"
+import { spawn, spawnSync } from "node:child_process"
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
 import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises"
 import { createServer } from "node:http"
@@ -279,37 +279,46 @@ async function until(check: () => Promise<boolean>, ms: number): Promise<boolean
 }
 
 // A Chrome started by hand on a profile and a port, as an earlier fetch or a login window would be.
-function startChrome(profile: string, port: number): { pid: number; stop: () => void } {
-  const child = spawn(chromium.executablePath(), ["--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`], { stdio: "ignore", detached: true })
+function startChrome(profile: string, port: number, extra: string[] = []): { pid: number; stop: () => void } {
+  const child = spawn(chromium.executablePath(), ["--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, ...extra], { stdio: "ignore", detached: true })
   child.unref()
   return { pid: child.pid as number, stop: () => { try { process.kill(-(child.pid as number), "SIGKILL") } catch { child.kill("SIGKILL") } } }
 }
 
-// The invariant, not one mechanism: however a tab left on a lesson could come back (a Chrome that restores it, a page of ours that is not
-// yet under the guard), no lesson is ever requested. Measured with the Chrome this repo runs: a headless start restores no tab at all, so
-// deleting the saved session (lib/progress-session.ts) and the guard are both defence in depth here, and this test would fail if a future
-// Chrome restored the tab and neither held. The deletion itself is pinned by progress-session.test.ts.
+// The pid listening on a port, or null where lsof cannot say (so a test that needs it skips that one assertion).
+function listenerPid(port: number): number | null {
+  const found = spawnSync("lsof", ["-nP", `-iTCP:${port}`, "-sTCP:LISTEN", "-t"], { encoding: "utf8" })
+  const pid = Number((found.stdout ?? "").split("\n")[0])
+  return found.error || !Number.isInteger(pid) || pid <= 0 ? null : pid
+}
+
+// Leaves a profile as a real one is left: "Continue where you left off" is on, and the last session held a tab on the site's lesson page.
+async function seedLessonSession(profile: string, siteUrl: string): Promise<void> {
+  mkdirSync(path.join(profile, "Default"), { recursive: true })
+  writeFileSync(path.join(profile, "Default", "Preferences"), JSON.stringify({ session: { restore_on_startup: 1 } }))
+  const port = Number(await freePort())
+  const seeding = startChrome(profile, port)
+  try {
+    assert.ok(await until(() => chromeAnswers(port), 20_000), "the seeding Chrome did not start")
+    const browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`)
+    const page = await (browser.contexts()[0] as import("@playwright/test").BrowserContext).newPage()
+    await page.goto(`${siteUrl}/lessons/9`)
+    await browser.newBrowserCDPSession().then((closer) => closer.send("Browser.close")).catch(() => {})
+    assert.ok(await until(async () => !(await chromeAnswers(port)), 20_000), "the seeding Chrome did not close")
+  } finally {
+    seeding.stop()
+  }
+  const sessions = path.join(profile, "Default", "Sessions")
+  const saved = readdirSync(sessions).map((name) => readFileSync(path.join(sessions, name), "latin1")).join("")
+  assert.ok(saved.includes("/lessons/9"), "the seeded session does not hold the lesson tab, so a test built on it proves nothing")
+}
+
+// The invariant, not one mechanism: however a tab left on a lesson could come back, no lesson is ever requested. Measured with the Chrome
+// this repo runs: a plain headless start restores no tab, so here the saved-session deletion and the guard are defence in depth, and this
+// test fails if a Chrome restored the tab and neither held. The deletion itself is pinned by progress-session.test.ts.
 browserTest("a tab Chrome would restore from the last session, left on a lesson, is never requested", { timeout: 120_000 }, async () => {
   await withSite(ACCOUNT, undefined, { "alpha-test": 111 }, async (site, env) => {
-    // Seed the profile the way a real one gets it: "Continue where you left off" is on, and the last session held a lesson tab.
-    const profile = env.PROGRESS_PROFILE_DIR as string
-    mkdirSync(path.join(profile, "Default"), { recursive: true })
-    writeFileSync(path.join(profile, "Default", "Preferences"), JSON.stringify({ session: { restore_on_startup: 1 } }))
-    const seedPort = Number(await freePort())
-    const seeding = startChrome(profile, seedPort)
-    try {
-      assert.ok(await until(() => chromeAnswers(seedPort), 20_000), "the seeding Chrome did not start")
-      const browser = await chromium.connectOverCDP(`http://127.0.0.1:${seedPort}`)
-      const page = await (browser.contexts()[0] as import("@playwright/test").BrowserContext).newPage()
-      await page.goto(`${site.url}/lessons/9`)
-      await browser.newBrowserCDPSession().then((closer) => closer.send("Browser.close")).catch(() => {})
-      assert.ok(await until(async () => !(await chromeAnswers(seedPort)), 20_000), "the seeding Chrome did not close")
-    } finally {
-      seeding.stop()
-    }
-    const sessions = path.join(profile, "Default", "Sessions")
-    const saved = readdirSync(sessions).map((name) => readFileSync(path.join(sessions, name), "latin1")).join("")
-    assert.ok(saved.includes("/lessons/9"), "the seeded session does not hold the lesson tab, so this test proves nothing")
+    await seedLessonSession(env.PROGRESS_PROFILE_DIR as string, site.url)
     site.requests.length = 0
     const result = await run(env)
     assert.equal(result.code, 0, result.err)
@@ -337,6 +346,13 @@ browserTest("an interrupted fetch leaves no Chrome on its port", { timeout: 120_
       await Promise.race([closed, sleepMs(10_000)])
       if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL")
     }
+    // A command that was killed outright cannot clean up after itself: stop what still listens on the port, so no later test meets it.
+    if (await chromeAnswers(port)) {
+      const left = listenerPid(port)
+      if (left !== null) {
+        try { process.kill(-left, "SIGKILL") } catch { process.kill(left, "SIGKILL") }
+      }
+    }
     await site.close()
     await rm(base, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 })
   }
@@ -349,8 +365,9 @@ browserTest("a Chrome already on the port is refused, not attached to and not cl
   const other = startChrome(path.join(base, "other-profile"), port)
   try {
     assert.ok(await until(() => chromeAnswers(port), 20_000), "the other Chrome did not start")
-    // The listener is the Chrome this test started, not some other process that took the port first.
-    assert.doesNotThrow(() => process.kill(other.pid, 0))
+    // The listener is the Chrome this test started, not some other process that took the port first (where lsof can say).
+    const listener = listenerPid(port)
+    if (listener !== null) assert.equal(listener, other.pid, "something else listens on the port")
     const result = await run({ ...env, READING_SITE: site.url })
     assert.equal(result.code, 1)
     assert.match(result.err, /Something already listens on port/)
