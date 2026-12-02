@@ -69,6 +69,7 @@ try {
 if ("reason" in started) stop(started.reason)
 const { page, close, blocked, allowPath } = started.opened
 let failed = 0
+let stoppedEarly = false
 try {
   const refusal = accountRefusal(process.env.PROGRESS_GOOGLE_ACCOUNT, await signedInAs(page))
   if (refusal) throw new StopRun(refusal)
@@ -112,11 +113,13 @@ try {
   }
 } catch (error) {
   failed += 1
+  stoppedEarly = true
   console.error(`✖ ${error instanceof StopRun ? error.message : `Could not confirm the account: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`}`)
 } finally {
   await close()
 }
 if (found.skipped.length > 0 && target === "all") console.log(`Skipped, no learning path in pack.json: ${found.skipped.join(", ")}`)
 // A file's fetchedAt is the last run that worked for that exam: an exam that failed keeps its earlier file.
-if (failed > 0) console.error(`✖ ${failed} of ${selected.length} ${selected.length === 1 ? "exam" : "exams"} failed (see above); a failed exam keeps its earlier file.`)
+if (stoppedEarly) console.error("✖ The run stopped before any exam was read; no file was changed.")
+else if (failed > 0) console.error(`✖ ${failed} of ${selected.length} ${selected.length === 1 ? "exam" : "exams"} failed (see above); a failed exam keeps its earlier file.`)
 process.exit(failed > 0 ? 1 : 0)

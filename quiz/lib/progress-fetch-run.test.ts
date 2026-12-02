@@ -1,11 +1,13 @@
 import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
 import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises"
 import { createServer } from "node:http"
 import { createServer as createNetServer, type AddressInfo } from "node:net"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import test from "node:test"
+import { chromium } from "@playwright/test"
 import { browserTest } from "./browser-test.ts"
 import { testRoot } from "./test-pack.ts"
 
@@ -28,12 +30,16 @@ const PATHS: Record<string, string[]> = {
 }
 
 // mischief: "popup" opens a lesson page in a new tab; "redirect" sends the tab to a lesson page; "iframe" embeds a lesson page.
-async function startSite(signedInAddress: string, mischief?: "popup" | "redirect" | "iframe"): Promise<Site> {
+async function startSite(signedInAddress: string, mischief?: "popup" | "redirect" | "iframe", hangAccount = false): Promise<Site> {
   const requests: string[] = []
   const server = createServer((request, response) => {
     const pathname = new URL(request.url ?? "/", "http://x").pathname
     requests.push(pathname)
     response.setHeader("content-type", "text/html")
+    if (pathname === "/users/edit" && hangAccount) {
+      // The account page never answers, so a test can interrupt the command while its Chrome is up.
+      return
+    }
     if (pathname === "/users/edit") {
       response.end(`<html><body><input value="${signedInAddress}"></body></html>`)
     } else if (PATHS[pathname]) {
@@ -224,15 +230,16 @@ browserTest("a page that opens, embeds or redirects to a lesson is refused: no l
   for (const mischief of ["popup", "redirect", "iframe"] as const) {
     await t.test(mischief, async () => {
       await withSite(ACCOUNT, mischief, { "alpha-test": 111 }, async (site, env) => {
-        const result = await run(env)
+        // A refused navigation leaves the tab on an error page, so the cards never come: a short wait ends the exam at once.
+        const result = await run({ ...env, PROGRESS_CARDS_WAIT_MS: "3000" })
         assert.ok(!site.requests.some((request) => request.startsWith("/lessons")), `a lesson was requested: ${site.requests.join(" ")}`)
-        // A refused attempt is counted: the exam then fails with the guard's reason and writes nothing. Whether a popup's request reaches
-        // the guard before the popup is closed is a race, so the popup case accepts either end, and the invariants are the same: no lesson
-        // was requested, and a run that wrote the file did not see a refusal.
+        // A refused attempt is counted: the exam fails with the guard's reason and writes nothing. The page's script is proved to have run.
         assert.ok(site.requests.includes("/beacon"), `the page's script did not run: ${site.requests.join(" ")}`)
         const wrote = await exists(path.join(env.PROGRESS_OUT_DIR as string, "alpha-test.json"))
-        if (result.code === 0) {
-          assert.equal(mischief, "popup", `only a popup may be closed before it navigates: ${result.err}`)
+        if (mischief === "popup") {
+          // The page listener closes the popup before it navigates, so nothing reaches the guard and the exam is read. Without that listener
+          // the popup's own navigation would reach the guard and this case would exit 1.
+          assert.equal(result.code, 0, result.err)
           assert.equal(wrote, true)
         } else {
           assert.equal(result.code, 1, result.err)
@@ -254,6 +261,92 @@ test("the command takes at most one exam and no options, so a second exam or a f
     }
     assert.equal(await exists(env.PROGRESS_OUT_DIR as string), false)
   } finally {
+    await rm(base, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 })
+  }
+})
+
+const sleepMs = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
+
+async function chromeAnswers(port: number): Promise<boolean> {
+  return fetch(`http://127.0.0.1:${port}/json/version`, { signal: AbortSignal.timeout(1_000) }).then(() => true, () => false)
+}
+
+// Polls until the check holds or the deadline passes; never a fixed sleep.
+async function until(check: () => Promise<boolean>, ms: number): Promise<boolean> {
+  for (const end = Date.now() + ms; Date.now() < end; await sleepMs(100)) if (await check()) return true
+  return false
+}
+
+// A Chrome started by hand on a profile and a port, as an earlier fetch or a login window would be.
+function startChrome(profile: string, port: number): { pid: number; stop: () => void } {
+  const child = spawn(chromium.executablePath(), ["--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`], { stdio: "ignore", detached: true })
+  child.unref()
+  return { pid: child.pid as number, stop: () => { try { process.kill(-(child.pid as number), "SIGKILL") } catch { child.kill("SIGKILL") } } }
+}
+
+browserTest("a tab Chrome would restore from the last session, left on a lesson, is never requested", { timeout: 120_000 }, async () => {
+  await withSite(ACCOUNT, undefined, { "alpha-test": 111 }, async (site, env) => {
+    // Seed the profile the way a real one gets it: "Continue where you left off" is on, and the last session held a lesson tab.
+    const profile = env.PROGRESS_PROFILE_DIR as string
+    mkdirSync(path.join(profile, "Default"), { recursive: true })
+    writeFileSync(path.join(profile, "Default", "Preferences"), JSON.stringify({ session: { restore_on_startup: 1 } }))
+    const seedPort = Number(await freePort())
+    const seeding = startChrome(profile, seedPort)
+    try {
+      assert.ok(await until(() => chromeAnswers(seedPort), 20_000), "the seeding Chrome did not start")
+      const browser = await chromium.connectOverCDP(`http://127.0.0.1:${seedPort}`)
+      const page = await (browser.contexts()[0] as import("@playwright/test").BrowserContext).newPage()
+      await page.goto(`${site.url}/lessons/9`)
+      await browser.newBrowserCDPSession().then((closer) => closer.send("Browser.close")).catch(() => {})
+      assert.ok(await until(async () => !(await chromeAnswers(seedPort)), 20_000), "the seeding Chrome did not close")
+    } finally {
+      seeding.stop()
+    }
+    const sessions = path.join(profile, "Default", "Sessions")
+    const saved = readdirSync(sessions).map((name) => readFileSync(path.join(sessions, name), "latin1")).join("")
+    assert.ok(saved.includes("/lessons/9"), "the seeded session does not hold the lesson tab, so this test proves nothing")
+    site.requests.length = 0
+    const result = await run(env)
+    assert.equal(result.code, 0, result.err)
+    assert.ok(!site.requests.some((request) => request.startsWith("/lessons")), `a lesson was requested: ${site.requests.join(" ")}`)
+    assert.ok(await exists(path.join(env.PROGRESS_OUT_DIR as string, "alpha-test.json")))
+  })
+})
+
+browserTest("an interrupted fetch leaves no Chrome on its port", { timeout: 120_000 }, async () => {
+  const { base, env } = await scratch({ "alpha-test": 111 })
+  const site = await startSite(ACCOUNT, undefined, true)
+  try {
+    const port = Number(env.PROGRESS_CDP_PORT)
+    const merged: NodeJS.ProcessEnv = { ...process.env, NO_COLOR: "1", ...env, READING_SITE: site.url }
+    const child = spawn(process.execPath, ["scripts/progress-fetch.mts"], { cwd: quiz, env: merged })
+    const closed = new Promise<number | null>((resolve) => child.on("close", resolve))
+    assert.ok(await until(() => chromeAnswers(port), 30_000), "the command's Chrome did not come up")
+    child.kill("SIGINT")
+    assert.equal(await closed, 130)
+    assert.ok(await until(async () => !(await chromeAnswers(port)), 10_000), "a Chrome is still listening on the port after the interrupt")
+  } finally {
+    await site.close()
+    await rm(base, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 })
+  }
+})
+
+browserTest("a Chrome already on the port is refused, not attached to and not closed", { timeout: 120_000 }, async () => {
+  const { base, env } = await scratch({ "alpha-test": 111 })
+  const site = await startSite(ACCOUNT)
+  const port = Number(env.PROGRESS_CDP_PORT)
+  const other = startChrome(path.join(base, "other-profile"), port)
+  try {
+    assert.ok(await until(() => chromeAnswers(port), 20_000), "the other Chrome did not start")
+    const result = await run({ ...env, READING_SITE: site.url })
+    assert.equal(result.code, 1)
+    assert.match(result.err, /Something already listens on port/)
+    assert.match(result.err, /pkill -f progress-profile/)
+    assert.equal(await chromeAnswers(port), true, "the other Chrome was closed")
+    assert.equal(site.requests.length, 0, "the command went on to open pages")
+  } finally {
+    other.stop()
+    await site.close()
     await rm(base, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 })
   }
 })
