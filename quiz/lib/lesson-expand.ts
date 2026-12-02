@@ -5,7 +5,8 @@
 // the text read from the page afterwards holds everything the lesson says (owner, 26 Nov).
 export type ExpandReport = { details: number; expandables: number; tabGroups: number; tabs: number; links: number }
 
-export async function expandLessonInPage(): Promise<ExpandReport> {
+// maxExpandables caps the clicks on expandables in one lesson; the crawl passes nothing and gets 200 (a test passes a small number).
+export async function expandLessonInPage(maxExpandables?: number | void): Promise<ExpandReport> {
   const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
   const report: ExpandReport = { details: 0, expandables: 0, tabGroups: 0, tabs: 0, links: 0 }
   const squash = (text: string | null): string => (text ?? "").replace(/\s+/g, " ").trim()
@@ -14,6 +15,7 @@ export async function expandLessonInPage(): Promise<ExpandReport> {
     return box.getClientRects().length > 0 && getComputedStyle(box).visibility !== "hidden"
   }
 
+  const MAX_EXPANDABLES = typeof maxExpandables === "number" ? maxExpandables : 200
   // An expandable the reader has already clicked is never clicked again, so the loops below end on their own.
   const clicked = new WeakSet<Element>()
   const closedControls = (root: ParentNode): Element[] =>
@@ -44,6 +46,9 @@ export async function expandLessonInPage(): Promise<ExpandReport> {
       report.details += 1
     }
     for (;;) {
+      // A page whose click puts a new closed control in place each time (a tree that loads its children, a button that renders itself
+      // again) would never run out, so the clicks of one lesson are capped. No real lesson has this many expandables.
+      if (report.expandables >= MAX_EXPANDABLES) break
       const next = closedControls(root)[0]
       if (!next) break
       clicked.add(next)

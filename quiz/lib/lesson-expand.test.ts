@@ -150,3 +150,35 @@ test("an accordion that closes the earlier panel when a later one opens still re
   const text = await read(html)
   for (const line of ["Part one text.", "Part two text.", "Part three text."]) assert.equal(text.split("\n").filter((entry) => entry === line).length, 1, `${line} once in ${text}`)
 })
+
+test("a control that stays closed after its click is clicked once, and the reader still finishes", { timeout: 60_000 }, async () => {
+  const html = `<button id="stuck" aria-expanded="false">Never opens</button><p>Plain text after it.</p><script>window.clicks = 0; document.getElementById('stuck').addEventListener('click', () => { window.clicks += 1 })</script>`
+  const browser = await chromium.launch()
+  try {
+    const page = await browser.newPage()
+    await page.setContent(`<body>${html}</body>`)
+    await page.evaluate(expandLessonInPage)
+    assert.equal(await page.evaluate(() => (window as unknown as { clicks: number }).clicks), 1)
+  } finally {
+    await browser.close()
+  }
+})
+
+test("a button that renders itself again on every click does not keep the reader running for ever", { timeout: 60_000 }, async () => {
+  const html = `<div id="host"><button aria-expanded="false">Again</button></div>
+<script>
+  window.clicks = 0
+  const make = () => { const b = document.createElement('button'); b.setAttribute('aria-expanded', 'false'); b.textContent = 'Again'; b.addEventListener('click', () => { window.clicks += 1; document.getElementById('host').replaceChildren(make()) }); return b }
+  document.getElementById('host').replaceChildren(make())
+</script>`
+  const browser = await chromium.launch()
+  try {
+    const page = await browser.newPage()
+    await page.setContent(`<body>${html}</body>`)
+    const report = await page.evaluate(expandLessonInPage, 5)
+    assert.equal(report.expandables, 5, "stopped at the cap it was given")
+    assert.equal(await page.evaluate(() => (window as unknown as { clicks: number }).clicks), 5)
+  } finally {
+    await browser.close()
+  }
+})
