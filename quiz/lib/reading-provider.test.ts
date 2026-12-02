@@ -153,6 +153,18 @@ for (const [name, manifest] of [["no manifest", null], ["an unfinished manifest"
   })
 }
 
+test("lesson links come only from a manifest that passed its checks", async (t) => {
+  const trustedCourse = await orderSetup(t, ["20", "45", "12", "31"], true)
+  const trusted = await courseBundle(trustedCourse)
+  assert.equal(trusted.ok && trusted.lessonHrefs?.["20"], "/course_templates/9/html_bundles/20")
+  clearCourseCache()
+  const untrustedCourse = await orderSetup(t, ["20", "45", "12", "31"], false)
+  const untrusted = await courseBundle(untrustedCourse)
+  assert.equal(untrusted.ok, true)
+  if (!untrusted.ok) return
+  assert.deepEqual(untrusted.lessonHrefs ?? {}, {}, "an unfinished manifest supplies no lesson link")
+})
+
 test("a private lesson's knowledge check is left out and becomes a review stop, with the key takeaway still read", () => {
   const text = ["Made-up heading", "Teaching line.", "Knowledge check", "A made-up question?", "Option one", "Option two", "Key takeaway", "Remember this."].join("\n")
   const bundle = privateBundle([{ pageId: "9", title: "Made-up heading", text, savedAt: "2026-11-27T00:00:00.000Z" }])

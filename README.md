@@ -226,7 +226,8 @@ Good to know about private readings:
 - **Demo build check.** Building the online demo stops if any source file holds a captured page's text. A
   capture is compared when its whole text is at least 40 characters long, and each of its lines that is at
   least 40 characters long is compared too. A capture whose whole text and every line are shorter than that,
-  such as the single word "Continue", is not compared and cannot block the build.
+  such as the single word "Continue", is not compared and cannot block the build. A line that is only part of a
+  public name the packs already say (a course title, or a glossary term, which every scene's answer and options is) is not compared either.
 - **If a copy is lost.** The store is not in the repository or its backups. Recover by capturing the page
   again from Google Skills while signed in.
 - **Offline voice.** When the Mac cannot be reached, Read Aloud uses an English voice installed on the

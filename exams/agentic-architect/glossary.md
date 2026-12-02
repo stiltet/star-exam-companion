@@ -11,7 +11,7 @@ Meanings are short summaries in this repo's own words, checked against the page 
 Google renames a product, both names get a row that points to the other, as the Generative AI Leader
 pack's glossary explains. Learn the exam guide's name for each.
 
-Validated against Google docs: 2026-11-26
+Validated against Google docs: 2026-12-02
 
 ## Section 1 — Building agents using low-code tools
 
@@ -52,7 +52,7 @@ Validated against Google docs: 2026-11-26
 | Model Context Protocol (MCP) | An open-source standard for connecting AI applications to external systems such as data sources, tools and workflows. | 2.1, 3.3 | EG, [Google page](https://modelcontextprotocol.io/docs/getting-started/intro) |
 | MCP servers | Programs that expose a service's capabilities, such as APIs or databases, to AI applications through MCP; they can run locally or remotely. | 2.1, 3.2 | EG, [Google page](https://docs.cloud.google.com/mcp/overview) |
 | Google Cloud MCP Servers | Remote servers that expose Google Cloud service capabilities to AI applications through MCP, with access controlled by Google Cloud. | 3.2 | EG, [Google page](https://docs.cloud.google.com/mcp/overview) |
-| Agent2Agent (A2A) | An open standard that lets different AI agents securely communicate, collaborate and solve problems together. | 3.3 | EG, [Google page](https://a2a-protocol.org/latest/) |
+| Agent2Agent (A2A) | An open protocol for communication and interoperability between opaque agentic applications, so that different agents can work together. | 3.3 | EG, [Google page](https://a2a-protocol.org/latest/) |
 | Agent Retrieval | A fully managed, AI-native search engine that evolves Vector Search into storage and retrieval: you work with Collections of Data Objects instead of indexes. Formerly called Vector Search 2.0. **Renamed:** Vector Search 2.0 => Agent Retrieval. **Exam guide:** Agent Retrieval. | 3.2 | EG, [Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/vector-search-2/overview) |
 | Vector Search 2.0 | Now called Agent Retrieval. **Renamed:** Vector Search 2.0 => Agent Retrieval. **Exam guide:** Agent Retrieval. | — | [Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/vector-search-2/overview) |
 | BigQuery | A fully managed, AI-ready data platform for managing and analysing data, with a serverless architecture that uses SQL and Python. | — | EG, [Google page](https://cloud.google.com/bigquery/docs/introduction) |

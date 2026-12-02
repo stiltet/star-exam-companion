@@ -990,5 +990,661 @@
     ],
     "scene": "The on-call engineer must be paged when the error rate stays above a threshold for five minutes, without watching a dashboard. What should the team configure?",
     "constraint": "The system must evaluate metric data against conditions and send notifications when they are met."
+  },
+  {
+    "id": "pca-wa-security-pillar",
+    "correct": "Security, privacy, and compliance pillar",
+    "distractors": [
+      "Reliability pillar",
+      "Performance optimization pillar",
+      "Operational excellence pillar"
+    ],
+    "scene": "A health insurer must keep patient data safe in the cloud, design for privacy and meet regulator requirements. Which Well-Architected Framework pillar covers that?",
+    "constraint": "The pillar must be about protecting data and meeting regulation, not about uptime, speed or day-to-day running."
+  },
+  {
+    "id": "pca-wa-reliability-pillar",
+    "correct": "Reliability pillar",
+    "distractors": [
+      "Security, privacy, and compliance pillar",
+      "Cost optimization",
+      "Sustainability pillar"
+    ],
+    "scene": "A ticketing site must stay up during a huge sale and keep working when a zone fails. Which Well-Architected Framework pillar guides the design of resilient, highly available workloads?",
+    "constraint": "The pillar must be about resilience and availability, not about protecting data or lowering spend."
+  },
+  {
+    "id": "pca-wa-performance-pillar",
+    "correct": "Performance optimization pillar",
+    "distractors": [
+      "Reliability pillar",
+      "Cost optimization",
+      "Operational excellence pillar"
+    ],
+    "scene": "Users complain that pages load slowly at peak hours. The team wants guidance on designing and tuning cloud resources for the best performance. Which Well-Architected Framework pillar is it?",
+    "constraint": "The pillar must be about tuning resources for speed and throughput, not about failure handling or budgets."
+  },
+  {
+    "id": "pca-wa-sustainability-pillar",
+    "correct": "Sustainability pillar",
+    "distractors": [
+      "Cost optimization",
+      "Performance optimization pillar",
+      "Reliability pillar"
+    ],
+    "scene": "A retailer has promised to cut the environmental impact of its cloud workloads. Which Well-Architected Framework pillar describes building and managing workloads that are environmentally sustainable?",
+    "constraint": "The pillar must be about environmental impact, not savings or speed."
+  },
+  {
+    "id": "pca-wa-cross-pillar",
+    "correct": "Cross-pillar perspective",
+    "distractors": [
+      "AI and ML perspective",
+      "Financial services perspective",
+      "Google Cloud Well-Architected Framework"
+    ],
+    "scene": "Google groups the Well-Architected views for one technology or one sector that draw on every pillar, such as AI and ML and financial services, under a single name. What is that name?",
+    "constraint": "It names the kind of content, such as AI and ML or financial services, not the framework that contains it.",
+    "guide": "1.2"
+  },
+  {
+    "id": "pca-wa-ai-ml-perspective",
+    "correct": "AI and ML perspective",
+    "distractors": [
+      "Financial services perspective",
+      "Cross-pillar perspective",
+      "Use AI securely and responsibly"
+    ],
+    "scene": "A data science team is designing, building and managing machine learning workloads on Google Cloud and wants Well-Architected principles that meet operational, security, reliability, cost and performance goals for them. Which perspective should it read?",
+    "constraint": "The guidance must be written for machine learning workloads specifically, not for a regulated industry.",
+    "guide": "1.2"
+  },
+  {
+    "id": "pca-wa-fsi-perspective",
+    "correct": "Financial services perspective",
+    "distractors": [
+      "AI and ML perspective",
+      "Cross-pillar perspective",
+      "Security, privacy, and compliance pillar"
+    ],
+    "scene": "A bank, an insurer and a payments provider want Well-Architected recommendations written for the workloads of their sector. Which perspective should they read?",
+    "constraint": "The guidance must be written for one industry, not for one technology.",
+    "guide": "1.2"
+  },
+  {
+    "id": "pca-oe-cloudops",
+    "correct": "Ensure operational readiness and performance using CloudOps",
+    "distractors": [
+      "Manage incidents and problems",
+      "Automate and manage change",
+      "Manage and optimize cloud resources"
+    ],
+    "scene": "Before go-live a team sets clear SLOs, builds observability, load-tests the workload and plans capacity for day-2 operations. Which operational excellence principle is that?",
+    "constraint": "The principle must be about being ready to operate the workload, not about reacting to a failure or changing it.",
+    "guide": "6.1"
+  },
+  {
+    "id": "pca-oe-incidents",
+    "correct": "Manage incidents and problems",
+    "distractors": [
+      "Ensure operational readiness and performance using CloudOps",
+      "Continuously improve and innovate",
+      "Automate and manage change"
+    ],
+    "scene": "After an outage a team wants clear incident response procedures, central incident management, blameless root-cause reviews and a knowledge base. Which operational excellence principle covers this?",
+    "constraint": "The principle must be about responding to and learning from incidents, not about preparing for launch.",
+    "guide": "6.1"
+  },
+  {
+    "id": "pca-oe-resources",
+    "correct": "Manage and optimize cloud resources",
+    "distractors": [
+      "Optimize resource usage",
+      "Take advantage of elasticity",
+      "Automate and manage change"
+    ],
+    "scene": "An operations team right-sizes VMs from actual usage, turns on autoscaling and sets up cost allocation and budgets. Which operational excellence principle is that?",
+    "constraint": "The principle must be the operations view of managing resources, not the cost or performance pillar's own principle.",
+    "guide": "6.1"
+  },
+  {
+    "id": "pca-oe-change",
+    "correct": "Automate and manage change",
+    "distractors": [
+      "Manage incidents and problems",
+      "Continuously improve and innovate",
+      "Ensure operational readiness and performance using CloudOps"
+    ],
+    "scene": "A team ships every change through version control, CI/CD pipelines, configuration management and automated tests under a structured change process. Which operational excellence principle is that?",
+    "constraint": "The principle must be about making change smooth and controlled, not about handling incidents.",
+    "guide": "6.1"
+  },
+  {
+    "id": "pca-oe-improve",
+    "correct": "Continuously improve and innovate",
+    "distractors": [
+      "Manage incidents and problems",
+      "Automate and manage change",
+      "Optimize continuously"
+    ],
+    "scene": "A team holds regular retrospectives, runs experiments, seeks feedback and measures progress to keep improving how it operates. Which operational excellence principle is that?",
+    "constraint": "The principle must be about a culture of learning and experimentation, not about a single incident or change.",
+    "guide": "6.1"
+  },
+  {
+    "id": "pca-sec-shared-responsibility",
+    "correct": "Shared responsibilities and shared fate on Google Cloud",
+    "distractors": [
+      "Implement zero trust",
+      "Implement security by design",
+      "Meet regulatory, compliance, and privacy needs"
+    ],
+    "scene": "A customer asks who secures what: the cloud provider or the customer, and why the split differs by workload, industry and location. Which security pillar principle answers that?",
+    "constraint": "The principle must be about dividing and sharing security tasks with the provider, not about a technical control.",
+    "guide": "3.1"
+  },
+  {
+    "id": "pca-sec-by-design",
+    "correct": "Implement security by design",
+    "distractors": [
+      "Implement shift-left security",
+      "Implement zero trust",
+      "Implement preemptive cyber defense"
+    ],
+    "scene": "An architect builds security controls into every stage of design, layers the defences, uses hardened infrastructure and encrypts data at rest and in transit. Which security principle is that?",
+    "constraint": "The principle must be about building security in from the very first design step, not about one access model.",
+    "guide": "3.1"
+  },
+  {
+    "id": "pca-sec-zero-trust",
+    "correct": "Implement zero trust",
+    "distractors": [
+      "Implement security by design",
+      "Implement preemptive cyber defense",
+      "Implement shift-left security"
+    ],
+    "scene": "A company stops trusting any user or device just for being inside the network. It verifies every request with context such as device posture, grants least privilege and keeps monitoring. Which security principle is that?",
+    "constraint": "The principle must replace the trusted perimeter with explicit verification of every access.",
+    "guide": "3.1"
+  },
+  {
+    "id": "pca-sec-shift-left",
+    "correct": "Implement shift-left security",
+    "distractors": [
+      "Implement security by design",
+      "Implement zero trust",
+      "Use AI for security"
+    ],
+    "scene": "A development team adds preventive guardrails, approved deployment processes and vulnerability scanning of code and images early in the software lifecycle. Which security principle is that?",
+    "constraint": "The principle must move security checks earlier in development, not into the network or the design phase alone.",
+    "guide": "3.1"
+  },
+  {
+    "id": "pca-sec-preemptive",
+    "correct": "Implement preemptive cyber defense",
+    "distractors": [
+      "Implement shift-left security",
+      "Use AI for security",
+      "Implement zero trust"
+    ],
+    "scene": "A security team uses threat intelligence to act ahead of attackers, validates its defences continuously and coordinates its defense functions. Which security principle is that?",
+    "constraint": "The principle must be about getting ahead of attackers, not about reacting after a breach.",
+    "guide": "3.1"
+  },
+  {
+    "id": "pca-sec-ai-securely",
+    "correct": "Use AI securely and responsibly",
+    "distractors": [
+      "Use AI for security",
+      "Implement security by design",
+      "AI and ML perspective"
+    ],
+    "scene": "A team protects its AI systems: tamper-proof data and pipelines, secure deployment, protected and monitored inputs, and governance with fairness and explainability. Which security principle is that?",
+    "constraint": "The principle must be about securing the AI systems themselves, not about using AI as a security tool.",
+    "guide": "3.1"
+  },
+  {
+    "id": "pca-sec-ai-for-security",
+    "correct": "Use AI for security",
+    "distractors": [
+      "Use AI securely and responsibly",
+      "Implement preemptive cyber defense",
+      "Implement shift-left security"
+    ],
+    "scene": "A security operations centre uses AI to improve threat detection and response, automate time-consuming tasks and simplify security for non-experts. Which security principle is that?",
+    "constraint": "The principle must use AI to strengthen security, not protect an AI system.",
+    "guide": "3.1"
+  },
+  {
+    "id": "pca-sec-regulatory",
+    "correct": "Meet regulatory, compliance, and privacy needs",
+    "distractors": [
+      "Shared responsibilities and shared fate on Google Cloud",
+      "Implement security by design",
+      "Implement zero trust"
+    ],
+    "scene": "A multinational must assess compliance needs, automate compliance monitoring, control data residency and sovereignty, and classify confidential data. Which security principle is that?",
+    "constraint": "The principle must be about regulation, residency and privacy requirements, not a technical security model.",
+    "guide": "3.1"
+  },
+  {
+    "id": "pca-rel-user-goals",
+    "correct": "Define reliability based on user-experience goals",
+    "distractors": [
+      "Set realistic targets for reliability",
+      "Detect potential failures by using observability",
+      "Design for graceful degradation"
+    ],
+    "scene": "A team first studies what users actually experience and their journeys, then maps the findings to reliability goals and metrics. Which reliability principle is that?",
+    "constraint": "The principle must start from the user's experience, not from technical feasibility.",
+    "guide": "6.1"
+  },
+  {
+    "id": "pca-rel-targets",
+    "correct": "Set realistic targets for reliability",
+    "distractors": [
+      "Define reliability based on user-experience goals",
+      "Build highly available systems through resource redundancy",
+      "Design for graceful degradation"
+    ],
+    "scene": "Leaders want 100 percent availability, but the architects set goals that are technically feasible, accept some failure and balance reliability against cost. Which reliability principle is that?",
+    "constraint": "The principle must be about feasible, cost-aware goals, not about adding redundancy.",
+    "guide": "6.1"
+  },
+  {
+    "id": "pca-rel-redundancy",
+    "correct": "Build highly available systems through resource redundancy",
+    "distractors": [
+      "Take advantage of horizontal scalability",
+      "Design for graceful degradation",
+      "Perform testing for recovery from failures"
+    ],
+    "scene": "An architect identifies failure domains and replicates services across them so that one failure does not stop the service. Which reliability principle is that?",
+    "constraint": "The principle must be about duplicating resources across failure domains, not about scaling out for load.",
+    "guide": "6.1"
+  },
+  {
+    "id": "pca-rel-horizontal",
+    "correct": "Take advantage of horizontal scalability",
+    "distractors": [
+      "Build highly available systems through resource redundancy",
+      "Take advantage of elasticity",
+      "Promote modular design"
+    ],
+    "scene": "A workload adds more instances to handle growth, uses managed services and a stateless design so any instance can serve any request. Which reliability principle is that?",
+    "constraint": "The principle must be about scaling out by adding instances, not about replicating across zones.",
+    "guide": "6.1"
+  },
+  {
+    "id": "pca-rel-observability",
+    "correct": "Detect potential failures by using observability",
+    "distractors": [
+      "Continuously monitor and improve performance",
+      "Perform testing for recovery from failures",
+      "Conduct thorough postmortems"
+    ],
+    "scene": "A team gains comprehensive insight into its system, troubleshoots proactively and prioritises alerts to find where failures may occur before users notice. Which reliability principle is that?",
+    "constraint": "The principle must be about spotting failures early, not about performance tuning or recovery tests.",
+    "guide": "6.1"
+  },
+  {
+    "id": "pca-rel-graceful",
+    "correct": "Design for graceful degradation",
+    "distractors": [
+      "Build highly available systems through resource redundancy",
+      "Take advantage of horizontal scalability",
+      "Set realistic targets for reliability"
+    ],
+    "scene": "Under a traffic spike a service throttles, drops excess requests early, handles partial errors and retries, and keeps serving core functions. Which reliability principle is that?",
+    "constraint": "The principle must be about failing in a controlled way under overload, not about adding capacity.",
+    "guide": "6.1"
+  },
+  {
+    "id": "pca-rel-test-failures",
+    "correct": "Perform testing for recovery from failures",
+    "distractors": [
+      "Perform testing for recovery from data loss",
+      "Conduct thorough postmortems",
+      "Detect potential failures by using observability"
+    ],
+    "scene": "A team simulates failures on purpose, watches how the system behaves and checks that recovery meets its RTO and RPO. Which reliability principle is that?",
+    "constraint": "The principle must be about testing recovery from system failures, not from lost data.",
+    "guide": "6.1"
+  },
+  {
+    "id": "pca-rel-test-data-loss",
+    "correct": "Perform testing for recovery from data loss",
+    "distractors": [
+      "Perform testing for recovery from failures",
+      "Conduct thorough postmortems",
+      "Build highly available systems through resource redundancy"
+    ],
+    "scene": "A team schedules frequent backups, verifies backup consistency, tests restoration and monitors its RPO and backup health. Which reliability principle is that?",
+    "constraint": "The principle must be about backups and restoring lost data, not about simulating outages.",
+    "guide": "6.1"
+  },
+  {
+    "id": "pca-rel-postmortems",
+    "correct": "Conduct thorough postmortems",
+    "distractors": [
+      "Manage incidents and problems",
+      "Perform testing for recovery from failures",
+      "Detect potential failures by using observability"
+    ],
+    "scene": "After an incident, the team writes a blameless report that every intended audience can read and shares it as widely as possible. Which reliability principle is that?",
+    "constraint": "The principle must be the reliability pillar's learning step after failure, not the operations process for handling incidents.",
+    "guide": "6.1"
+  },
+  {
+    "id": "pca-cost-align",
+    "correct": "Align cloud spending with business value",
+    "distractors": [
+      "Foster a culture of cost awareness",
+      "Optimize resource usage",
+      "Optimize continuously"
+    ],
+    "scene": "A company prefers managed services and serverless products, balances cost with agility and adopts FinOps to maximise business value and minimise total cost of ownership. Which cost principle is that?",
+    "constraint": "The principle must tie spending to business goals, not to team awareness or resource sizing.",
+    "guide": "4.2"
+  },
+  {
+    "id": "pca-cost-culture",
+    "correct": "Foster a culture of cost awareness",
+    "distractors": [
+      "Align cloud spending with business value",
+      "Optimize resource usage",
+      "Optimize continuously"
+    ],
+    "scene": "Teams get organisation-wide cost visibility, understand how resources are billed and discounted, see cost estimates in blueprints and use consistent labels and shared cost reports. Which cost principle is that?",
+    "constraint": "The principle must give people the cost information to decide well, not change what is provisioned.",
+    "guide": "4.2"
+  },
+  {
+    "id": "pca-cost-resource-usage",
+    "correct": "Optimize resource usage",
+    "distractors": [
+      "Optimize continuously",
+      "Manage and optimize cloud resources",
+      "Align cloud spending with business value"
+    ],
+    "scene": "An architect provisions resources to match what workloads need: workload-specific sizes, regions chosen by cost, shared resources, organisation policies and realistic budgets. Which cost principle is that?",
+    "constraint": "The principle must be about matching provisioned resources to need, not about ongoing tuning.",
+    "guide": "4.2"
+  },
+  {
+    "id": "pca-cost-continuously",
+    "correct": "Optimize continuously",
+    "distractors": [
+      "Optimize resource usage",
+      "Foster a culture of cost awareness",
+      "Continuously improve and innovate"
+    ],
+    "scene": "As business goals and usage change, a team keeps cutting cost using business-relevant metrics, observability, role-specific data retention and smart alerting. Which cost principle is that?",
+    "constraint": "The principle must be the ongoing, never-finished tuning of cost, not the initial provisioning.",
+    "guide": "4.2"
+  },
+  {
+    "id": "pca-perf-plan-allocation",
+    "correct": "Plan resource allocation",
+    "distractors": [
+      "Take advantage of elasticity",
+      "Promote modular design",
+      "Continuously monitor and improve performance"
+    ],
+    "scene": "Before design, a team states performance needs as granularly as possible for each layer, such as storage throughput and IOPS, and configures quotas. Which performance principle is that?",
+    "constraint": "The principle must define requirements and quotas up front, not react to load while running.",
+    "guide": "1.2"
+  },
+  {
+    "id": "pca-perf-elasticity",
+    "correct": "Take advantage of elasticity",
+    "distractors": [
+      "Take advantage of horizontal scalability",
+      "Plan resource allocation",
+      "Promote modular design"
+    ],
+    "scene": "A shop adjusts resources dynamically as demand changes, using predictive scaling, serverless architectures and GKE Autopilot, so it never over- or under-provisions. Which performance principle is that?",
+    "constraint": "The principle must be about resources following demand automatically, not about the design of the components.",
+    "guide": "1.2"
+  },
+  {
+    "id": "pca-perf-modular",
+    "correct": "Promote modular design",
+    "distractors": [
+      "Take advantage of elasticity",
+      "Take advantage of horizontal scalability",
+      "Plan resource allocation"
+    ],
+    "scene": "Developers split an application into loosely coupled components with well-defined interfaces so each part can scale and be updated on its own. Which performance principle is that?",
+    "constraint": "The principle must be about how the application is structured, not about adding capacity.",
+    "guide": "1.2"
+  },
+  {
+    "id": "pca-perf-monitor",
+    "correct": "Continuously monitor and improve performance",
+    "distractors": [
+      "Detect potential failures by using observability",
+      "Plan resource allocation",
+      "Optimize continuously"
+    ],
+    "scene": "After deployment a team watches logs, traces, metrics and alerts against its performance goals and uses the trends to redesign parts of the application. Which performance principle is that?",
+    "constraint": "The principle must close the loop on performance after launch, not set requirements before design.",
+    "guide": "1.2"
+  },
+  {
+    "id": "pca-sus-culture",
+    "correct": "Promote a culture of sustainability",
+    "distractors": [
+      "Foster a culture of cost awareness",
+      "Continuously measure and improve sustainability",
+      "Align sustainability practices with industry guidelines"
+    ],
+    "scene": "A company gives its teams business context, role-based training, advocacy, recognition and incentives so they become proficient in sustainability. Which sustainability principle is that?",
+    "constraint": "The principle must be about people and culture, not about measurement or technology.",
+    "guide": "1.2"
+  },
+  {
+    "id": "pca-sus-low-carbon-regions",
+    "correct": "Use regions that consume low-carbon energy",
+    "distractors": [
+      "Optimize resource usage for sustainability",
+      "Optimize data and storage for sustainability",
+      "Develop energy-efficient software"
+    ],
+    "scene": "A team compares the carbon intensity of regions, includes carbon-free energy in its location strategy and schedules work by time of day. Which sustainability principle is that?",
+    "constraint": "The principle must be about where and when workloads run, not how efficiently they run.",
+    "guide": "1.2"
+  },
+  {
+    "id": "pca-sus-resource-usage",
+    "correct": "Optimize resource usage for sustainability",
+    "distractors": [
+      "Use regions that consume low-carbon energy",
+      "Optimize resource usage",
+      "Develop energy-efficient software"
+    ],
+    "scene": "To cut energy, water use and emissions, a team autoscales, schedules batches, matches machine families to workloads, upgrades to the latest machine types and uses containers. Which sustainability principle is that?",
+    "constraint": "The principle must be about using fewer or better-matched resources, not about choosing a location.",
+    "guide": "1.2"
+  },
+  {
+    "id": "pca-sus-software",
+    "correct": "Develop energy-efficient software",
+    "distractors": [
+      "Optimize resource usage for sustainability",
+      "Optimize AI and ML workloads for energy efficiency",
+      "Promote modular design"
+    ],
+    "scene": "Developers minimise computational work, choose efficient algorithms and data structures and optimise the frontend so the software uses less energy. Which sustainability principle is that?",
+    "constraint": "The principle must be about the code itself, not the infrastructure under it.",
+    "guide": "1.2"
+  },
+  {
+    "id": "pca-sus-ai-ml",
+    "correct": "Optimize AI and ML workloads for energy efficiency",
+    "distractors": [
+      "Develop energy-efficient software",
+      "Optimize resource usage for sustainability",
+      "Use AI securely and responsibly"
+    ],
+    "scene": "An ML team cuts the carbon footprint of training and inference with TPUs, purpose-built models and good ML operations. Which sustainability principle is that?",
+    "constraint": "The principle must be about machine learning workloads, not software in general.",
+    "guide": "1.2"
+  },
+  {
+    "id": "pca-sus-data-storage",
+    "correct": "Optimize data and storage for sustainability",
+    "distractors": [
+      "Optimize resource usage for sustainability",
+      "Use regions that consume low-carbon energy",
+      "Develop energy-efficient software"
+    ],
+    "scene": "A company treats stored data as an environmentally costly asset: it keeps only high-value data, manages the storage lifecycle and limits data movement between regions. Which sustainability principle is that?",
+    "constraint": "The principle must be about data and storage, not compute.",
+    "guide": "1.2"
+  },
+  {
+    "id": "pca-sus-industry-guidelines",
+    "correct": "Align sustainability practices with industry guidelines",
+    "distractors": [
+      "Continuously measure and improve sustainability",
+      "Promote a culture of sustainability",
+      "Meet regulatory, compliance, and privacy needs"
+    ],
+    "scene": "A company wants its sustainability measurement and reporting to follow recognised guidelines such as the Greenhouse Gas Protocol, the Green Software Foundation and the W3C web sustainability guidelines. Which sustainability principle is that?",
+    "constraint": "The principle must be about following external, recognised standards, not about internal culture.",
+    "guide": "1.2"
+  },
+  {
+    "id": "pca-sus-measure",
+    "correct": "Continuously measure and improve sustainability",
+    "distractors": [
+      "Align sustainability practices with industry guidelines",
+      "Promote a culture of sustainability",
+      "Optimize continuously"
+    ],
+    "scene": "A team sets a carbon baseline, finds carbon hotspots, applies targeted optimisations and builds reporting into its routines. Which sustainability principle is that?",
+    "constraint": "The principle must be about measuring carbon data and improving from it, not about culture or standards.",
+    "guide": "1.2"
+  },
+  {
+    "id": "pca-tco",
+    "correct": "Total cost of ownership (TCO)",
+    "distractors": [
+      "FinOps",
+      "Cost optimization",
+      "Service level objective (SLO)"
+    ],
+    "scene": "A finance lead says the price of a VM is not the whole cost: maintaining, patching and scaling it count too. What is the full cost of a cloud resource called?",
+    "constraint": "It is the all-in figure including management effort, not just the bill for provisioning and use.",
+    "guide": "4.2"
+  },
+  {
+    "id": "pca-finops",
+    "correct": "FinOps",
+    "distractors": [
+      "Total cost of ownership (TCO)",
+      "Infrastructure as code (IaC)",
+      "Cost optimization"
+    ],
+    "scene": "Engineering, finance and business teams work together so that everyone can make informed decisions that balance cost and value, with shared financial accountability. What is this way of working called?",
+    "constraint": "It is a collaborative practice across teams, not a cost figure or a pillar.",
+    "guide": "4.2"
+  },
+  {
+    "id": "pca-iac",
+    "correct": "Infrastructure as code (IaC)",
+    "distractors": [
+      "Automate and manage change",
+      "FinOps",
+      "Service level objective (SLO)"
+    ],
+    "scene": "A team defines its networks and VMs declaratively with Terraform so environments are consistent, repeatable and quick to deploy. What is this approach called?",
+    "constraint": "It is the practice of describing infrastructure in code, not the broader principle of managing change.",
+    "guide": "6.1"
+  },
+  {
+    "id": "pca-slo",
+    "correct": "Service level objective (SLO)",
+    "distractors": [
+      "Recovery time objective (RTO)",
+      "Recovery point objective (RPO)",
+      "Total cost of ownership (TCO)"
+    ],
+    "scene": "Before launch, a team writes a specific, measurable, achievable, relevant and time-bound target for the level of service a workload must deliver. What is that target called?",
+    "constraint": "It targets service level and performance, not recovery after a failure.",
+    "guide": "6.1"
+  },
+  {
+    "id": "pca-rto",
+    "correct": "Recovery time objective (RTO)",
+    "distractors": [
+      "Recovery point objective (RPO)",
+      "Service level objective (SLO)",
+      "Total cost of ownership (TCO)"
+    ],
+    "scene": "A disaster recovery plan states the longest time an application may stay offline after a failure. What is that measure called?",
+    "constraint": "It limits how long the outage may last, not how much data may be lost.",
+    "guide": "6.1"
+  },
+  {
+    "id": "pca-rpo",
+    "correct": "Recovery point objective (RPO)",
+    "distractors": [
+      "Recovery time objective (RTO)",
+      "Service level objective (SLO)",
+      "Total cost of ownership (TCO)"
+    ],
+    "scene": "A disaster recovery plan states the longest period of data that may be lost after a major incident, minutes for frequently changed data and hours for less critical data. What is that measure called?",
+    "constraint": "It limits how much data may be lost, not how long the outage may last.",
+    "guide": "6.1"
+  },
+  {
+    "id": "pca-shared-fate",
+    "correct": "Shared fate",
+    "distractors": [
+      "Implement zero trust",
+      "Implement security by design",
+      "Secure AI Framework (SAIF)"
+    ],
+    "scene": "Beyond splitting security tasks, Google works with customers as an ongoing partnership, offering guidance, secure deployment help and risk protection. What is this approach called?",
+    "constraint": "It is the provider's added commitment to help the customer, not the division of tasks itself.",
+    "guide": "3.1"
+  },
+  {
+    "id": "pca-saif",
+    "correct": "Secure AI Framework (SAIF)",
+    "distractors": [
+      "Use AI securely and responsibly",
+      "AI and ML perspective",
+      "Shared fate"
+    ],
+    "scene": "Google publishes a conceptual framework that aims to set industry-wide standards for building and deploying AI responsibly. Its recommendations underpin how AI systems are secured. What is it called?",
+    "constraint": "It is a named Google framework, not a Well-Architected principle or perspective.",
+    "guide": "3.1"
+  },
+  {
+    "id": "pca-cfe",
+    "correct": "Carbon-free energy (CFE)",
+    "distractors": [
+      "Use regions that consume low-carbon energy",
+      "4Ms best practices",
+      "Total cost of ownership (TCO)"
+    ],
+    "scene": "Google publishes an hourly percentage for each region, and the framework says to run a long-lived application in the region with the highest figure. What energy measure is that?",
+    "constraint": "It measures energy from carbon-free sources, not the carbon emitted.",
+    "guide": "1.2"
+  },
+  {
+    "id": "pca-4ms",
+    "correct": "4Ms best practices",
+    "distractors": [
+      "Carbon-free energy (CFE)",
+      "Optimize AI and ML workloads for energy efficiency",
+      "Secure AI Framework (SAIF)"
+    ],
+    "scene": "Google names four practices, Model, Machine, Mechanization and Map, for cutting the energy use and carbon emissions of AI and ML workloads. What are they called?",
+    "constraint": "They are four named practices, not a single principle or an energy measure.",
+    "guide": "1.2"
   }
 ]

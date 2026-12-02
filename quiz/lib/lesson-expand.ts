@@ -5,7 +5,8 @@
 // the text read from the page afterwards holds everything the lesson says (owner, 26 Nov).
 export type ExpandReport = { details: number; expandables: number; tabGroups: number; tabs: number; links: number }
 
-export async function expandLessonInPage(): Promise<ExpandReport> {
+// maxExpandables caps the clicks on expandables in one lesson; the crawl passes nothing and gets 200 (a test passes a small number).
+export async function expandLessonInPage(maxExpandables?: number | void): Promise<ExpandReport> {
   const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
   const report: ExpandReport = { details: 0, expandables: 0, tabGroups: 0, tabs: 0, links: 0 }
   const squash = (text: string | null): string => (text ?? "").replace(/\s+/g, " ").trim()
@@ -14,31 +15,95 @@ export async function expandLessonInPage(): Promise<ExpandReport> {
     return box.getClientRects().length > 0 && getComputedStyle(box).visibility !== "hidden"
   }
 
-  // Tab groups first: each tab is selected in turn and the panel it shows is copied, because the other panels may not exist until then.
-  for (const list of Array.from(document.querySelectorAll('[role="tablist"]'))) {
-    const tabs = Array.from(list.querySelectorAll('[role="tab"]'))
-    if (tabs.length === 0 || list.getAttribute("data-star-read") === "1") continue
+  const MAX_EXPANDABLES = typeof maxExpandables === "number" ? maxExpandables : 200
+  // An expandable the reader has already clicked is never clicked again, so the loops below end on their own.
+  const clicked = new WeakSet<Element>()
+  const closedControls = (root: ParentNode): Element[] =>
+    Array.from(root.querySelectorAll('[aria-expanded="false"]')).filter(
+      (element) =>
+        element.getAttribute("role") !== "tab" &&
+        !element.hasAttribute("aria-haspopup") &&
+        !element.closest("[data-star-read]") &&
+        !clicked.has(element) &&
+        shown(element),
+    )
+  // A copy of an element's content that stays in the page when the page hides the original again (an accordion that opens one panel at
+  // a time, a tab that is left). Its ids go, so the page's own scripts keep finding the original.
+  const keepCopy = (original: Element): HTMLElement => {
+    const copy = original.cloneNode(true) as HTMLElement
+    copy.removeAttribute("hidden")
+    copy.removeAttribute("id")
+    copy.style.display = "block"
+    copy.setAttribute("data-star-read", "1")
+    return copy
+  }
+
+  // Everything closed inside root is opened until nothing closed is left (opening one can show another inside it, to any depth). Each
+  // expandable's panel is copied as soon as it is open, since a page that shows one panel at a time closes it when the next one opens.
+  const openIn = async (root: ParentNode): Promise<void> => {
+    for (const closed of Array.from(root.querySelectorAll("details:not([open])"))) {
+      ;(closed as HTMLDetailsElement).open = true
+      report.details += 1
+    }
+    for (;;) {
+      // A page whose click puts a new closed control in place each time (a tree that loads its children, a button that renders itself
+      // again) would never run out, so the clicks of one lesson are capped. No real lesson has this many expandables.
+      if (report.expandables >= MAX_EXPANDABLES) break
+      const next = closedControls(root)[0]
+      if (!next) break
+      clicked.add(next)
+      ;(next as HTMLElement).click()
+      report.expandables += 1
+      await wait(200)
+      const id = next.getAttribute("aria-controls")
+      const body = id ? document.getElementById(id) : null
+      if (!body || body.contains(next) || !shown(body)) continue
+      await openIn(body)
+      body.after(keepCopy(body))
+      body.style.display = "none"
+    }
+  }
+
+  // The panel a tab shows, once it is shown and its text has stopped changing (a panel can fill in after the click).
+  const panelOf = async (tab: Element, scope: Element): Promise<Element | null> => {
+    const id = tab.getAttribute("aria-controls")
+    let last = -1
+    let panel: Element | null = null
+    for (let waited = 0; waited < 5000; waited += 100) {
+      await wait(100)
+      panel = id ? document.getElementById(id) : Array.from(scope.querySelectorAll('[role="tabpanel"]')).find((candidate) => shown(candidate)) ?? null
+      const length = panel ? squash(panel.textContent).length : 0
+      const selected = tab.getAttribute("aria-selected") !== "false"
+      const visible = panel !== null && !panel.hasAttribute("hidden") && panel.getAttribute("aria-hidden") !== "true" && shown(panel)
+      if (panel && selected && visible && length > 0 && length === last && waited >= 200) return panel
+      last = length
+    }
+    return panel
+  }
+
+  // A tab group: each of its own tabs is selected in turn and the panel it shows is copied, because the other panels may not exist
+  // until then. What is closed inside a panel is opened, and a tab group inside it is read, before the panel is copied.
+  const readTabGroup = async (list: Element, within: Element | null): Promise<void> => {
+    const tabs = Array.from(list.querySelectorAll('[role="tab"]')).filter((tab) => tab.closest('[role="tablist"]') === list)
+    if (tabs.length === 0 || list.getAttribute("data-star-read") === "1") return
     list.setAttribute("data-star-read", "1")
-    const scope = list.closest("section, article, [class*=tab]") ?? list.parentElement ?? document.body
+    const scope = within ?? list.closest("section, article, [class*=tab]") ?? list.parentElement ?? document.body
     const parts: { title: string; copy: HTMLElement | null }[] = []
     const originals = new Set<Element>()
     for (const tab of tabs) {
       ;(tab as HTMLElement).click()
-      await wait(250)
-      const id = tab.getAttribute("aria-controls")
-      let panel: Element | null = id ? document.getElementById(id) : null
-      if (!panel) panel = Array.from(scope.querySelectorAll('[role="tabpanel"]')).find((candidate) => shown(candidate)) ?? null
-      if (panel) originals.add(panel)
+      const panel = await panelOf(tab, scope)
       let copy: HTMLElement | null = null
       if (panel) {
-        copy = panel.cloneNode(true) as HTMLElement
-        copy.removeAttribute("hidden")
-        copy.removeAttribute("id")
-        copy.style.display = "block"
+        originals.add(panel)
+        await openIn(panel)
+        for (const inner of Array.from(panel.querySelectorAll('[role="tablist"]'))) await readTabGroup(inner, panel)
+        copy = keepCopy(panel)
       }
       parts.push({ title: squash(tab.textContent), copy })
     }
     const group = document.createElement("div")
+    group.setAttribute("data-star-read", "1")
     for (const part of parts) {
       const heading = document.createElement("div")
       heading.textContent = part.title
@@ -52,28 +117,16 @@ export async function expandLessonInPage(): Promise<ExpandReport> {
     report.tabGroups += 1
     report.tabs += tabs.length
   }
-
-  for (const closed of Array.from(document.querySelectorAll("details:not([open])"))) {
-    ;(closed as HTMLDetailsElement).open = true
-    report.details += 1
-  }
-
-  // Expandables: a button that says it is closed. Opening one can show another inside it, so this goes round a few times.
-  for (let pass = 0; pass < 4; pass += 1) {
-    const closed = Array.from(document.querySelectorAll('[aria-expanded="false"]')).filter(
-      (element) =>
-        element.getAttribute("role") !== "tab" &&
-        !element.hasAttribute("aria-haspopup") &&
-        !element.closest("[data-star-read]") &&
-        shown(element),
-    )
-    if (closed.length === 0) break
-    for (const element of closed) {
-      ;(element as HTMLElement).click()
-      report.expandables += 1
-      await wait(200)
+  const readTopTabGroups = async (): Promise<void> => {
+    for (const list of Array.from(document.querySelectorAll('[role="tablist"]'))) {
+      if (!list.closest('[role="tabpanel"]')) await readTabGroup(list, null)
     }
   }
+
+  // Tab groups first, then everything closed, then the tab groups that the opening showed.
+  await readTopTabGroups()
+  await openIn(document)
+  await readTopTabGroups()
 
   // Every link with words stays inside its sentence: its words are made inline, and a parent that is a flex or grid row (which puts each
   // child on a line of its own in the page text) becomes a block. The marker follows the link's words in the same line.
