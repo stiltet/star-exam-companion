@@ -1,10 +1,11 @@
 import assert from "node:assert/strict"
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs"
 import { spawn } from "node:child_process"
+import { createServer as createNetServer, type AddressInfo } from "node:net"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import test from "node:test"
-import { acquireRunLock, clearRestorableSession, ensurePrivateFolder, lockHolderPid, pidLooksLikeChrome, profileInUse } from "./progress-session.ts"
+import { acquireRunLock, clearRestorableSession, ensurePrivateFolder, lockHolderPid, pidLooksLikeChrome, portListenerPids, profileInUse } from "./progress-session.ts"
 
 function profile(lockPid: number | null): { dir: string; sessions: string; cookies: string } {
   const dir = mkdtempSync(path.join(tmpdir(), "progress-session-"))
@@ -105,6 +106,19 @@ test("only one command holds the run lock at a time, and a lock left by a dead p
     if (taken.ok) taken.release()
   } finally {
     rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test("the process listening on a port is named, where the system can say", async () => {
+  const server = createNetServer()
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve))
+  try {
+    const port = (server.address() as AddressInfo).port
+    const listeners = portListenerPids(port)
+    // Where lsof is missing the answer is null, and the command then relies on Chrome's profile lock alone.
+    if (listeners !== null) assert.deepEqual(listeners, [process.pid])
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()))
   }
 })
 

@@ -48,6 +48,13 @@ export function lockHolderPid(profile: string): number | null {
   }
 }
 
+// The pids of the processes listening on a TCP port on this machine, or null where the system cannot say (no lsof).
+export function portListenerPids(port: number): number[] | null {
+  const listed = spawnSync("lsof", ["-nP", `-iTCP:${port}`, "-sTCP:LISTEN", "-t"], { encoding: "utf8" })
+  if (listed.error) return null
+  return listed.stdout.split("\n").map(Number).filter((pid) => Number.isInteger(pid) && pid > 0)
+}
+
 // One progress command at a time per profile: an exclusive lock file holding this process's pid, created before Chrome is looked at or
 // started and removed once Chrome has gone. A lock whose process is gone (a crash) is taken over.
 export function acquireRunLock(lockFile: string): { ok: true; release: () => void } | { ok: false; reason: string } {
@@ -68,7 +75,7 @@ export function acquireRunLock(lockFile: string): { ok: true; release: () => voi
         alive = error instanceof Error && "code" in error && error.code === "EPERM"
       }
     }
-    if (alive) return { ok: false, reason: `Another progress command is already running (process ${holder}). Wait for it to finish, then run this again.` }
+    if (alive) return { ok: false, reason: `Another progress command is already running (process ${holder}, lock ${lockFile}). Wait for it to finish, then run this again; if no such command runs, delete that lock file.` }
     rmSync(lockFile, { force: true })
   }
   return { ok: false, reason: "Another progress command took the run lock first. Wait for it to finish, then run this again." }
