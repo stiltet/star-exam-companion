@@ -58,7 +58,11 @@ export async function openProgressBrowser(): Promise<{ opened: ProgressBrowser }
     unlock()
   }
   // An interrupt stops the Chrome and waits (a few seconds at most) until it has gone before the command ends and the lock goes.
+  // A second interrupt while it waits ends the command at once (process.exit still runs the exit handler, so the lock goes).
+  let interrupted = false
   const onSignal = async (signal: NodeJS.Signals): Promise<void> => {
+    if (interrupted) process.exit(signal === "SIGINT" ? 130 : 143)
+    interrupted = true
     if (child && !exited) signalChrome(child, "SIGKILL")
     if (goneWait && !exited) await Promise.race([goneWait, sleep(2_000)])
     process.exit(signal === "SIGINT" ? 130 : 143)
@@ -66,8 +70,8 @@ export async function openProgressBrowser(): Promise<{ opened: ProgressBrowser }
   const onInterrupt = (): void => void onSignal("SIGINT")
   const onTerminate = (): void => void onSignal("SIGTERM")
   process.once("exit", onExit)
-  process.once("SIGINT", onInterrupt)
-  process.once("SIGTERM", onTerminate)
+  process.on("SIGINT", onInterrupt)
+  process.on("SIGTERM", onTerminate)
   const release = (): void => {
     process.off("SIGINT", onInterrupt)
     process.off("SIGTERM", onTerminate)
@@ -145,7 +149,7 @@ export async function openProgressBrowser(): Promise<{ opened: ProgressBrowser }
       await stopChrome()
       return {
         reason: foreign
-          ? `Something else answered on port ${port} before the Chrome this command started. ${CHROME_BUSY_HELP} It never attaches to a running Chrome.`
+          ? `The program answering on port ${port} is not the Chrome this command started. ${CHROME_BUSY_HELP} It never attaches to a running Chrome.`
           : spawnError
             ? `Could not start Chrome for Testing (${spawnError}). Install it once with: pnpm e2e:install`
             : `Could not start Chrome on the progress profile. ${CHROME_BUSY_HELP}`,
@@ -198,7 +202,7 @@ export async function openProgressBrowser(): Promise<{ opened: ProgressBrowser }
           await connected.close().catch(() => {})
           // A Chrome that does not leave in a few seconds is killed, so it never keeps the profile and the port. The interrupt handlers
           // and the run lock go only after it has gone.
-          await Promise.race([gone, sleep(5_000)])
+          if (!exited) await Promise.race([gone, sleep(5_000)])
           await killAndWait()
           leave()
         },
