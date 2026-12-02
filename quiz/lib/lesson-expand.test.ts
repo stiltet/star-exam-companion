@@ -73,3 +73,80 @@ test("links whose words are their own web addresses read as one - LINKS -", { ti
   const text = await read(`<p>Add the page:</p><p><a href="https://example.test/one">https://example.test/one</a></p><p><a href="https://example.test/two">https://example.test/two</a></p>`)
   assert.equal(text, "Add the page: - LINKS -")
 })
+
+// Sourcery's review of PR 15 (2 Dec): the cases the first version of the reader missed.
+const generic = (id: string, label: string, hidden = true) =>
+  `<button id="${id}" aria-expanded="false" aria-controls="${id}-body">${label}</button><div id="${id}-body" ${hidden ? "hidden" : ""}>`
+
+test("expandables nested more than four levels deep are all opened and read", { timeout: 60_000 }, async () => {
+  const levels = 7
+  let html = ""
+  for (let level = 1; level <= levels; level += 1) html += `${generic(`n${level}`, `Level ${level} title`)}<p>Level ${level} text.</p>`
+  html += "</div>".repeat(levels)
+  const script = `<script>for (const b of document.querySelectorAll('button[aria-expanded]')) b.addEventListener('click', () => { b.setAttribute('aria-expanded','true'); document.getElementById(b.getAttribute('aria-controls')).hidden = false })</script>`
+  const text = await read(html + script)
+  for (let level = 1; level <= levels; level += 1) assert.ok(text.includes(`Level ${level} text.`), `level ${level} in ${text}`)
+})
+
+test("a tab group inside another tab's panel is read once, with every nested tab", { timeout: 60_000 }, async () => {
+  const html = `
+<div role="tablist" id="outer"><button role="tab" id="o1" aria-controls="op1" aria-selected="true">OUTER ONE</button><button role="tab" id="o2" aria-controls="op2" aria-selected="false">OUTER TWO</button></div>
+<div role="tabpanel" id="op1"><p>Outer one text.</p>
+  <div role="tablist"><button role="tab" id="i1" aria-controls="ip1" aria-selected="true">INNER A</button><button role="tab" id="i2" aria-controls="ip2" aria-selected="false">INNER B</button></div>
+  <div role="tabpanel" id="ip1"><p>Inner A text.</p></div><div role="tabpanel" id="ip2" hidden><p>Inner B text.</p></div></div>
+<div role="tabpanel" id="op2" hidden><p>Outer two text.</p></div>
+<script>
+  for (const tab of document.querySelectorAll('[role=tab]')) tab.addEventListener('click', () => {
+    const list = tab.closest('[role=tablist]')
+    for (const other of list.querySelectorAll(':scope > [role=tab]')) {
+      other.setAttribute('aria-selected', String(other === tab))
+      document.getElementById(other.getAttribute('aria-controls')).hidden = other !== tab
+    }
+  })
+</script>`
+  const text = await read(html)
+  for (const line of ["OUTER ONE", "Outer one text.", "INNER A", "Inner A text.", "INNER B", "Inner B text.", "OUTER TWO", "Outer two text."]) {
+    assert.equal(text.split("\n").filter((entry) => entry === line).length, 1, `${line} exactly once in ${text}`)
+  }
+})
+
+test("a tab whose panel fills in slowly is read after it has filled in", { timeout: 60_000 }, async () => {
+  const html = `
+<div role="tablist"><button role="tab" id="s1" aria-controls="sp1" aria-selected="true">QUICK</button><button role="tab" id="s2" aria-controls="sp2" aria-selected="false">SLOW</button></div>
+<div role="tabpanel" id="sp1"><p>Quick text.</p></div><div role="tabpanel" id="sp2" hidden></div>
+<script>
+  document.getElementById('s2').addEventListener('click', () => {
+    document.getElementById('sp1').hidden = true
+    setTimeout(() => { const panel = document.getElementById('sp2'); panel.innerHTML = '<p>Slow text that arrived late.</p>'; panel.hidden = false }, 1200)
+  })
+</script>`
+  const text = await read(html)
+  assert.ok(text.includes("Slow text that arrived late."), text)
+})
+
+test("an expandable inside a tab panel that a script opens is opened before the panel is copied", { timeout: 60_000 }, async () => {
+  const html = `
+<div role="tablist"><button role="tab" id="e1" aria-controls="ep1" aria-selected="true">ONLY TAB</button></div>
+<div role="tabpanel" id="ep1"><button id="x1" aria-expanded="false">Open the secret</button><div id="x1-body" hidden>The secret text.</div></div>
+<script>document.getElementById('x1').addEventListener('click', () => { document.getElementById('x1').setAttribute('aria-expanded','true'); document.getElementById('x1-body').hidden = false })</script>`
+  const text = await read(html)
+  assert.ok(text.includes("The secret text."), text)
+})
+
+test("an accordion that closes the earlier panel when a later one opens still reads every panel", { timeout: 60_000 }, async () => {
+  const html = `
+<button id="a1" aria-expanded="false" aria-controls="a1-body">Part one</button><div id="a1-body" hidden>Part one text.</div>
+<button id="a2" aria-expanded="false" aria-controls="a2-body">Part two</button><div id="a2-body" hidden>Part two text.</div>
+<button id="a3" aria-expanded="false" aria-controls="a3-body">Part three</button><div id="a3-body" hidden>Part three text.</div>
+<script>
+  for (const b of document.querySelectorAll('button[aria-expanded]')) b.addEventListener('click', () => {
+    for (const other of document.querySelectorAll('button[aria-expanded]')) {
+      const open = other === b
+      other.setAttribute('aria-expanded', String(open))
+      document.getElementById(other.getAttribute('aria-controls')).hidden = !open
+    }
+  })
+</script>`
+  const text = await read(html)
+  for (const line of ["Part one text.", "Part two text.", "Part three text."]) assert.equal(text.split("\n").filter((entry) => entry === line).length, 1, `${line} once in ${text}`)
+})
