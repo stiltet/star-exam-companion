@@ -3,6 +3,7 @@ import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { allPrivateReadings, assertPrivateReadingOutsideRepo, privateReadingRoot } from "./private-reading.ts"
 import { listPacks, loadPack } from "./pack.ts"
+import { parseGlossary } from "./sources.ts"
 
 function normalizeText(text: string): string {
   return text.replace(/\s+/g, " ").trim()
@@ -91,7 +92,11 @@ async function checkStaticPacks(root: string): Promise<void> {
     const pack = loadPack(root, id)
     // The exam's own official addresses are public too: a captured lesson can repeat a link to the exam guide on its own line.
     const addresses = [pack.meta.examPage, pack.meta.examGuide, pack.meta.learningPath, ...(pack.meta.links ?? []).map((link) => link.href)]
-    return [...addresses.filter((address): address is string => typeof address === "string"), ...pack.courses.map((course) => course.title), ...pack.noReading.flatMap((course) => [course.title, course.why])]
+    // The names of the glossary's terms are Google's own product and principle titles (owner, 2 Dec), and a captured lesson can repeat one, or
+    // the start of one, as a heading. Every scene's answer and options is a glossary term (the pack test enforces it), so they are covered too.
+    const parsed = parseGlossary(pack.glossaryText)
+    const termNames = parsed.ok ? parsed.glossary.terms.map((term) => term.term) : []
+    return [...addresses.filter((address): address is string => typeof address === "string"), ...pack.courses.map((course) => course.title), ...pack.noReading.flatMap((course) => [course.title, course.why]), ...termNames]
   }).join("\n"))
   const records = await allPrivateReadings()
   const files = ["exams", "quiz", "pages-static"].flatMap((folder) => filesUnder(path.join(root, folder)))
