@@ -52,16 +52,19 @@ export async function openProgressBrowser(): Promise<{ opened: ProgressBrowser }
   // behind. The handlers go in right after the lock, so an interrupt during the probe or the start is covered too.
   let child: ChildProcess | undefined
   let exited = false
+  let goneWait: Promise<void> | undefined
   const onExit = (): void => {
     if (child && !exited) signalChrome(child, "SIGKILL")
     unlock()
   }
-  const onSignal = (signal: NodeJS.Signals): void => {
+  // An interrupt stops the Chrome and waits (a few seconds at most) until it has gone before the command ends and the lock goes.
+  const onSignal = async (signal: NodeJS.Signals): Promise<void> => {
     if (child && !exited) signalChrome(child, "SIGKILL")
+    if (goneWait && !exited) await Promise.race([goneWait, sleep(2_000)])
     process.exit(signal === "SIGINT" ? 130 : 143)
   }
-  const onInterrupt = (): void => onSignal("SIGINT")
-  const onTerminate = (): void => onSignal("SIGTERM")
+  const onInterrupt = (): void => void onSignal("SIGINT")
+  const onTerminate = (): void => void onSignal("SIGTERM")
   process.once("exit", onExit)
   process.once("SIGINT", onInterrupt)
   process.once("SIGTERM", onTerminate)
@@ -94,6 +97,7 @@ export async function openProgressBrowser(): Promise<{ opened: ProgressBrowser }
   spawned.unref()
   let spawnError: string | null = null
   const gone = new Promise<void>((resolve) => spawned.on("exit", () => { exited = true; resolve() }))
+  goneWait = gone
   // A browser that is not installed fails here, after the spawn call returned.
   spawned.on("error", (error) => {
     spawnError = error.message.split("\n")[0] ?? "unknown error"
@@ -101,14 +105,17 @@ export async function openProgressBrowser(): Promise<{ opened: ProgressBrowser }
   })
   // Stops what is left of the Chrome and waits until it has gone, so the lock and the handlers outlive it.
   const killAndWait = async (): Promise<void> => {
-    if (!exited) signalChrome(spawned, "SIGKILL")
+    if (exited) return
+    signalChrome(spawned, "SIGKILL")
     await Promise.race([gone, sleep(2_000)])
   }
   // Asks Chrome to leave, waits a few seconds, then kills what is left. The handlers stay installed until Chrome has gone, so an interrupt
   // that arrives meanwhile still stops it.
   const stopChrome = async (): Promise<void> => {
-    if (!exited) signalChrome(spawned, "SIGTERM")
-    await Promise.race([gone, sleep(5_000)])
+    if (!exited) {
+      signalChrome(spawned, "SIGTERM")
+      await Promise.race([gone, sleep(5_000)])
+    }
     await killAndWait()
     leave()
   }
@@ -122,11 +129,14 @@ export async function openProgressBrowser(): Promise<{ opened: ProgressBrowser }
         // can say), and Chrome's lock on the profile names it too. Another program that took the port is left alone, and is never closed.
         const listeners = portListenerPids(port)
         const holder = lockHolderPid(profile)
-        const ours = holder === spawned.pid && (listeners === null || listeners.includes(spawned.pid))
+        // The browser process that answers over the connection must be ours too, which holds where no tool can list the listeners.
+        const answering = await found.newBrowserCDPSession().then((cdp) => cdp.send("SystemInfo.getProcessInfo"), () => null)
+        const browserPid = answering?.processInfo.find((info) => info.type === "browser")?.id
+        const ours = holder === spawned.pid && browserPid === spawned.pid && (listeners === null || listeners.includes(spawned.pid))
         if (ours) browser = found
         else {
           await found.close().catch(() => {})
-          foreign = listeners !== null ? !listeners.includes(spawned.pid as number) : holder !== null
+          foreign = (browserPid !== undefined && browserPid !== spawned.pid) || (listeners !== null && !listeners.includes(spawned.pid as number))
         }
       }
       if (!browser && !foreign) await sleep(500)
