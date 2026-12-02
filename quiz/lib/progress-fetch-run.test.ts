@@ -164,6 +164,7 @@ browserTest("a wrong signed-in account stops the fetch: no file, and no path pag
     const result = await run(env)
     assert.equal(result.code, 1, result.err)
     assert.match(result.err, /not PROGRESS_GOOGLE_ACCOUNT/)
+    assert.match(result.err, /stopped before any exam was read; no file was changed/)
     assert.ok(!result.err.includes("@"), "the message holds no address")
     assert.equal(await exists(env.PROGRESS_OUT_DIR as string), false)
     assert.ok(noPathPage(site), site.requests.join(" "))
@@ -284,6 +285,10 @@ function startChrome(profile: string, port: number): { pid: number; stop: () => 
   return { pid: child.pid as number, stop: () => { try { process.kill(-(child.pid as number), "SIGKILL") } catch { child.kill("SIGKILL") } } }
 }
 
+// The invariant, not one mechanism: however a tab left on a lesson could come back (a Chrome that restores it, a page of ours that is not
+// yet under the guard), no lesson is ever requested. Measured with the Chrome this repo runs: a headless start restores no tab at all, so
+// deleting the saved session (lib/progress-session.ts) and the guard are both defence in depth here, and this test would fail if a future
+// Chrome restored the tab and neither held. The deletion itself is pinned by progress-session.test.ts.
 browserTest("a tab Chrome would restore from the last session, left on a lesson, is never requested", { timeout: 120_000 }, async () => {
   await withSite(ACCOUNT, undefined, { "alpha-test": 111 }, async (site, env) => {
     // Seed the profile the way a real one gets it: "Continue where you left off" is on, and the last session held a lesson tab.
@@ -316,16 +321,22 @@ browserTest("a tab Chrome would restore from the last session, left on a lesson,
 browserTest("an interrupted fetch leaves no Chrome on its port", { timeout: 120_000 }, async () => {
   const { base, env } = await scratch({ "alpha-test": 111 })
   const site = await startSite(ACCOUNT, undefined, true)
+  const port = Number(env.PROGRESS_CDP_PORT)
+  const merged: NodeJS.ProcessEnv = { ...process.env, NO_COLOR: "1", ...env, READING_SITE: site.url }
+  const child = spawn(process.execPath, ["scripts/progress-fetch.mts"], { cwd: quiz, env: merged })
+  const closed = new Promise<number | null>((resolve) => child.on("close", resolve))
   try {
-    const port = Number(env.PROGRESS_CDP_PORT)
-    const merged: NodeJS.ProcessEnv = { ...process.env, NO_COLOR: "1", ...env, READING_SITE: site.url }
-    const child = spawn(process.execPath, ["scripts/progress-fetch.mts"], { cwd: quiz, env: merged })
-    const closed = new Promise<number | null>((resolve) => child.on("close", resolve))
     assert.ok(await until(() => chromeAnswers(port), 30_000), "the command's Chrome did not come up")
     child.kill("SIGINT")
     assert.equal(await closed, 130)
     assert.ok(await until(async () => !(await chromeAnswers(port)), 10_000), "a Chrome is still listening on the port after the interrupt")
   } finally {
+    // A test that failed early must not leave the command, or its Chrome, running: the command's own interrupt does the cleaning.
+    if (child.exitCode === null && child.signalCode === null) {
+      child.kill("SIGINT")
+      await Promise.race([closed, sleepMs(10_000)])
+      if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL")
+    }
     await site.close()
     await rm(base, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 })
   }
@@ -338,6 +349,8 @@ browserTest("a Chrome already on the port is refused, not attached to and not cl
   const other = startChrome(path.join(base, "other-profile"), port)
   try {
     assert.ok(await until(() => chromeAnswers(port), 20_000), "the other Chrome did not start")
+    // The listener is the Chrome this test started, not some other process that took the port first.
+    assert.doesNotThrow(() => process.kill(other.pid, 0))
     const result = await run({ ...env, READING_SITE: site.url })
     assert.equal(result.code, 1)
     assert.match(result.err, /Something already listens on port/)
