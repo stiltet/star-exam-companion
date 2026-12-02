@@ -87,6 +87,7 @@ export function wrongProfileReason(): string | null {
   try {
     crawlPort = Number(new URL(process.env.READING_CDP_URL || "http://127.0.0.1:9222").port)
   } catch {
+    // The parse error adds nothing to the refusal below, which names the setting and says how to fix it.
     return "READING_CDP_URL is not an address. Fix it or leave it unset."
   }
   if (progressPort() === 9222 || progressPort() === crawlPort) {
