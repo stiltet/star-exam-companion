@@ -27,8 +27,8 @@ const PATHS: Record<string, string[]> = {
   "/paths/333": [],
 }
 
-// mischief: "popup" opens a lesson page in a new tab; "redirect" sends the tab to a lesson page.
-async function startSite(signedInAddress: string, mischief?: "popup" | "redirect"): Promise<Site> {
+// mischief: "popup" opens a lesson page in a new tab; "redirect" sends the tab to a lesson page; "iframe" embeds a lesson page.
+async function startSite(signedInAddress: string, mischief?: "popup" | "redirect" | "iframe"): Promise<Site> {
   const requests: string[] = []
   const server = createServer((request, response) => {
     const pathname = new URL(request.url ?? "/", "http://x").pathname
@@ -42,13 +42,22 @@ async function startSite(signedInAddress: string, mischief?: "popup" | "redirect
         ? "window.open('/lessons/1')"
         : mischief === "redirect"
           ? "location.href = '/lessons/2'"
-          : ""
+          : mischief === "iframe"
+            ? "const frame = document.createElement('iframe'); frame.src = '/lessons/3'; document.body.append(frame)"
+            : ""
       response.end(`<html><body><h1>Made-up path</h1>
-<div id="view-selector"><button type="button" id="grid">Grid</button><button type="button" id="list">List</button></div>
+<ql-button-group id="view-selector"></ql-button-group>
 <div id="wrap">${cardsFor(names, "grid")}</div>
 <script>
-document.getElementById("list").addEventListener("click", () => {
-  document.getElementById("wrap").innerHTML = ${JSON.stringify(cardsFor(names, "list"))}
+// Like the real page, the view switch is a custom element whose buttons live in its shadow root.
+customElements.define("ql-button-group", class extends HTMLElement {
+  connectedCallback() {
+    const root = this.attachShadow({ mode: "open" })
+    root.innerHTML = '<button type="button" aria-label="Grid">Grid</button><button type="button" aria-label="List">List</button>'
+    root.querySelector('[aria-label="List"]').addEventListener("click", () => {
+      document.getElementById("wrap").innerHTML = ${JSON.stringify(cardsFor(names, "list"))}
+    })
+  }
 })
 ${script}
 </script></body></html>`)
@@ -127,7 +136,7 @@ test("the fetch refuses, before any browser starts, when the account is unset, t
 
 const noPathPage = (site: Site): boolean => !site.requests.some((request) => request.startsWith("/paths/"))
 
-async function withSite<T>(address: string, mischief: "popup" | "redirect" | undefined, exams: Record<string, number | null>, body: (site: Site, env: Record<string, string>) => Promise<T>): Promise<T> {
+async function withSite<T>(address: string, mischief: "popup" | "redirect" | "iframe" | undefined, exams: Record<string, number | null>, body: (site: Site, env: Record<string, string>) => Promise<T>): Promise<T> {
   const { base, env } = await scratch(exams)
   const site = await startSite(address, mischief)
   try {
@@ -177,6 +186,7 @@ browserTest("with no argument every exam with a learning path gets its own file;
         ])
       }
       assert.ok(!(await exists(path.join(env.PROGRESS_OUT_DIR as string, "no-path-test.json"))))
+      assert.equal((await stat(env.PROGRESS_OUT_DIR as string)).mode & 0o077, 0, "the progress folder is private to its owner")
       assert.ok(site.requests.includes("/paths/111") && site.requests.includes("/paths/222"))
     })
   })
@@ -203,7 +213,7 @@ browserTest("with no argument every exam with a learning path gets its own file;
 
 browserTest("one exam failing does not stop the others, and the exit code says so", { timeout: 120_000 }, async () => {
   await withSite(ACCOUNT, undefined, { "alpha-test": 111, "broken-test": 333 }, async (_site, env) => {
-    const result = await run(env)
+    const result = await run({ ...env, PROGRESS_CARDS_WAIT_MS: "2000" })
     assert.equal(result.code, 1)
     assert.match(result.err, /broken-test:/)
     assert.ok(await exists(path.join(env.PROGRESS_OUT_DIR as string, "alpha-test.json")))
@@ -211,20 +221,39 @@ browserTest("one exam failing does not stop the others, and the exit code says s
   })
 })
 
-browserTest("a page that opens or redirects to a lesson is refused: no lesson is requested", { timeout: 180_000 }, async (t) => {
-  for (const mischief of ["popup", "redirect"] as const) {
+browserTest("a page that opens, embeds or redirects to a lesson is refused: no lesson is requested", { timeout: 180_000 }, async (t) => {
+  for (const mischief of ["popup", "redirect", "iframe"] as const) {
     await t.test(mischief, async () => {
       await withSite(ACCOUNT, mischief, { "alpha-test": 111 }, async (site, env) => {
         const result = await run(env)
         assert.ok(!site.requests.some((request) => request.startsWith("/lessons")), `a lesson was requested: ${site.requests.join(" ")}`)
-        if (mischief === "redirect") {
+        // A refused attempt is counted: the exam then fails with the guard's reason and writes nothing. Whether a popup's request reaches
+        // the guard before the popup is closed is a race, so the popup case accepts either end, and the invariants are the same: no lesson
+        // was requested, and a run that wrote the file did not see a refusal.
+        const wrote = await exists(path.join(env.PROGRESS_OUT_DIR as string, "alpha-test.json"))
+        if (result.code === 0) {
+          assert.equal(mischief, "popup", `only a popup may be closed before it navigates: ${result.err}`)
+          assert.equal(wrote, true)
+        } else {
           assert.equal(result.code, 1, result.err)
           assert.match(result.err, /tried to navigate away/)
-          assert.equal(await exists(path.join(env.PROGRESS_OUT_DIR as string, "alpha-test.json")), false)
-        } else {
-          assert.equal(result.code, 0, result.err)
+          assert.equal(wrote, false)
         }
       })
     })
+  }
+})
+
+test("the command takes at most one exam and no options, so a second exam or a flag is refused before any browser starts", { timeout: 60_000 }, async () => {
+  const { base, env } = await scratch(TWO)
+  try {
+    for (const args of [["alpha-test", "beta-test"], ["--dry-run"], ["alpha-test", "--all"]]) {
+      const result = await run(env, args)
+      assert.equal(result.code, 2, args.join(" "))
+      assert.match(result.err, /Usage: pnpm progress:fetch \[exam\]/)
+    }
+    assert.equal(await exists(env.PROGRESS_OUT_DIR as string), false)
+  } finally {
+    await rm(base, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 })
   }
 })

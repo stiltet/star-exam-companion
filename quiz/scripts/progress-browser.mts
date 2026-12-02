@@ -25,12 +25,19 @@ export async function openProgressBrowser(): Promise<{ opened: ProgressBrowser }
   const port = progressPort()
   const endpoint = `http://127.0.0.1:${port}`
   if (await chromium.connectOverCDP(endpoint).then((found) => found.close().then(() => true), () => false)) {
-    return { reason: `Something already listens on port ${port}; not attaching to it.` }
+    return { reason: `Something already listens on port ${port} (an earlier progress fetch, or the progress:login window, may still be open). Close it and run the command again; it never attaches to a running Chrome.` }
   }
   const child: ChildProcess = spawn(chromium.executablePath(), ["--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${progressProfileFolder()}`], { stdio: "ignore", detached: true })
   child.unref()
   let exited = false
   child.on("exit", () => { exited = true })
+  // Ctrl-C or a kill must not leave a headless Chrome holding the profile and the port.
+  const onSignal = (): void => {
+    child.kill()
+    process.exit(130)
+  }
+  process.once("SIGINT", onSignal)
+  process.once("SIGTERM", onSignal)
   let browser: Browser | undefined
   for (let attempt = 0; attempt < 40 && !browser && !exited; attempt += 1) {
     browser = await chromium.connectOverCDP(endpoint).catch(() => undefined)
@@ -52,10 +59,14 @@ export async function openProgressBrowser(): Promise<{ opened: ProgressBrowser }
   let allowedPath = ""
   await context.route("**/*", (route) => {
     const request = route.request()
-    if (request.isNavigationRequest() && request.frame().parentFrame() === null) {
+    if (request.isNavigationRequest()) {
       const url = new URL(request.url())
-      const allowed = url.protocol === "about:" || (url.host === site.host && (url.pathname === "/users/edit" || url.pathname === allowedPath))
-      if (!allowed) {
+      const onSite = url.host === site.host
+      const allowedPage = url.pathname === "/users/edit" || url.pathname === allowedPath
+      // A tab or popup (top level) may open only the account page and the allowed path page. A frame inside a page may load anything
+      // except another page of the site itself, so an embedded lesson is refused too while the page's own widgets still load.
+      const refused = request.frame().parentFrame() === null ? !(url.protocol === "about:" || (onSite && allowedPage)) : onSite && !allowedPage
+      if (refused) {
         blocked.push(`${url.host}${url.pathname}`)
         return route.abort()
       }
@@ -71,6 +82,8 @@ export async function openProgressBrowser(): Promise<{ opened: ProgressBrowser }
         allowedPath = `/paths/${number}`
       },
       close: async () => {
+        process.off("SIGINT", onSignal)
+        process.off("SIGTERM", onSignal)
         await page.close().catch(() => {})
         await connected.newBrowserCDPSession().then((closer) => closer.send("Browser.close")).catch(() => {})
         await connected.close().catch(() => {})

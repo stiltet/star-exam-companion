@@ -1,4 +1,5 @@
 import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
 import test from "node:test"
 import { crawlProfileFolder, progressOutFolder, progressPort, progressProfileFolder, wrongProfileReason } from "./progress-settings.ts"
 
@@ -50,4 +51,12 @@ test("progress-browser: the settings replace the defaults, and a shared profile 
   await withEnv({ ...clean, PROGRESS_CDP_PORT: "40222", READING_CDP_URL: "http://127.0.0.1:40222" }, () => {
     assert.match(wrongProfileReason() ?? "", /crawl's port/)
   })
+})
+
+test("progress-browser guards against the crawl's real defaults: the folder name and the port are still the ones reading-browser uses", () => {
+  // The guard copies two facts from the crawl's file. If the crawl changes either, this fails and the guard is updated with it.
+  const crawl = readFileSync(new URL("../scripts/reading-browser.mts", import.meta.url), "utf8")
+  assert.match(crawl, /"cft-profile"/)
+  assert.match(crawl, /READING_CDP_URL \|\| "http:\/\/127\.0\.0\.1:9222"/)
+  assert.match(crawl, /process\.env\.READING_PROFILE_DIR/)
 })

@@ -12,7 +12,7 @@ import path from "node:path"
 import { CardsProblem, accountRefusal, buildProgressFile, toActivities, viewsDisagree, type RawCard } from "../lib/progress-cards.ts"
 import { progressExams, type ProgressExam } from "../lib/progress-exams.ts"
 import { repoRoot } from "../lib/pack.ts"
-import { SITE, signedInAs, sleep } from "./reading-browser.mts"
+import { SITE, signedInAs } from "./reading-browser.mts"
 import { openProgressBrowser, progressOutFolder, wrongProfileReason } from "./progress-browser.mts"
 import type { Page } from "@playwright/test"
 
@@ -50,7 +50,9 @@ const out = progressOutFolder()
 await assertOutsideRepository(out)
 if (!process.env.PROGRESS_GOOGLE_ACCOUNT?.trim()) stop(accountRefusal(process.env.PROGRESS_GOOGLE_ACCOUNT, null) as string)
 
-const target = process.argv.slice(2).find((argument) => !argument.startsWith("--")) ?? "all"
+const given = process.argv.slice(2)
+if (given.length > 1 || given.some((argument) => argument.startsWith("-"))) stop("Usage: pnpm progress:fetch [exam]. It takes at most one exam and no options.", 2)
+const target = given[0] ?? "all"
 const found = progressExams(repoRoot())
 const known = found.exams.map((exam) => exam.id)
 if (target !== "all" && !known.includes(target)) stop(`Unknown exam "${target}". Exams with a learning path: ${known.join(", ") || "none"}.`, 2)
@@ -69,17 +71,16 @@ try {
     try {
       allowPath(exam.path)
       await page.goto(`${SITE}/paths/${exam.path}`, { waitUntil: "domcontentloaded", timeout: 60_000 })
-      await page.waitForSelector("ql-activity-card", { state: "attached", timeout: 30_000 })
+      await page.waitForSelector("ql-activity-card", { state: "attached", timeout: Number(process.env.PROGRESS_CARDS_WAIT_MS || 30_000) })
       const grid = toActivities(await readCards(page))
       // The list view: the view switch only changes how the same cards look. Both reads must agree.
       await page.locator("#view-selector").getByRole("button", { name: "List" }).click({ timeout: 10_000 })
       await page.waitForFunction(() => [...document.querySelectorAll("ql-activity-card")].every((card) => card.getAttribute("viewmode") === "list"), null, { timeout: 10_000 })
-      await sleep(300)
       const list = toActivities(await readCards(page))
       const disagreement = viewsDisagree(grid.activities, list.activities)
       if (disagreement) throw new StopRun(disagreement)
       if (blocked.length > 0) throw new StopRun(`The page tried to navigate away (${blocked.length} time(s)); nothing written.`)
-      await mkdir(out, { recursive: true })
+      await mkdir(out, { recursive: true, mode: 0o700 })
       const file = path.join(out, `${exam.id}.json`)
       const temporary = `${file}.${process.pid}.tmp`
       await writeFile(temporary, `${JSON.stringify(buildProgressFile(exam.id, exam.path, grid.activities, new Date()), null, 2)}\n`, { mode: 0o600 })

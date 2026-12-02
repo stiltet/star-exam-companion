@@ -58,10 +58,11 @@ export function toActivities(cards: RawCard[]): { activities: Activity[]; skippe
       if (card.progress.trim() === "" || !Number.isFinite(fraction) || fraction < 0 || fraction > 1) {
         throw new CardsProblem(`The card "${card.name}" has a progress value that is not between 0 and 1.`)
       }
-      percent = Math.round(fraction * 100)
+      // A bar that rounds to 100 on a card with no tick is not finished: the file never says 100 per cent with done false.
+      percent = Math.min(Math.round(fraction * 100), 99)
     }
     if (card.completed) {
-      if (card.progress !== null && percent < 100) throw new CardsProblem(`The card "${card.name}" shows a done tick and a bar below 100.`)
+      if (card.progress !== null && Number(card.progress) < 1) throw new CardsProblem(`The card "${card.name}" shows a done tick and a bar below 100.`)
       percent = 100
     }
     activities.push({ name: card.name, kind: card.type, percent, done: card.completed })

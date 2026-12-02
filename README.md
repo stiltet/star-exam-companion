@@ -209,6 +209,8 @@ It opens only the account page, to confirm who is signed in, and each exam's pat
 course page, quiz or lab (Google counts an opened lesson as completed): any other navigation is refused, and tabs Chrome restores from
 the last session, or that the page opens, are closed unread. It reads the grid view and the list view and stops when they disagree.
 Close the `progress:login` window before a fetch: the open window holds the profile.
+It takes at most one exam and no options. It shares only the site address setting with the crawl (`READING_SITE`, to be left unset like
+the other `READING_*` settings), and an interrupted run closes the Chrome it started.
 
 To add a new exam, use the `/add-exam <exam name>` skill ([`skills/add-exam/SKILL.md`](skills/add-exam/SKILL.md)). It lists the
 exam's Google Skills learning path in Google's order with `pnpm reading:path <address>` (which prints the courses, or with

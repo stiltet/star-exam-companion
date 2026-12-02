@@ -24,6 +24,15 @@ test("activities carry name, kind, percent and done; other card kinds are left o
   ])
 })
 
+test("an unfinished card never reads 100: a bar of 1 or 0.996 without a tick is 99", () => {
+  const base: RawCard = { name: "A", type: "course", completed: false, progress: null }
+  for (const progress of ["1", "0.996", "0.995"]) {
+    const activity = toActivities([{ ...base, progress }]).activities[0]
+    assert.deepEqual([activity?.percent, activity?.done], [99, false], progress)
+  }
+  assert.deepEqual(toActivities([{ ...base, completed: true, progress: "1" }]).activities[0], { name: "A", kind: "course", percent: 100, done: true })
+})
+
 test("a progress fraction rounds to a whole percent", () => {
   const card: RawCard = { name: "A", type: "course", completed: false, progress: "0.0784313725490196" }
   assert.equal(toActivities([card]).activities[0]?.percent, 8)
