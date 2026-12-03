@@ -5,8 +5,8 @@
 // `pnpm progress:fetch <exam>` limits it to one. Headless, no AI, read-only: it opens only the account page (to confirm who is signed
 // in) and each exam's path page, never a lesson, course page, quiz or lab, because Google counts an opened lesson as completed.
 //
-// PROGRESS_GOOGLE_ACCOUNT (an environment variable) names the real address. When the signed-in address is not that account, or cannot be
-// confirmed, the command stops with one line and writes nothing; no path page is even opened.
+// The progress profile is its own and holds only the account chosen in `pnpm progress:login`. When no signed-in account can be confirmed,
+// the command stops with one line and writes nothing; no path page is even opened.
 import { rename, rm, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { CardsProblem, accountRefusal, buildProgressFile, toActivities, viewsDisagree, type RawCard } from "../lib/progress-cards.ts"
@@ -45,7 +45,6 @@ const wrong = wrongProfileReason()
 if (wrong) stop(wrong)
 const out = progressOutFolder()
 assertOutsideRepository(out)
-if (!process.env.PROGRESS_GOOGLE_ACCOUNT?.trim()) stop(accountRefusal(process.env.PROGRESS_GOOGLE_ACCOUNT, null) as string)
 
 const given = process.argv.slice(2)
 if (given.length > 1 || given.some((argument) => argument.startsWith("-"))) stop("Usage: pnpm progress:fetch [exam]. It takes at most one exam and no options.", 2)
@@ -67,7 +66,7 @@ const { page, close, blocked, allowPath } = started.opened
 let failed = 0
 let stoppedEarly = false
 try {
-  const refusal = accountRefusal(process.env.PROGRESS_GOOGLE_ACCOUNT, await signedInAs(page))
+  const refusal = accountRefusal(await signedInAs(page))
   if (refusal) throw new StopRun(refusal)
   for (const exam of selected) {
     blocked.length = 0

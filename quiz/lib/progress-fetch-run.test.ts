@@ -104,7 +104,6 @@ async function scratch(exams: Record<string, number | null> = { "alpha-test": 11
       READING_PROFILE_DIR: path.join(base, "crawl-profile"),
       PROGRESS_OUT_DIR: path.join(base, "out"),
       PROGRESS_CDP_PORT: String(await freePort()),
-      PROGRESS_GOOGLE_ACCOUNT: ACCOUNT,
       READING_SITE: siteUrl,
     },
   }
@@ -122,12 +121,9 @@ async function run(env: Record<string, string | undefined>, args: string[] = [])
   return { code, out, err }
 }
 
-test("the fetch refuses, before any browser starts, when the account is unset, the profile is the crawl's, or the output folder would be in the repository", { timeout: 60_000 }, async () => {
+test("the fetch refuses, before any browser starts, when the profile is the crawl's, or the output folder would be in the repository", { timeout: 60_000 }, async () => {
   const { base, env } = await scratch()
   try {
-    const unset = await run({ ...env, PROGRESS_GOOGLE_ACCOUNT: undefined })
-    assert.equal(unset.code, 1)
-    assert.match(unset.err, /PROGRESS_GOOGLE_ACCOUNT is not set/)
     const crawl = await run({ ...env, PROGRESS_PROFILE_DIR: env.READING_PROFILE_DIR })
     assert.equal(crawl.code, 1)
     assert.match(crawl.err, /crawl's profile folder/)
@@ -180,11 +176,11 @@ const readFileOf = async (env: Record<string, string>, exam: string): Promise<{ 
   return { text, file: JSON.parse(text) as Record<string, unknown> }
 }
 
-browserTest("a wrong signed-in account stops the fetch: no file, and no path page is ever opened", { timeout: 120_000 }, async () => {
-  await withSite("someone-else@example.test", undefined, TWO, async (site, env) => {
+browserTest("a signed-out profile stops the fetch: no file, and no path page is ever opened", { timeout: 120_000 }, async () => {
+  await withSite("", undefined, TWO, async (site, env) => {
     const result = await run(env)
     assert.equal(result.code, 1, result.err)
-    assert.match(result.err, /not PROGRESS_GOOGLE_ACCOUNT/)
+    assert.match(result.err, /Could not confirm that an account is signed in/)
     assert.match(result.err, /stopped before any exam was read; no file was changed/)
     assert.ok(!result.err.includes("@"), "the message holds no address")
     assert.equal(await exists(env.PROGRESS_OUT_DIR as string), false)

@@ -90,13 +90,11 @@ export function viewsDisagree(grid: Activity[], list: Activity[]): string | null
   return null
 }
 
-// The account rule. Null means the signed-in account is the wanted one and the learning path page may be opened. Anything else is the
-// one-line reason to stop with. Neither address is ever put in the reason.
-export function accountRefusal(wanted: string | undefined, signedIn: string | null): string | null {
-  const expected = (wanted ?? "").trim().toLowerCase()
-  if (expected.length === 0) return "PROGRESS_GOOGLE_ACCOUNT is not set. Set it in your shell to your real Google address (never in a file in the repository)."
-  if (signedIn === null) return "Could not confirm which account is signed in. Run pnpm progress:login, sign in, close the window and run this again."
-  if (signedIn.trim().toLowerCase() !== expected) return "The signed-in account is not PROGRESS_GOOGLE_ACCOUNT. Run pnpm progress:login, sign in with that account, close the window and run this again."
+// The sign-in rule. The progress profile is its own and only ever holds the account chosen in pnpm progress:login, so no address is named
+// in advance. Null means someone is signed in and the learning path page may be opened. Anything else is the one-line reason to stop with.
+// The address is never put in the reason.
+export function accountRefusal(signedIn: string | null): string | null {
+  if (signedIn === null) return "Could not confirm that an account is signed in. Run pnpm progress:login, sign in, close the window and run this again."
   return null
 }
 

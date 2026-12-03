@@ -69,15 +69,10 @@ test("the grid and the list must agree", () => {
   assert.match(viewsDisagree(activities, changed) ?? "", /Activity 3 differs/)
 })
 
-test("the wrong-account refusal: unset, unconfirmed and different accounts stop; the same one, in any case, passes", () => {
-  assert.match(accountRefusal(undefined, "me@example.test") ?? "", /not set/)
-  assert.match(accountRefusal("  ", "me@example.test") ?? "", /not set/)
-  assert.match(accountRefusal("me@example.test", null) ?? "", /Could not confirm/)
-  assert.match(accountRefusal("me@example.test", "other@example.test") ?? "", /not PROGRESS_GOOGLE_ACCOUNT/)
-  assert.equal(accountRefusal("Me@Example.test", " me@example.TEST "), null)
-  for (const reason of [accountRefusal("me@example.test", "other@example.test"), accountRefusal(undefined, "x@example.test")]) {
-    assert.ok(!(reason ?? "").includes("@"), "a reason never holds an address")
-  }
+test("the sign-in refusal: an unconfirmed account stops, any signed-in account passes, and no reason holds an address", () => {
+  assert.match(accountRefusal(null) ?? "", /Could not confirm/)
+  assert.equal(accountRefusal("me@example.test"), null)
+  assert.ok(!(accountRefusal(null) ?? "").includes("@"), "a reason never holds an address")
 })
 
 test("the file holds the contract and no address", () => {

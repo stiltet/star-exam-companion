@@ -202,14 +202,13 @@ secondary account above. It always starts its own headless Chrome and never atta
 
 1. Once, run `pnpm progress:login` (it opens a window): press Sign in, then Sign in with Google, choose your real account, and close the
    window on the Google Skills home page, never on a lesson.
-2. Set `PROGRESS_GOOGLE_ACCOUNT` to your real address in your shell (never in a file in this repository). Make sure the `progress:login`
-   window is closed: an open window holds the profile.
+2. Make sure the `progress:login` window is closed: an open window holds the profile.
 3. Run `pnpm progress:fetch` for every exam, or `pnpm progress:fetch <exam>` for one. It takes at most one exam and no options.
 
 What it does, and what it never does:
 
-- It opens only the account page, to confirm who is signed in, and each exam's path page. When the signed-in address is not
-  `PROGRESS_GOOGLE_ACCOUNT`, or cannot be confirmed, it stops with one line, opens no path page and writes nothing.
+- It opens only the account page, to confirm who is signed in, and each exam's path page. When no signed-in account can be
+  confirmed, it stops with one line, opens no path page and writes nothing.
 - It never opens a lesson, course page, quiz or lab (Google counts an opened lesson as completed): any other page of the site is refused,
   in a tab, a popup or a frame. A frame may still load a page of another site (the path page's own widgets), and the path page's own
   background requests are the site's and are not filtered; the repo owner accepts that limit.
