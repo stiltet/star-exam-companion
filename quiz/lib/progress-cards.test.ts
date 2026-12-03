@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import test from "node:test"
-import { CardsProblem, accountRefusal, buildProgressFile, cardsFromHtml, toActivities, viewsDisagree, type RawCard } from "./progress-cards.ts"
+import { CardsProblem, accountRefusal, buildProgressFile, cardsFromHtml, courseIds, quizTargets, scoreFromText, toActivities, toUnits, viewsDisagree, type RawCard } from "./progress-cards.ts"
 
 // The fixture is hand-written with invented names: no real account, course or progress data.
 const fixture = readFileSync(new URL("./fixtures/progress-path.html", import.meta.url), "utf8")
@@ -17,10 +17,10 @@ test("activities carry name, kind, percent and done; other card kinds are left o
   const { activities, skipped } = toActivities(cardsFromHtml(fixture))
   assert.equal(skipped, 1)
   assert.deepEqual(activities, [
-    { name: "Example Lab One", kind: "lab", percent: 100, done: true },
-    { name: "Example Course & Basics", kind: "course", percent: 100, done: true },
-    { name: "Example Course Two", kind: "course", percent: 50, done: false },
-    { name: "Example Course Three", kind: "course", percent: 0, done: false },
+    { name: "Example Lab One", kind: "lab", percent: 100, done: true, units: [] },
+    { name: "Example Course & Basics", kind: "course", percent: 100, done: true, units: [] },
+    { name: "Example Course Two", kind: "course", percent: 50, done: false, units: [] },
+    { name: "Example Course Three", kind: "course", percent: 0, done: false, units: [] },
   ])
 })
 
@@ -32,7 +32,7 @@ test("a bar of exactly 1 is done at 100 as the plan says; a bar that only rounds
     const activity = toActivities([{ ...base, progress }]).activities[0]
     assert.deepEqual([activity?.percent, activity?.done], [99, false], progress)
   }
-  assert.deepEqual(toActivities([{ ...base, completed: true, progress: "1" }]).activities[0], { name: "A", kind: "course", percent: 100, done: true })
+  assert.deepEqual(toActivities([{ ...base, completed: true, progress: "1" }]).activities[0], { name: "A", kind: "course", percent: 100, done: true, units: [] })
 })
 
 test("a name listed twice is kept in order and returned as a duplicate, so the run can report it", () => {
@@ -84,4 +84,41 @@ test("the file holds the contract and no address", () => {
   assert.equal(file.path, 111)
   assert.equal(file.account, "real")
   assert.ok(!JSON.stringify(file).includes("@"))
+})
+
+test("a course page's cards become its units, quiz included, in the page's order; an empty or nameless page is a problem", () => {
+  const units = toUnits([
+    { name: "Intro", type: "html_bundle", completed: true, progress: null },
+    { name: "Quiz", type: "quiz", completed: false, progress: null },
+  ])
+  assert.deepEqual(units, [
+    { name: "Intro", kind: "html_bundle", done: true },
+    { name: "Quiz", kind: "quiz", done: false },
+  ])
+  assert.throws(() => toUnits([]), CardsProblem)
+  assert.throws(() => toUnits([{ name: " ", type: "quiz", completed: true, progress: null }]), CardsProblem)
+})
+
+test("course addresses are read from the structured data, on the site itself only, and a name with two addresses is a problem", () => {
+  const block = { hasPart: [{ name: "One", url: "https://skills.example.test/course_templates/11" }, { name: "Two", url: "https://skills.example.test/course_templates/22/" }] }
+  const ids = courseIds([block, { name: "Elsewhere", url: "https://other.example.test/course_templates/33" }, { name: "Not a course", url: "https://skills.example.test/lessons/4" }, { name: "Bad", url: "not an address" }], "skills.example.test")
+  assert.deepEqual([...ids], [["One", 11], ["Two", 22]])
+  assert.throws(() => courseIds([{ name: "One", url: "https://skills.example.test/course_templates/11" }, { name: "One", url: "https://skills.example.test/course_templates/12" }], "skills.example.test"), CardsProblem)
+  assert.equal(courseIds([], "skills.example.test").size, 0)
+})
+
+test("only completed quizzes are targeted, from their card's address; a completed quiz with no readable address is a problem", () => {
+  const quiz = (completed: boolean, path?: string): RawCard => ({ name: "Quiz", type: "quiz", completed, progress: null, ...(path === undefined ? {} : { path }) })
+  const cards: RawCard[] = [{ name: "Intro", type: "html_bundle", completed: true, progress: null, path: "/paths/5/course_sessions/9/video/1" }, quiz(true, "/paths/5/course_sessions/9/quizzes/77"), quiz(false, "/paths/5/course_sessions/9/quizzes/78")]
+  assert.deepEqual(quizTargets(cards, 5, 31), [{ unit: 1, open: "/paths/5/course_sessions/9/quizzes/77", landing: "/paths/5/course_templates/31/quizzes/77" }])
+  assert.throws(() => quizTargets([quiz(true)], 5, 31), CardsProblem)
+  assert.throws(() => quizTargets([quiz(true, "/paths/6/course_sessions/9/quizzes/77")], 5, 31), CardsProblem)
+  assert.throws(() => quizTargets([quiz(true, "/lessons/4")], 5, 31), CardsProblem)
+})
+
+test("a score is a whole percent from 0 to 100 read from the quiz page's text", () => {
+  assert.equal(scoreFromText(" Your score : 100 %"), 100)
+  assert.equal(scoreFromText("Your score: 66%"), 66)
+  assert.equal(scoreFromText("0%"), 0)
+  for (const text of ["", "Your score", "Your score : 101 %", "1000%"]) assert.throws(() => scoreFromText(text), CardsProblem, text)
 })

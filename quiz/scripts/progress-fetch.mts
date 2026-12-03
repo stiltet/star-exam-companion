@@ -2,14 +2,16 @@
 //
 // Reads the owner's real progress on every exam's Google Skills learning path (the address in the exam's pack.json) and writes one
 // private JSON file per exam, outside the repository. With no argument it covers every exam on the server that names a learning path;
-// `pnpm progress:fetch <exam>` limits it to one. Headless, no AI, read-only: it opens only the account page (to confirm who is signed
-// in) and each exam's path page, never a lesson, course page, quiz or lab, because Google counts an opened lesson as completed.
+// `pnpm progress:fetch <exam>` limits it to one. Headless, no AI, read-only: it opens the account page (to confirm who is signed
+// in), each exam's path page, and the course page of each course on that path (its address is read from the path page's own structured
+// data), which lists every unit and the quiz with a done tick. It never opens a lesson, quiz or lab page, because Google counts an
+// opened lesson as completed.
 //
 // The progress profile is its own and holds only the account chosen in `pnpm progress:login`. When no signed-in account can be confirmed,
 // the command stops with one line and writes nothing; no path page is even opened.
 import { rename, rm, writeFile } from "node:fs/promises"
 import path from "node:path"
-import { CardsProblem, accountRefusal, buildProgressFile, toActivities, viewsDisagree, type RawCard } from "../lib/progress-cards.ts"
+import { CardsProblem, accountRefusal, buildProgressFile, courseIds, quizTargets, scoreFromText, toActivities, toUnits, viewsDisagree, type RawCard } from "../lib/progress-cards.ts"
 import { progressExams, type ProgressExam } from "../lib/progress-exams.ts"
 import { ensurePrivateFolder } from "../lib/progress-session.ts"
 import { repoRoot } from "../lib/pack.ts"
@@ -37,9 +39,42 @@ async function readCards(page: Page): Promise<RawCard[]> {
       type: card.getAttribute("type") ?? "",
       completed: card.hasAttribute("completed"),
       progress: card.getAttribute("progress"),
+      path: card.getAttribute("path"),
     })),
   )
 }
+
+// The path page's structured data (JSON-LD blocks), parsed; a block that is not JSON is left out.
+async function readStructuredData(page: Page): Promise<unknown[]> {
+  return page.evaluate(() =>
+    [...document.querySelectorAll('script[type="application/ld+json"]')].flatMap((script) => {
+      try {
+        return [JSON.parse(script.textContent ?? "")]
+      } catch {
+        // A block that is not JSON holds no course address.
+        return []
+      }
+    }),
+  )
+}
+
+// A course page fills in after it loads: the cards are read once their number has stopped changing for two reads, 100 ms apart.
+async function readSettledCards(page: Page, waitMs: number): Promise<RawCard[]> {
+  await page.waitForSelector("ql-activity-card", { state: "attached", timeout: waitMs })
+  let cards = await readCards(page)
+  let steady = 0
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    await page.waitForTimeout(100)
+    const again = await readCards(page)
+    steady = again.length === cards.length ? steady + 1 : 0
+    cards = again
+    if (steady >= 2) return cards
+  }
+  throw new CardsProblem("The course page kept changing and could not be read.")
+}
+
+// How many course pages are read at once.
+const PARALLEL_COURSES = 10
 
 const wrong = wrongProfileReason()
 if (wrong) stop(wrong)
@@ -55,6 +90,8 @@ if (target !== "all" && !known.includes(target)) stop(`Unknown exam "${target}".
 const selected: ProgressExam[] = found.exams.filter((exam) => target === "all" || exam.id === target)
 if (selected.length === 0) stop("No exam names a learning path. Add a learningPath address to an exam's pack.json, or add the exam with /add-exam.", 2)
 
+// Every step says so before it starts, so a slow one never looks stuck.
+console.log("Starting Chrome…")
 let started: Awaited<ReturnType<typeof openProgressBrowser>>
 try {
   started = await openProgressBrowser()
@@ -62,16 +99,21 @@ try {
   stop(`Could not start the browser: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`)
 }
 if ("reason" in started) stop(started.reason)
-const { page, close, blocked, allowPath } = started.opened
+const { page, close, blocked, allowPages, addPages, openWorkers } = started.opened
 let failed = 0
 let stoppedEarly = false
 try {
-  const refusal = accountRefusal(await signedInAs(page))
+  console.log("Checking who is signed in…")
+  const account = await signedInAs(page)
+  const refusal = accountRefusal(account)
   if (refusal) throw new StopRun(refusal)
+  // Printed to the console only, so the learner sees which account is read; it is never written to a file.
+  console.log(`Signed in as ${account}`)
   for (const exam of selected) {
     blocked.length = 0
     try {
-      allowPath(exam.path)
+      console.log(`\n${exam.id}: reading the learning path page…`)
+      allowPages([`/paths/${exam.path}`])
       await page.goto(`${SITE}/paths/${exam.path}`, { waitUntil: "domcontentloaded", timeout: 60_000 })
       await page.waitForSelector("ql-activity-card", { state: "attached", timeout: progressCardsWaitMs() })
       const grid = toActivities(await readCards(page))
@@ -82,6 +124,46 @@ try {
       const disagreement = viewsDisagree(grid.activities, list.activities)
       if (disagreement) throw new StopRun(disagreement)
       if (blocked.length > 0) throw new StopRun(`The page tried to navigate away (${blocked.length} time(s)); nothing written.`)
+      // Each course's own page: its address comes from the path page's structured data, never from a card's link (a started course's
+      // card links into a lesson). The guard is told exactly these pages, and no others, before the first one is opened.
+      const ids = courseIds(await readStructuredData(page), new URL(SITE).host)
+      // Only courses have a course page. A lab is one hands-on lab with no units, and its address does not lead to a course page, so it is
+      // never opened (it keeps an empty units list).
+      const courses = grid.activities.filter((activity) => activity.kind === "course").map((activity) => {
+        const id = ids.get(activity.name)
+        if (id === undefined) throw new CardsProblem(`No course page address was found for "${activity.name}"; nothing written.`)
+        return { activity, id, pathname: `/paths/${exam.path}/course_templates/${id}` }
+      })
+      allowPages([`/paths/${exam.path}`, ...courses.map((course) => course.pathname)])
+      // The courses are read in parallel tabs, each taking the next unread course, and each course is reported as soon as it is read.
+      console.log(`${exam.id}: ${courses.length} courses found, reading ${Math.min(PARALLEL_COURSES, courses.length)} at a time…`)
+      const workers = await openWorkers(Math.min(PARALLEL_COURSES, courses.length))
+      try {
+        let next = 0
+        let finished = 0
+        await Promise.all(workers.map(async (worker) => {
+          for (let course = courses[next++]; course !== undefined; course = courses[next++]) {
+            await worker.goto(`${SITE}${course.pathname}`, { waitUntil: "domcontentloaded", timeout: 60_000 })
+            // A page that landed anywhere else (a redirect to the dashboard, say) holds other cards that are not this course's units.
+            if (new URL(worker.url()).pathname !== course.pathname) throw new CardsProblem(`The page of "${course.activity.name}" did not open as a course page; nothing written.`)
+            const cards = await readSettledCards(worker, progressCardsWaitMs())
+            course.activity.units = toUnits(cards)
+            // A completed quiz's score is only on its own page: exactly those pages are opened, one after another, and no other quiz.
+            for (const target of quizTargets(cards, exam.path, course.id)) {
+              addPages([target.open, target.landing])
+              await worker.goto(`${SITE}${target.open}`, { waitUntil: "domcontentloaded", timeout: 60_000 })
+              if (new URL(worker.url()).pathname !== target.landing) throw new CardsProblem(`The quiz page of "${course.activity.name}" did not open as expected; nothing written.`)
+              const shown = await worker.locator("ql-quiz-header span.percentage-grade").first().textContent({ timeout: progressCardsWaitMs() })
+              ;(course.activity.units[target.unit] as { score?: number }).score = scoreFromText(shown ?? "")
+            }
+            finished += 1
+            console.log(`  … ${exam.id}: read ${finished} of ${courses.length}: ${course.activity.name}`)
+            if (blocked.length > 0) throw new StopRun(`The page tried to navigate away (${blocked.length} time(s)); nothing written.`)
+          }
+        }))
+      } finally {
+        await Promise.all(workers.map((worker) => worker.close().catch(() => {})))
+      }
       ensurePrivateFolder(out)
       const file = path.join(out, `${exam.id}.json`)
       const temporary = `${file}.${process.pid}.tmp`
@@ -94,7 +176,14 @@ try {
         throw error
       }
       const done = grid.activities.filter((activity) => activity.done).length
-      console.log(`✔ ${exam.id}: ${grid.activities.length} activities read (${done} done, ${grid.skipped} other cards skipped${grid.duplicates.length > 0 ? `, duplicate names kept: ${grid.duplicates.join(", ")}` : ""}). Written to ${file}`)
+      // A blank line keeps each exam's block apart.
+      console.log(`\n✔ ${exam.id}: ${grid.activities.length} activities read (${done} done, ${grid.skipped} other cards skipped${grid.duplicates.length > 0 ? `, duplicate names kept: ${grid.duplicates.join(", ")}` : ""}). Written to ${file}`)
+      // The learner sees each activity as it was read, to check the result against the site.
+      for (const activity of grid.activities) {
+        console.log(`  ${String(activity.percent).padStart(3)}% ${activity.done ? "✔" : " "} ${activity.name}`)
+        // A course at 0% has nothing done yet, so its units are not listed (they stay in the file).
+        if (activity.percent > 0) for (const unit of activity.units) console.log(`         ${unit.done ? "✔" : " "} ${unit.name}${unit.kind === "quiz" ? " (quiz)" : ""}${unit.score === undefined ? "" : ` ${unit.score}%`}`)
+      }
     } catch (error) {
       failed += 1
       // A page that was sent away shows an error page instead of its cards, so the guard's report comes first.

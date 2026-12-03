@@ -22,6 +22,15 @@ type Site = { url: string; requests: string[]; close: () => Promise<void> }
 const cardsFor = (names: string[], view: string): string =>
   names.map((name, index) => `<ql-activity-card name="${name}" type="${index === 0 ? "lab" : "course"}" viewmode="${view}" ${index < 2 ? "completed" : "progress=\"0.25\""}></ql-activity-card>`).join("")
 
+// A course's made-up id on a made-up path: the path number, then its place in the list.
+const courseId = (pathNumber: number, index: number): number => pathNumber * 10 + index + 1
+
+// The units a made-up course page lists: an intro, a recap and the quiz. The first two courses are finished.
+const unitsFor = (index: number, number: number): string =>
+  `<ql-activity-card name="Intro" type="html_bundle" completed></ql-activity-card>` +
+  `<ql-activity-card name="Recap" type="html_bundle" ${index < 2 ? "completed" : ""}></ql-activity-card>` +
+  `<ql-activity-card name="Quiz" type="quiz" ${index < 2 ? `completed path="/paths/${number}/course_sessions/${courseId(number, index) + 5000}/quizzes/${courseId(number, index) + 9000}"` : ""}></ql-activity-card>`
+
 // Two made-up exams, two made-up paths. Path 333 has no cards (a failing exam).
 const PATHS: Record<string, string[]> = {
   "/paths/111": ["Alpha Lab", "Alpha Course", "Alpha Started"],
@@ -30,8 +39,9 @@ const PATHS: Record<string, string[]> = {
 }
 
 // mischief: "popup" opens a lesson page in a new tab; "redirect" sends the tab to a lesson page; "iframe" embeds a lesson page.
-async function startSite(signedInAddress: string, mischief?: "popup" | "redirect" | "iframe", hangAccount = false): Promise<Site> {
+async function startSite(signedInAddress: string, mischief?: "popup" | "redirect" | "iframe" | "dashboard", hangAccount = false): Promise<Site> {
   const requests: string[] = []
+  const siteUrlOf = (request: import("node:http").IncomingMessage): string => `http://${request.headers.host}`
   const server = createServer((request, response) => {
     const pathname = new URL(request.url ?? "/", "http://x").pathname
     requests.push(pathname)
@@ -42,15 +52,42 @@ async function startSite(signedInAddress: string, mischief?: "popup" | "redirect
     }
     if (pathname === "/users/edit") {
       response.end(`<html><body><input value="${signedInAddress}"></body></html>`)
+    } else if (pathname === "/dashboard") {
+      response.end(`<html><body><ql-activity-card name="Recommended" type="learning_path"></ql-activity-card></body></html>`)
+    } else if (mischief === "dashboard" && /^\/paths\/\d+\/course_templates\/\d+$/.test(pathname)) {
+      // Like the real site for an address that is no course page: the server sends the browser to the dashboard.
+      response.statusCode = 302
+      response.setHeader("location", "/dashboard")
+      response.end()
+    } else if (/^\/paths\/\d+\/course_templates\/\d+$/.test(pathname)) {
+      const [, , number, , id] = pathname.split("/")
+      const index = (PATHS[`/paths/${number}`] ?? []).findIndex((_, place) => courseId(Number(number), place) === Number(id))
+      response.end(`<html><body><h1>Made-up course</h1><div id="wrap">${index < 0 ? "" : unitsFor(index, Number(number))}</div></body></html>`)
+    } else if (/^\/paths\/\d+\/course_sessions\/\d+\/quizzes\/\d+$/.test(pathname)) {
+      // Like the real site, a course session's quiz page lands on the course's own quiz page.
+      const [, , number, , session, , quiz] = pathname.split("/")
+      response.statusCode = 302
+      response.setHeader("location", `/paths/${number}/course_templates/${Number(session) - 5000}/quizzes/${quiz}`)
+      response.end()
+    } else if (/^\/paths\/\d+\/course_templates\/\d+\/quizzes\/\d+$/.test(pathname)) {
+      response.end(`<html><body><h1>Made-up quiz</h1><script>
+customElements.define("ql-quiz-header", class extends HTMLElement {
+  connectedCallback() { this.attachShadow({ mode: "open" }).innerHTML = '<span class="percentage-grade"> Your score : 80 %</span>' }
+})
+document.body.append(document.createElement("ql-quiz-header"))
+</script></body></html>`)
     } else if (PATHS[pathname]) {
       const names = PATHS[pathname] as string[]
+      const number = Number(pathname.split("/")[2])
+      // The path page names every course and its page in structured data, as the real page does.
+      const structured = JSON.stringify({ "@type": "Collection", hasPart: names.map((name, place) => ({ "@type": "Course", name, url: `${siteUrlOf(request)}/course_templates/${courseId(number, place)}` })) })
       // Every mischief first tells the site that the page's script ran, so a run that "refused" a popup is proved to have been attacked.
       const script = mischief === undefined ? "" : "fetch('/beacon')\n" + (mischief === "popup"
         ? "window.open('/lessons/1')"
         : mischief === "redirect"
           ? "location.href = '/lessons/2'"
           : "const frame = document.createElement('iframe'); frame.src = '/lessons/3'; document.body.append(frame)")
-      response.end(`<html><body><h1>Made-up path</h1>
+      response.end(`<html><head><script type="application/ld+json">${structured}</script></head><body><h1>Made-up path</h1>
 <ql-button-group id="view-selector"></ql-button-group>
 <div id="wrap">${cardsFor(names, "grid")}</div>
 <script>
@@ -158,7 +195,7 @@ test("an output folder that is a link into a repository checkout, or a run while
 
 const noPathPage = (site: Site): boolean => !site.requests.some((request) => request.startsWith("/paths/"))
 
-async function withSite<T>(address: string, mischief: "popup" | "redirect" | "iframe" | undefined, exams: Record<string, number | null>, body: (site: Site, env: Record<string, string>) => Promise<T>): Promise<T> {
+async function withSite<T>(address: string, mischief: "popup" | "redirect" | "iframe" | "dashboard" | undefined, exams: Record<string, number | null>, body: (site: Site, env: Record<string, string>) => Promise<T>): Promise<T> {
   const site = await startSite(address, mischief)
   const { base, env } = await scratch(exams, site.url)
   try {
@@ -168,6 +205,12 @@ async function withSite<T>(address: string, mischief: "popup" | "redirect" | "if
     await rm(base, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 })
   }
 }
+
+const unitsOf = (finished: boolean): unknown[] => [
+  { name: "Intro", kind: "html_bundle", done: true },
+  { name: "Recap", kind: "html_bundle", done: finished },
+  finished ? { name: "Quiz", kind: "quiz", done: true, score: 80 } : { name: "Quiz", kind: "quiz", done: false },
+]
 
 const TWO = { "alpha-test": 111, "beta-test": 222 }
 
@@ -188,12 +231,28 @@ browserTest("a signed-out profile stops the fetch: no file, and no path page is 
   })
 })
 
+browserTest("a course page that lands somewhere else is never read as the course's units: the exam stops and writes nothing", { timeout: 120_000 }, async () => {
+  await withSite(ACCOUNT, "dashboard", { "alpha-test": 111 }, async (_site, env) => {
+    const result = await run({ ...env, PROGRESS_CARDS_WAIT_MS: "5000" })
+    assert.equal(result.code, 1)
+    assert.match(result.err, /did not open as a course page|tried to navigate away/)
+    assert.equal(await exists(path.join(env.PROGRESS_OUT_DIR as string, "alpha-test.json")), false)
+  })
+})
+
 browserTest("with no argument every exam with a learning path gets its own file; an argument limits it to one; an unknown exam is refused", { timeout: 180_000 }, async (t) => {
   await t.test("no argument: both exams, the exam without a path named as skipped", async () => {
     await withSite(ACCOUNT, undefined, { ...TWO, "no-path-test": null }, async (site, env) => {
       const result = await run(env)
       assert.equal(result.code, 0, result.err)
       assert.match(result.out, /Skipped, no learning path in pack\.json: no-path-test/)
+      assert.ok(result.out.includes(`Signed in as ${ACCOUNT}`), "the console names the signed-in account")
+      assert.match(result.out, /\d+% . .+/, "the console lists each activity with its percent")
+      assert.match(result.out, /Quiz \(quiz\) 80%/, "the console lists each completed quiz with its score")
+      assert.ok(site.requests.some((request) => /\/quizzes\//.test(request)), "a completed quiz's page was read")
+      assert.ok(!site.requests.includes("/paths/111/course_templates/1111"), "a lab has no course page and none was opened")
+      assert.ok(!site.requests.some((request) => request.includes("/quizzes/") && /\/(1113|1123)$|\/(1113|1123)\//.test(request)), "the quiz of a course that is not finished was not opened")
+      assert.match(result.out, /\n✔ alpha-test:/, "a blank line starts each exam's block")
       for (const [exam, number, prefix] of [["alpha-test", 111, "Alpha"], ["beta-test", 222, "Beta"]] as const) {
         const { text, file } = await readFileOf(env, exam)
         assert.ok(!text.includes("@"), "the file holds no address")
@@ -203,9 +262,9 @@ browserTest("with no argument every exam with a learning path gets its own file;
         assert.equal(file.account, "real")
         assert.ok(Number.isFinite(Date.parse(file.fetchedAt as string)))
         assert.deepEqual(file.activities, [
-          { name: `${prefix} Lab`, kind: "lab", percent: 100, done: true },
-          { name: `${prefix} Course`, kind: "course", percent: 100, done: true },
-          { name: `${prefix} Started`, kind: "course", percent: 25, done: false },
+          { name: `${prefix} Lab`, kind: "lab", percent: 100, done: true, units: [] },
+          { name: `${prefix} Course`, kind: "course", percent: 100, done: true, units: unitsOf(true) },
+          { name: `${prefix} Started`, kind: "course", percent: 25, done: false, units: unitsOf(false) },
         ])
       }
       assert.ok(!(await exists(path.join(env.PROGRESS_OUT_DIR as string, "no-path-test.json"))))

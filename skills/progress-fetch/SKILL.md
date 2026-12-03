@@ -5,9 +5,9 @@ description: Read the learner's own progress on every exam's Google Skills learn
 
 # Progress fetch
 
-Reads the percent bar and done tick of every course and lab on each exam's learning path and writes one private file per exam,
+Reads the percent bar and done tick of every course and lab on each exam's learning path, then every unit and the quiz inside each course (from the course's own page), and writes one private file per exam,
 outside the repository. The command uses no AI and no tokens. This skill is the steps around it, so any AI tool or a person can
-follow it. It never opens a lesson (Google counts an opened lesson as completed).
+follow it. It never opens a lesson or lab page, nor a quiz that is not completed (Google counts an opened lesson as completed); it opens a completed quiz only to read its score.
 
 **It uses the learner's real account, in a browser profile of its own.** That profile is separate from the capture commands' profile,
 which uses another account. An agent never runs the sign-in step: it opens a window, and only the learner signs in.
@@ -16,11 +16,13 @@ which uses another account. An agent never runs the sign-in step: it opens a win
 
 1. **Sign in, once.** The learner runs `pnpm progress:login`, presses Sign in, then Sign in with Google, chooses their account, and
    closes the window on the Google Skills home page, never on a lesson. Nobody types a password for them.
-2. **Fetch.** `pnpm progress:fetch` covers every exam whose `pack.json` names a learning path; `pnpm progress:fetch <exam>` covers one.
+2. **Fetch.** An agent runs `pnpm progress:fetch <exam>` for the current exam only, never with no argument: the current exam's id is the
+   `exam` value in `quiz/active-exam.json`. Without an argument the command covers every exam whose `pack.json` names a learning path, which
+   is for the learner to run by hand.
    It runs headless. Close the login window first: an open window holds the profile.
-3. **Read the result.** Each run prints one line per exam with the number of activities and how many are done, and writes
+3. **Read the result.** Each run prints one block per exam: a line with the number of activities and how many are done, then each course with its units and quiz under it, and writes
    `<exam id>.json` in the progress folder (`PROGRESS_OUT_DIR`, default `star-exam-companion/progress` in the application-data folder):
-   `{ "fetchedAt", "exam", "path", "account": "real", "activities": [ { "name", "kind", "percent", "done" } ] }`. The file holds no address.
+   `{ "fetchedAt", "exam", "path", "account": "real", "activities": [ { "name", "kind", "percent", "done", "units": [ { "name", "kind", "done", "score" (a completed quiz only) } ] } ] }`. The file holds no address.
 
 ## Stops
 

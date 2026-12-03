@@ -192,11 +192,11 @@ account is the one you asked for", when another account is signed in, when the s
 unset: `READING_SITE` and `READING_FRAME_HOSTS` decide which hosts the signed-in session is sent to.
 
 **Reading your own progress (read-only).** `pnpm progress:fetch` reads the percent bar and done tick of every course and lab on the Google
-Skills learning path of every exam on the server (the `learningPath` address in each exam's `pack.json`), and writes one private JSON file
+Skills learning path of every exam on the server, then opens each course's own page and reads every unit and the quiz in it (the `learningPath` address in each exam's `pack.json`), and writes one private JSON file
 per exam outside the repository, `<exam id>.json` in `PROGRESS_OUT_DIR` (default `star-exam-companion/progress` in your application-data
-folder): `{ "fetchedAt", "exam", "path", "account": "real", "activities": [ { "name", "kind": "course" | "lab", "percent", "done" } ] }`.
+folder): `{ "fetchedAt", "exam", "path", "account": "real", "activities": [ { "name", "kind": "course" | "lab", "percent", "done", "units": [ { "name", "kind", "done", "score" (a completed quiz only) } ] } ] }`.
 `pnpm progress:fetch <exam>` limits it to one exam; an exam whose pack names no learning path is skipped and named. It uses no AI
-and never writes your address. It has a Chrome for Testing profile of its own, `progress-profile` (`PROGRESS_PROFILE_DIR`), and its
+prints the signed-in address in the console and never writes it to a file. It has a Chrome for Testing profile of its own, `progress-profile` (`PROGRESS_PROFILE_DIR`), and its
 own debugging port, 9333 (`PROGRESS_CDP_PORT`), so it never shares a browser or an account with `reading:crawl`, which uses the
 secondary account above. It always starts its own headless Chrome and never attaches to a running one.
 
@@ -207,9 +207,11 @@ secondary account above. It always starts its own headless Chrome and never atta
 
 What it does, and what it never does:
 
-- It opens only the account page, to confirm who is signed in, and each exam's path page. When no signed-in account can be
-  confirmed, it stops with one line, opens no path page and writes nothing.
-- It never opens a lesson, course page, quiz or lab (Google counts an opened lesson as completed): any other page of the site is refused,
+- It opens the account page, to confirm who is signed in, each exam's path page, and the course page of each course on that path. The
+  course page's address is read from the path page's own structured data, never from a card's link (a started course's card links into a
+  lesson). A course page lists every unit and the quiz with a done tick, which is what is read; a completed quiz's score is only on
+  its quiz page, so exactly the completed quizzes' pages are opened too, and a score is read from each. When no signed-in account can be confirmed, it stops with one line, opens no path page and writes nothing.
+- It never opens a lesson or lab page, nor the page of a quiz that is not completed (Google counts an opened lesson as completed): any other page of the site is refused,
   in a tab, a popup or a frame. A frame may still load a page of another site (the path page's own widgets), and the path page's own
   background requests are the site's and are not filtered; the repo owner accepts that limit.
 - Before Chrome starts it deletes the profile's saved session (the list of tabs to restore), so "Continue where you left off" never

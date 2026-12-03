@@ -15,8 +15,14 @@ export type ProgressBrowser = {
   page: Page
   // Navigations the guard refused (see lib/progress-guard.ts), as host and path.
   blocked: string[]
-  // The one learning path page the guard lets the tab open next (a path number). The account page is always allowed.
-  allowPath: (number: number) => void
+  // The pages the guard lets the tab open next, as exact addresses (pathnames). The account page is always allowed. A call replaces the
+  // earlier list, so an exam's pages are never open while the next exam is read.
+  allowPages: (pathnames: string[]) => void
+  // Adds exact pathnames to the list (the quiz pages of a course whose own page has been read).
+  addPages: (pathnames: string[]) => void
+  // More tabs of its own, opened together, so several pages can be read at once. They sit under the same guard. Every other extra tab
+  // is still closed unread. The caller closes the ones it got.
+  openWorkers: (count: number) => Promise<Page[]>
   close: () => Promise<void>
 }
 
@@ -159,14 +165,14 @@ export async function openProgressBrowser(): Promise<{ opened: ProgressBrowser }
     const context = connected.contexts()[0] as BrowserContext
     const site = new URL(SITE)
     const blocked: string[] = []
-    let allowedPath = ""
+    let allowedPaths: string[] = []
     // The guard comes first, before any page of ours exists, so a page Chrome restored or opened is already under it.
     await context.route("**/*", (route) => {
       const request = route.request()
       if (request.isNavigationRequest()) {
         let refused: boolean
         try {
-          refused = isRefusedNavigation({ url: request.url(), topLevel: request.frame().parentFrame() === null, siteHost: site.host, allowedPath })
+          refused = isRefusedNavigation({ url: request.url(), topLevel: request.frame().parentFrame() === null, siteHost: site.host, allowedPaths })
         } catch {
           // A request whose frame cannot be read (a worker's) is not one of the page's navigations; refusing it is the safe answer.
           refused = true
@@ -185,16 +191,31 @@ export async function openProgressBrowser(): Promise<{ opened: ProgressBrowser }
     })
     const page = await context.newPage()
     for (const old of context.pages()) if (old !== page) await old.close().catch(() => {})
+    // True only while openWorkers creates its tabs; any other extra tab (a popup) is closed at once.
+    let openingWorkers = false
     context.on("page", (extra) => {
-      if (extra !== page) void extra.close().catch(() => {})
+      if (extra !== page && !openingWorkers) void extra.close().catch(() => {})
     })
     return {
       opened: {
         context,
         page,
         blocked,
-        allowPath: (number) => {
-          allowedPath = `/paths/${number}`
+        allowPages: (pathnames) => {
+          allowedPaths = [...pathnames]
+        },
+        addPages: (pathnames) => {
+          allowedPaths = [...allowedPaths, ...pathnames]
+        },
+        openWorkers: async (count) => {
+          openingWorkers = true
+          try {
+            const pages: Page[] = []
+            for (let index = 0; index < count; index += 1) pages.push(await context.newPage())
+            return pages
+          } finally {
+            openingWorkers = false
+          }
         },
         close: async () => {
           await page.close().catch(() => {})
