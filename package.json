@@ -19,6 +19,8 @@
     "reading:list": "pnpm --dir quiz reading:list",
     "reading:prune": "pnpm --dir quiz reading:prune",
     "reading:path": "pnpm --dir quiz reading:path",
+    "progress:login": "pnpm --dir quiz progress:login",
+    "progress:fetch": "pnpm --dir quiz progress:fetch",
     "start": "pnpm --dir quiz start",
     "start:local": "pnpm --dir quiz start:local"
   }

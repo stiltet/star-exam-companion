@@ -191,6 +191,48 @@ account is the one you asked for", when another account is signed in, when the s
 `READING_PROFILE_DIR`, `READING_SKIP_SIGNIN` and the `READING_*_MS` timings) exist so the tests can point the command at a fake lesson site. Leave them
 unset: `READING_SITE` and `READING_FRAME_HOSTS` decide which hosts the signed-in session is sent to.
 
+**Reading your own progress (read-only).** `pnpm progress:fetch` reads the percent bar and done tick of every course and lab on the Google
+Skills learning path of every exam on the server (the `learningPath` address in each exam's `pack.json`), and writes one private JSON file
+per exam outside the repository, `<exam id>.json` in `PROGRESS_OUT_DIR` (default `star-exam-companion/progress` in your application-data
+folder): `{ "fetchedAt", "exam", "path", "account": "real", "activities": [ { "name", "kind": "course" | "lab", "percent", "done" } ] }`.
+`pnpm progress:fetch <exam>` limits it to one exam; an exam whose pack names no learning path is skipped and named. It uses no AI
+and never writes your address. It has a Chrome for Testing profile of its own, `progress-profile` (`PROGRESS_PROFILE_DIR`), and its
+own debugging port, 9333 (`PROGRESS_CDP_PORT`), so it never shares a browser or an account with `reading:crawl`, which uses the
+secondary account above. It always starts its own headless Chrome and never attaches to a running one.
+
+1. Once, run `pnpm progress:login` (it opens a window): press Sign in, then Sign in with Google, choose your real account, and close the
+   window on the Google Skills home page, never on a lesson.
+2. Set `PROGRESS_GOOGLE_ACCOUNT` to your real address in your shell (never in a file in this repository). Make sure the `progress:login`
+   window is closed: an open window holds the profile.
+3. Run `pnpm progress:fetch` for every exam, or `pnpm progress:fetch <exam>` for one. It takes at most one exam and no options.
+
+What it does, and what it never does:
+
+- It opens only the account page, to confirm who is signed in, and each exam's path page. When the signed-in address is not
+  `PROGRESS_GOOGLE_ACCOUNT`, or cannot be confirmed, it stops with one line, opens no path page and writes nothing.
+- It never opens a lesson, course page, quiz or lab (Google counts an opened lesson as completed): any other page of the site is refused,
+  in a tab, a popup or a frame. A frame may still load a page of another site (the path page's own widgets), and the path page's own
+  background requests are the site's and are not filtered; the repo owner accepts that limit.
+- Before Chrome starts it deletes the profile's saved session (the list of tabs to restore), so "Continue where you left off" never
+  reopens a lesson; your sign-in and settings are kept. Any page that still appears is closed unread.
+- It reads the grid view and the list view and stops, for that exam, when they disagree. One exam failing does not stop the others, and
+  the exit code is then 1. A file's `fetchedAt` is the last run that worked for that exam: a failed exam keeps its earlier file.
+- An interrupted run kills the Chrome it started. A fetch killed outright (`kill -9`) can leave a headless Chrome holding the profile and the
+  port; the next run then says so, and `pkill -f progress-profile` stops it.
+- While it runs, Chrome listens for debugging on 127.0.0.1 (port 9333), so a program of yours on this machine could read the signed-in
+  session until the run ends.
+
+**What is saved, and deleting it.** The progress files (`<exam id>.json`, mode 600, in a folder only you can open) hold the course and lab
+names, percentages and done ticks of your real account, and never your address. They are kept until you delete them: delete the
+`progress` folder to remove them all. The `progress-profile` folder holds the signed-in Google session of your real account: delete it to
+sign that account out of this browser (run `pnpm progress:login` to sign in again). Neither folder is ever in the repository.
+`PROGRESS_OUT_DIR`, `PROGRESS_PROFILE_DIR` and `PROGRESS_CDP_PORT` change the three places; leave them unset, like the other settings in
+this section. The commands share only the site address setting with the crawl (`READING_SITE`). A profile or progress folder inside a
+repository checkout, also through a link, is refused. Only one `progress:fetch` runs at a time: a lock file next to the profile folder
+holds the run, and a second fetch says so and stops (`progress:login` refuses while a Chrome holds the profile). If a fetch is killed
+outright (`kill -9`) its headless Chrome keeps running and the next run refuses with the `pkill -f progress-profile` hint; stopping it
+that way clears the way, and a lock left by a dead process is taken over. A learning path address in an exam's pack must be on the Skills site itself.
+
 To add a new exam, use the `/add-exam <exam name>` skill ([`skills/add-exam/SKILL.md`](skills/add-exam/SKILL.md)). It lists the
 exam's Google Skills learning path in Google's order with `pnpm reading:path <address>` (which prints the courses, or with
 `--json` the whole `courses.json`), creates the exam, runs the crawl for it, and then writes the glossary, voice scenes, study
