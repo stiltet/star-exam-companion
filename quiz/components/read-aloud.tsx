@@ -9,7 +9,8 @@ import { Divider } from "@/components/atoms/divider"
 import { Heading, PARAGRAPH_HEADING } from "@/components/atoms/heading"
 import { saveAnswer } from "@/components/outbox"
 import { useSnapshot } from "@/components/snapshot"
-import { needsSaving, readToday } from "@/lib/progress"
+import { needsSaving } from "@/lib/progress"
+import { readAt, readLabel } from "@/lib/read-marks"
 import { reviewStop, type Paragraph } from "@/lib/reading-view"
 import { saidHeading, speakable } from "@/lib/score"
 import { fetchClip, macGate } from "@/lib/clip"
@@ -118,7 +119,9 @@ export function ReadAloud({ place, title, paragraphs, next, review, reviewAt, vi
   const savedOn = useRef<string | null>(null)
   // The UTC day, as the Mac dates every saved answer (answer.at), so the two always agree.
   const today = () => new Date().toISOString().slice(0, 10)
-  const readNow = readToday(lines, place, today())
+  // When the page was last saved as read, if ever: the button says so, and only an unread page offers MARK AS READ.
+  const readEntry = readAt(lines, place)
+  const readNow = readEntry !== null
   const generation = useRef(0)
   const clips = useRef(new Map<string, Promise<Blob>>())
   // Each paragraph's sentences: one clip each, so the marked word cannot drift far.
@@ -611,11 +614,11 @@ export function ReadAloud({ place, title, paragraphs, next, review, reviewAt, vi
         {/* The status line is always there, so a screen reader hears it change; it sits below both
             buttons (owner, 20 Oct), and once saved the button says so and the line is for screen
             readers only. The button stays put, so focus is not lost when it is used. */}
-        <ActionButton variant="outlined" placement={wide} onClick={() => void markRead()} aria-disabled={readNow} aria-describedby={hintId}>
-          {readNow ? "✓ MARKED AS READ TODAY" : "MARK AS READ"}
+        <ActionButton variant="outlined" placement={wide} onClick={() => { if (!readNow) void markRead() }} aria-disabled={readNow} aria-describedby={hintId}>
+          {readEntry ? `✓ ${readLabel(readEntry, new Date())}` : "MARK AS READ"}
         </ActionButton>
         <p id={hintId} role="status" className={readNow ? "sr-only" : "text-sm text-muted-foreground"}>
-          {readNow ? "Saved as read today." : "Marked as read on its own when the voice reaches the end."}
+          {readNow ? "Saved as read." : "Marked as read on its own when the voice reaches the end."}
         </p>
         {saveFailed && <p role="alert">Not saved: this device could not keep it and the Mac could not be reached. Try again.</p>}
       </div>

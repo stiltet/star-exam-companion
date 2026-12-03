@@ -24,6 +24,10 @@ which uses another account. An agent never runs the sign-in step: it opens a win
    `<exam id>.json` in the progress folder (`PROGRESS_OUT_DIR`, default `star-exam-companion/progress` in the application-data folder):
    `{ "fetchedAt", "exam", "path", "account": "real", "activities": [ { "name", "kind", "percent", "done", "units": [ { "name", "kind", "done", "score" (a completed quiz only) } ] } ] }`. The file holds no address.
 
+Each run also marks the exam's video-only Read Aloud pages as read when their unit is done on Google Skills: it adds saved "read" lines
+to the exam's scores file with the time of the run, and prints one line per course with the number marked. It never unmarks a page, never
+touches a page already read, never marks a page that has text, pairs a repeated title by position, and leaves those pages unmarked when the title appears a different number of times as pages and as units or the page order of a private copy is not proven (a quiz or a lab is never a reading page's unit). To read the course text it asks Google's public course files without the account (no lesson page is opened). Run it while the quiz is not saving answers; a mark is undone only by removing its line from `scores-<exam id>.jsonl`.
+
 ## Stops
 
 - No signed-in account can be confirmed: the command stops with one line, opens no learning

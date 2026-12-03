@@ -366,7 +366,8 @@ test.describe("exam changes", () => {
       const savedResponse = await saved
       expect(savedResponse.ok()).toBe(true)
       expect((await savedResponse.json()).stored).toHaveLength(1)
-      await expect(page.getByRole("button", { name: "✓ MARKED AS READ TODAY" })).toBeVisible()
+      await expect(page.getByRole("button", { name: /^✓ READ TODAY AT \d\d:\d\d$/ })).toBeVisible()
+      await expect(page.getByRole("button", { name: "MARK AS READ", exact: true })).toHaveCount(0)
       const snapshot = await page.request.get("/api/snapshot", { headers: { "x-quiz-exam": "rise-test" } })
       expect(await snapshot.json()).toMatchObject({
         ok: true, snapshot: { lines: expect.arrayContaining([expect.objectContaining({ mode: "reading", asked: ["1/000000000000000000000001"] })]) },
@@ -377,12 +378,43 @@ test.describe("exam changes", () => {
       const reopened = await page.goto("/read/1/000000000000000000000001")
       expect(reopened?.status()).toBe(200)
       await expect(page.locator("main")).toContainText("Rise ending tail")
-      await expect(page.getByRole("button", { name: "✓ MARKED AS READ TODAY" })).toBeVisible()
+      await expect(page.getByRole("button", { name: /^✓ READ TODAY AT \d\d:\d\d$/ })).toBeVisible()
     } finally {
       await context.setOffline(false)
       await page.request.post("/api/exam", { headers: origin, data: { exam: "generative-ai-leader" } })
     }
   })
+})
+
+test("A page read long ago says when, in full, and offers no second MARK AS READ", async ({ page, baseURL }) => {
+  const origin = { origin: baseURL! }
+  try {
+    expect((await page.request.post("/api/exam", { headers: origin, data: { exam: "rise-test" } })).ok()).toBe(true)
+    expect((await page.request.post("/api/scores/reset", { headers: { ...origin, "x-quiz-exam": "rise-test" }, data: { confirm: true } })).ok()).toBe(true)
+    // The longest label there is (en-GB writes September as SEPT, hence three or four letters): a date with its year, saved over a year ago (the server refuses an answer older than 400 days).
+    const at = new Date(Date.now() - 390 * 24 * 60 * 60 * 1000).toISOString()
+    const answer = { id: crypto.randomUUID(), at, mode: "reading", asked: ["1/000000000000000000000001"], missed: [] }
+    expect((await page.request.post("/api/scores", { headers: { ...origin, "x-quiz-exam": "rise-test" }, data: { answers: [answer] } })).ok()).toBe(true)
+    await page.goto("/progress")
+    await readyOffline(page)
+    await page.goto("/read/1/000000000000000000000001")
+    const read = page.getByRole("button", { name: /^✓ READ \d{1,2} [A-Z]{3,4} \d{4} AT \d\d:\d\d$/ })
+    await expect(read).toBeVisible()
+    await expect(page.getByRole("button", { name: "MARK AS READ", exact: true })).toHaveCount(0)
+    // The whole label shows: nothing is cut off with an ellipsis at 375 px.
+    expect(await read.locator("span").first().evaluate((label) => label.scrollWidth <= label.clientWidth)).toBe(true)
+    // aria-disabled, so Playwright would wait for it to be enabled: force the tap, which must do nothing: no save is sent for it.
+    const sent: string[] = []
+    page.on("request", (request) => { if (request.method() === "POST" && request.url().endsWith("/api/scores")) sent.push(request.url()) })
+    await read.click({ force: true })
+    await page.waitForTimeout(500)
+    expect(sent).toEqual([])
+    const snapshot = await page.request.get("/api/snapshot", { headers: { "x-quiz-exam": "rise-test" } })
+    const lines = (await snapshot.json()).snapshot.lines as { mode: string }[]
+    expect(lines.filter((line) => line.mode === "reading")).toHaveLength(1)
+  } finally {
+    await page.request.post("/api/exam", { headers: origin, data: { exam: "generative-ai-leader" } })
+  }
 })
 
 test("The second exam opens offline too, and its queued answer syncs under its own name", async ({ context, page, baseURL }) => {
@@ -434,7 +466,7 @@ test("The second exam opens offline too, and its queued answer syncs under its o
     // Let it finish: the resumed sentence is the one being held now.
     await releaseNow(page)
     // The reading finishes on the device and is queued as read, with no request to the Mac.
-    await expect(page.getByRole("button", { name: "✓ MARKED AS READ TODAY" })).toBeVisible()
+    await expect(page.getByRole("button", { name: /^✓ READ TODAY AT \d\d:\d\d$/ })).toBeVisible()
     for (const path of ["/", "/exam", "/practice", "/flashcards", "/glossary", "/study", "/study/low-code", "/study/low-code/1-1", "/progress", "/read", "/about"]) {
       const response = await page.goto(path)
       expect(response?.status(), path).toBe(200)

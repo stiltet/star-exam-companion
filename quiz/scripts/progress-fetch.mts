@@ -9,12 +9,18 @@
 //
 // The progress profile is its own and holds only the account chosen in `pnpm progress:login`. When no signed-in account can be confirmed,
 // the command stops with one line and writes nothing; no path page is even opened.
+import { randomUUID } from "node:crypto"
 import { rename, rm, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { CardsProblem, accountRefusal, buildProgressFile, courseIds, quizTargets, scoreFromText, toActivities, toUnits, viewsDisagree, type RawCard } from "../lib/progress-cards.ts"
 import { progressExams, type ProgressExam } from "../lib/progress-exams.ts"
 import { ensurePrivateFolder } from "../lib/progress-session.ts"
-import { repoRoot } from "../lib/pack.ts"
+import { loadPack, repoRoot } from "../lib/pack.ts"
+import { readScores, scoresFile } from "../lib/load.ts"
+import { courseBundle } from "../lib/reading-provider.ts"
+import { reading } from "../lib/reading.ts"
+import { planVideoMarks, toCourseReading, type FetchedCourse } from "../lib/read-marks.ts"
+import { saveVideoMarks } from "../lib/read-marks-save.ts"
 import { SITE, signedInAs } from "./reading-browser.mts"
 import { insideCheckout, openProgressBrowser, progressCardsWaitMs, progressOutFolder, wrongProfileReason } from "./progress-browser.mts"
 import type { Page } from "@playwright/test"
@@ -75,6 +81,30 @@ async function readSettledCards(page: Page, waitMs: number): Promise<RawCard[]> 
 
 // How many course pages are read at once.
 const PARALLEL_COURSES = 10
+
+// Marks the exam's video-only Read Aloud pages as read when their unit is done on Google Skills (see lib/read-marks.ts). It adds saved
+// "read" lines to the exam's scores file, with the time of this run, never touches a page already read, and never fails the exam: a
+// problem is printed instead. Returns the console lines.
+async function markVideoPages(examId: string, fetched: FetchedCourse[]): Promise<string[]> {
+  try {
+    const root = repoRoot()
+    const pack = loadPack(root, examId)
+    const file = scoresFile(root, examId)
+    const plan = await planVideoMarks({
+      packCourses: pack.courses,
+      fetched,
+      lines: readScores(file).lines,
+      load: async (course) => {
+        const loaded = await courseBundle(pack.courses.find((entry) => entry.id === course.id) as (typeof pack.courses)[number])
+        return toCourseReading(loaded, (id) => (loaded.ok ? reading(loaded.bundle, id) : null))
+      },
+    })
+    saveVideoMarks(file, plan, new Date(), randomUUID)
+    return plan.map((entry) => `  read marks, course ${entry.course} ${entry.title}: ${entry.marked.length === 0 && entry.note ? entry.note : `${entry.marked.length} video ${entry.marked.length === 1 ? "page" : "pages"} marked as read${entry.note ? `; ${entry.note}` : ""}`}`)
+  } catch (error) {
+    return [`  read marks: not done (${error instanceof Error ? error.message.split("\n")[0] : String(error)})`]
+  }
+}
 
 const wrong = wrongProfileReason()
 if (wrong) stop(wrong)
@@ -154,7 +184,7 @@ try {
               await worker.goto(`${SITE}${target.open}`, { waitUntil: "domcontentloaded", timeout: 60_000 })
               if (new URL(worker.url()).pathname !== target.landing) throw new CardsProblem(`The quiz page of "${course.activity.name}" did not open as expected; nothing written.`)
               const shown = await worker.locator("ql-quiz-header span.percentage-grade").first().textContent({ timeout: progressCardsWaitMs() })
-              ;(course.activity.units[target.unit] as { score?: number }).score = scoreFromText(shown ?? "")
+              ;course.activity.units[target.unit].score = scoreFromText(shown ?? "")
             }
             finished += 1
             console.log(`  … ${exam.id}: read ${finished} of ${courses.length}: ${course.activity.name}`)
@@ -179,11 +209,14 @@ try {
       // A blank line keeps each exam's block apart.
       console.log(`\n✔ ${exam.id}: ${grid.activities.length} activities read (${done} done, ${grid.skipped} other cards skipped${grid.duplicates.length > 0 ? `, duplicate names kept: ${grid.duplicates.join(", ")}` : ""}). Written to ${file}`)
       // The learner sees each activity as it was read, to check the result against the site.
+      const fetchedCourses: FetchedCourse[] = courses.map((course) => ({ template: course.id, units: course.activity.units }))
       for (const activity of grid.activities) {
         console.log(`  ${String(activity.percent).padStart(3)}% ${activity.done ? "✔" : " "} ${activity.name}`)
         // A course at 0% has nothing done yet, so its units are not listed (they stay in the file).
         if (activity.percent > 0) for (const unit of activity.units) console.log(`         ${unit.done ? "✔" : " "} ${unit.name}${unit.kind === "quiz" ? " (quiz)" : ""}${unit.score === undefined ? "" : ` ${unit.score}%`}`)
       }
+      // Video-only Read Aloud pages whose unit is done are marked as read, here and now, so none is marked by hand.
+      for (const note of await markVideoPages(exam.id, fetchedCourses)) console.log(note)
     } catch (error) {
       failed += 1
       // A page that was sent away shows an error page instead of its cards, so the guard's report comes first.

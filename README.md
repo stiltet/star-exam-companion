@@ -214,6 +214,13 @@ What it does, and what it never does:
 - It never opens a lesson or lab page, nor the page of a quiz that is not completed (Google counts an opened lesson as completed): any other page of the site is refused,
   in a tab, a popup or a frame. A frame may still load a page of another site (the path page's own widgets), and the path page's own
   background requests are the site's and are not filtered; the repo owner accepts that limit.
+- It marks Read Aloud pages as read for you: a page that is only a video (its text is just its title) is saved as read, with the time of
+  the run, when its unit on Google Skills is done. The course is matched by its Google Skills template id from the exam's pack, the page by
+  its title. A repeated title is paired by position (the second page of that name is the second unit of that name); when the name appears a different number of times as pages and as units, or the order of a private copy is not proven against Google's, those pages are left unmarked and said so on the console. A quiz or a lab is never the unit of a reading page.
+  A page already read keeps its own time, a page with text is never marked, and nothing is ever unmarked (to undo a mark, remove its line from
+  `scores-<exam id>.jsonl` by hand). To read each course's text the command also uses Google's public course files from this machine, with no
+  cookie and no browser, and opens no page of your account for that; run it while the quiz is not saving answers. The page's button says
+  when it was read (`✓ READ YESTERDAY AT 22:21`, in your device's time) and offers MARK AS READ only while it is unread.
 - Before Chrome starts it deletes the profile's saved session (the list of tabs to restore), so "Continue where you left off" never
   reopens a lesson; your sign-in and settings are kept. Any page that still appears is closed unread.
 - It reads the grid view and the list view and stops, for that exam, when they disagree. One exam failing does not stop the others, and

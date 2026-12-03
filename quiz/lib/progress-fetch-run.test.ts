@@ -247,12 +247,18 @@ browserTest("with no argument every exam with a learning path gets its own file;
       assert.equal(result.code, 0, result.err)
       assert.match(result.out, /Skipped, no learning path in pack\.json: no-path-test/)
       assert.ok(result.out.includes(`Signed in as ${ACCOUNT}`), "the console names the signed-in account")
-      assert.match(result.out, /\d+% . .+/, "the console lists each activity with its percent")
+      assert.match(result.out, /^ {2}100% ✔ Alpha Course$/m, "the console lists each activity with its percent and tick")
+      assert.match(result.out, /^ {2} 25% {3}Beta Started$/m, "the console lists a course in progress with its percent and no tick")
       assert.match(result.out, /Quiz \(quiz\) 80%/, "the console lists each completed quiz with its score")
       assert.ok(site.requests.some((request) => /\/quizzes\//.test(request)), "a completed quiz's page was read")
       assert.ok(!site.requests.includes("/paths/111/course_templates/1111"), "a lab has no course page and none was opened")
-      assert.ok(!site.requests.some((request) => request.includes("/quizzes/") && /\/(1113|1123)$|\/(1113|1123)\//.test(request)), "the quiz of a course that is not finished was not opened")
+      for (const number of [111, 222]) {
+        const open = courseId(number, 2)
+        assert.ok(!site.requests.some((request) => request.includes(`/paths/${number}/course_sessions/${open + 5000}/quizzes/`) || request.includes(`/paths/${number}/course_templates/${open}/quizzes/`)), `the quiz of the unfinished course ${open} was not opened`)
+      }
       assert.match(result.out, /\n✔ alpha-test:/, "a blank line starts each exam's block")
+      // The made-up exams have no public reading bundle to load, so the marking says so on one line and never fails the exam. The marking itself is proved in read-marks.test.ts, which saves to a real file.
+      assert.match(result.out, /read marks: not done \(/, "the console says the read marks were not done")
       for (const [exam, number, prefix] of [["alpha-test", 111, "Alpha"], ["beta-test", 222, "Beta"]] as const) {
         const { text, file } = await readFileOf(env, exam)
         assert.ok(!text.includes("@"), "the file holds no address")
