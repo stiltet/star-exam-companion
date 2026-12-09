@@ -100,7 +100,7 @@ $QUIZ_PRIVATE_DIR/exams/<id>/    private, never committed
   sections.json    sections with string ids, optional weights (equal split when absent)
   sources.json     the sources, each with a licence and the exam's rule for what is official
   glossary.yaml    one entry per term, each with its source (checked by zod)
-  scenes.json      voice scenes: one right answer and 2 to 5 distractors
+  scenes.json      voice scenes: one right answer and three distractors (two to five arrive with the typed items, R1.8)
   study.json       typed items: mcq, recall (Release 1); cloze, order (Release 3)
   reading.json     optional: where the exam's reading comes from
 ```
