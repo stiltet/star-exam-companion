@@ -16,19 +16,19 @@ test("the path number is read from a learning path address, and from nothing els
   }
 })
 
-test("every pack with a learning path is listed, in id order, and the others are named as skipped", () => {
+test("every exam with a learning path is listed, in id order, and the others are named as skipped", () => {
   const root = mkdtempSync(path.join(tmpdir(), "progress-exams-"))
   try {
-    const pack = (folder: string, meta: unknown | null): void => {
+    const exam = (folder: string, meta: unknown | null): void => {
       mkdirSync(path.join(root, "exams", folder), { recursive: true })
-      if (meta !== null) writeFileSync(path.join(root, "exams", folder, "pack.json"), typeof meta === "string" ? meta : JSON.stringify(meta))
+      if (meta !== null) writeFileSync(path.join(root, "exams", folder, "exam.json"), typeof meta === "string" ? meta : JSON.stringify(meta))
     }
-    pack("beta-test", { id: "beta-test", title: "Beta exam", learningPath: "https://skills.example.test/paths/222" })
-    pack("alpha-test", { id: "alpha-test", title: "Alpha exam", learningPath: "https://skills.example.test/paths/111" })
-    pack("no-path", { id: "no-path", title: "No path" })
-    pack("wrong-id", { id: "other", title: "Wrong id", learningPath: "https://skills.example.test/paths/333" })
-    pack("broken", "{ not json")
-    pack("no-file", null)
+    exam("beta-test", { id: "beta-test", title: "Beta exam", learningPath: "https://skills.example.test/paths/222" })
+    exam("alpha-test", { id: "alpha-test", title: "Alpha exam", learningPath: "https://skills.example.test/paths/111" })
+    exam("no-path", { id: "no-path", title: "No path" })
+    exam("wrong-id", { id: "other", title: "Wrong id", learningPath: "https://skills.example.test/paths/333" })
+    exam("broken", "{ not json")
+    exam("no-file", null)
     writeFileSync(path.join(root, "exams", "README.md"), "not a folder")
     assert.deepEqual(progressExams(root, HOST), {
       exams: [

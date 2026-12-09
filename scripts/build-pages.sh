@@ -8,7 +8,7 @@
 #   QUIZ_BASE_PATH  where the site is served from, default /star-exam-companion
 #
 # One demo is built for every exam under exams/. The default exam (generative-ai-leader) is at the
-# root of the site, and every other pack at <root>/<pack id>/. The demo's Progress page links them all.
+# root of the site, and every other exam at <root>/<exam id>/. The demo's Progress page links them all.
 #
 # It never changes quiz/. It copies the repo's content to a temporary folder, puts the demo's own
 # files (pages-static/, laid out like quiz/) over it, removes what needs a server (the API routes,
@@ -26,8 +26,8 @@ command -v rsync >/dev/null 2>&1 || { echo "build-pages: rsync not found" >&2; e
 [ -d "$ROOT/pages-static/app" ] || { echo "build-pages: $ROOT/pages-static/app is missing" >&2; exit 1; }
 case "$BASE" in "" | /*) ;; *) echo "build-pages: QUIZ_BASE_PATH must be empty or start with /: $BASE" >&2; exit 1 ;; esac
 
-# Check every pack and keep the private reading store outside the static build's source tree.
-QUIZ_ROOT="$ROOT" node "$ROOT/quiz/lib/check-static-packs.ts" "$ROOT"
+# Check every exam and keep the private reading store outside the static build's source tree.
+QUIZ_ROOT="$ROOT" node "$ROOT/quiz/lib/check-static-exams.ts" "$ROOT"
 
 # Only an output folder this script made, or an empty one, may be replaced.
 if [ -e "$OUT" ] && [ ! -f "$OUT/.nojekyll" ] && [ -n "$(ls -A "$OUT" 2>/dev/null)" ]; then
@@ -73,39 +73,39 @@ else
   pnpm --dir "$work" install --frozen-lockfile --silent
 fi
 
-# The default exam: quiz/lib/pack.ts DEFAULT_EXAM. The packs, as "id=Title" pairs for the demo's links.
+# The default exam: quiz/lib/exam.ts DEFAULT_EXAM. The exams, as "id=Title" pairs for the demo's links.
 DEFAULT_EXAM="generative-ai-leader"
-packs=""
+exams=""
 for dir in "$ROOT"/exams/*/; do
   id="$(basename "$dir")"
-  [ -f "$dir/pack.json" ] || continue
-  title="$(node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).title)' "$dir/pack.json")"
-  packs="${packs:+$packs;}$id=$title"
+  [ -f "$dir/exam.json" ] || continue
+  title="$(node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).title)' "$dir/exam.json")"
+  exams="${exams:+$exams;}$id=$title"
 done
-[ -n "$packs" ] || { echo "build-pages: no exam under $ROOT/exams" >&2; exit 1; }
+[ -n "$exams" ] || { echo "build-pages: no exam under $ROOT/exams" >&2; exit 1; }
 
 rm -rf "$OUT"
 mkdir -p "$OUT"
-# Every pack is built at the same time, each in its own copy of quiz/ (Next writes next-env.d.ts and the
+# Every exam is built at the same time, each in its own copy of quiz/ (Next writes next-env.d.ts and the
 # TypeScript cache next to the source, so two builds in one folder would race). The copies hold links into
 # the shared node_modules, which stay valid because the copies sit beside quiz/ in the same temporary folder.
-# Each build's output goes to its own log, which is printed in pack order when it is done.
+# Each build's output goes to its own log, which is printed in exam order when it is done.
 for dir in "$ROOT"/exams/*/; do
   id="$(basename "$dir")"
-  [ -f "$dir/pack.json" ] || continue
+  [ -f "$dir/exam.json" ] || continue
   if [ "$id" = "$DEFAULT_EXAM" ]; then base="$BASE"; else base="$BASE/$id"; fi
   cp -R "$work/quiz" "$work/quiz-$id"
   (
     cd "$work/quiz-$id"
     QUIZ_EXAM="$id" QUIZ_STATIC=1 NEXT_PUBLIC_QUIZ_STATIC=1 QUIZ_BASE_PATH="$base" QUIZ_DIST_DIR="out-$id" \
-      NEXT_PUBLIC_DEMO_ROOT="$BASE" NEXT_PUBLIC_DEMO_CURRENT="$id" NEXT_PUBLIC_DEMO_DEFAULT="$DEFAULT_EXAM" NEXT_PUBLIC_DEMO_PACKS="$packs" NEXT_TELEMETRY_DISABLED=1 \
+      NEXT_PUBLIC_DEMO_ROOT="$BASE" NEXT_PUBLIC_DEMO_CURRENT="$id" NEXT_PUBLIC_DEMO_DEFAULT="$DEFAULT_EXAM" NEXT_PUBLIC_DEMO_EXAMS="$exams" NEXT_TELEMETRY_DISABLED=1 \
       QUIZ_COMMIT="$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo unknown)" \
       ./node_modules/.bin/next build
   ) > "$work/build-$id.log" 2>&1 < /dev/null &
   ids+=("$id")
   pids+=("$!")
 done
-# Wait for the builds as they end, not in pack order, so the first failure is seen at once: it stops the others (the cleanup
+# Wait for the builds as they end, not in exam order, so the first failure is seen at once: it stops the others (the cleanup
 # on exit ends their process groups) instead of waiting for a build that may hang. bash 3.2 has no `wait -n`, hence the poll.
 finished=()
 remaining=${#ids[@]}

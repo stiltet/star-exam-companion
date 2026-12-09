@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { allPrivateReadings, assertPrivateReadingOutsideRepo, privateReadingRoot } from "./private-reading.ts"
-import { listPacks, loadPack } from "./pack.ts"
+import { listExams, loadExam } from "./exam.ts"
 import { parseGlossary } from "./sources.ts"
 
 function normalizeText(text: string): string {
@@ -82,21 +82,21 @@ function filesUnder(directory: string): string[] {
   })
 }
 
-async function checkStaticPacks(root: string): Promise<void> {
+async function checkStaticExams(root: string): Promise<void> {
   process.env.QUIZ_ROOT = root
   await assertPrivateReadingOutsideRepo(root)
 
-  // What the packs themselves say in public (a course's title, why one has no text): a captured page repeats its course's title
-  // as a line, which is no leak, since the title is written in the pack.
-  const publicText = normalizeText(listPacks(root).flatMap(({ id }) => {
-    const pack = loadPack(root, id)
+  // What the exams themselves say in public (a course's title, why one has no text): a captured page repeats its course's title
+  // as a line, which is no leak, since the title is written in the exam.
+  const publicText = normalizeText(listExams(root).flatMap(({ id }) => {
+    const exam = loadExam(root, id)
     // The exam's own official addresses are public too: a captured lesson can repeat a link to the exam guide on its own line.
-    const addresses = [pack.meta.examPage, pack.meta.examGuide, pack.meta.learningPath, ...(pack.meta.links ?? []).map((link) => link.href)]
+    const addresses = [exam.meta.examPage, exam.meta.examGuide, exam.meta.learningPath, ...(exam.meta.links ?? []).map((link) => link.href)]
     // The names of the glossary's terms are Google's own product and principle titles (owner, 2 Dec), and a captured lesson can repeat one, or
-    // the start of one, as a heading. Every scene's answer and options is a glossary term (the pack test enforces it), so they are covered too.
-    const parsed = parseGlossary(pack.glossaryText)
+    // the start of one, as a heading. Every scene's answer and options is a glossary term (the exam test enforces it), so they are covered too.
+    const parsed = parseGlossary(exam.glossaryText)
     const termNames = parsed.ok ? parsed.glossary.terms.map((term) => term.term) : []
-    return [...addresses.filter((address): address is string => typeof address === "string"), ...pack.courses.map((course) => course.title), ...pack.noReading.flatMap((course) => [course.title, course.why]), ...termNames]
+    return [...addresses.filter((address): address is string => typeof address === "string"), ...exam.courses.map((course) => course.title), ...exam.noReading.flatMap((course) => [course.title, course.why]), ...termNames]
   }).join("\n"))
   const records = await allPrivateReadings()
   const files = ["exams", "quiz", "pages-static"].flatMap((folder) => filesUnder(path.join(root, folder)))
@@ -112,7 +112,7 @@ async function checkStaticPacks(root: string): Promise<void> {
 // Run as a script it checks the tree; imported (by a test) it only offers its functions.
 if (process.argv[1] !== undefined && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const root = path.resolve(process.argv[2] ?? "..")
-  checkStaticPacks(root).catch((error: unknown) => {
+  checkStaticExams(root).catch((error: unknown) => {
     const message = error instanceof Error ? error.message : "unknown error"
     process.stderr.write(`Static exam check failed: ${message}\n`)
     process.exitCode = 1

@@ -112,7 +112,7 @@ export function readLabel(read: { date: string; at?: string }, now: Date, timeZo
 // A unit's `kind` is the card's own type word; a quiz or a lab is never the unit of a reading page.
 export type FetchedCourse = { template: number; units: readonly { name: string; done: boolean; kind?: string }[] }
 
-// One pack course's reading, as the planner needs it: its pages, each with its reading (null when the page has none).
+// One exam course's reading, as the planner needs it: its pages, each with its reading (null when the page has none).
 export type CourseReading = { ok: true; pages: readonly PageSummary[]; page: (id: string) => Reading | null; orderUnchecked?: boolean } | { ok: false; error: string }
 
 // The planner's view of what the reading loader answered: its pages, the reading of one page, and whether the page order is unproven
@@ -130,11 +130,11 @@ export type CourseMarks = { course: string; title: string; marked: string[]; not
 // figure as the fetch's course pages.
 export const LOAD_AT_ONCE = 10
 
-type PackCourse = { id: string; title: string; template: string }
-type Load = (course: PackCourse) => Promise<CourseReading>
+type ExamCourse = { id: string; title: string; template: string }
+type Load = (course: ExamCourse) => Promise<CourseReading>
 
 // One course's marks. Never throws: a course that cannot be read is reported in its note and marks nothing.
-async function planCourse(course: PackCourse, fetched: FetchedCourse, load: Load, lines: ScoreLine[]): Promise<CourseMarks> {
+async function planCourse(course: ExamCourse, fetched: FetchedCourse, load: Load, lines: ScoreLine[]): Promise<CourseMarks> {
   const out = { course: course.id, title: course.title }
   try {
     const loaded = await load(course)
@@ -151,11 +151,11 @@ async function planCourse(course: PackCourse, fetched: FetchedCourse, load: Load
   }
 }
 
-// For every fetched course that is a course of the exam's pack (matched by template id), the video-only pages to mark as read. A course
-// that is not in the pack is left out. The courses are independent, so they load side by side, at most LOAD_AT_ONCE at a time, and the
-// result keeps the pack's order.
-export async function planVideoMarks(input: { packCourses: readonly PackCourse[]; fetched: readonly FetchedCourse[]; load: Load; lines: ScoreLine[] }): Promise<CourseMarks[]> {
-  const matched = input.packCourses.flatMap((course) => {
+// For every fetched course that is a course of the exam (matched by template id), the video-only pages to mark as read. A course
+// that is not in the exam is left out. The courses are independent, so they load side by side, at most LOAD_AT_ONCE at a time, and the
+// result keeps the exam's order.
+export async function planVideoMarks(input: { examCourses: readonly ExamCourse[]; fetched: readonly FetchedCourse[]; load: Load; lines: ScoreLine[] }): Promise<CourseMarks[]> {
+  const matched = input.examCourses.flatMap((course) => {
     const fetched = input.fetched.find((entry) => String(entry.template) === course.template)
     return fetched ? [{ course, fetched }] : []
   })

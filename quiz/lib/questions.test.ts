@@ -5,18 +5,18 @@ import { practiceItems, quizQuestions, writtenPool } from "./questions.ts"
 import { practiceProgress } from "./progress.ts"
 import { itemsFromGlossary } from "./round.ts"
 import { parseGlossary } from "./sources.ts"
-import { testBank, testPack } from "./test-pack.ts"
+import { testBank, testExam } from "./test-exam.ts"
 
-const parsed = parseGlossary(testPack.glossaryText)
+const parsed = parseGlossary(testExam.glossaryText)
 if (!parsed.ok) throw new Error(`glossary row ${parsed.row}: ${parsed.error}`)
 const glossary = parsed.glossary
-const items = itemsFromGlossary(glossary, testPack.scenes)
+const items = itemsFromGlossary(glossary, testExam.scenes)
 
 test("Practice and Exam ask every voice scene and every written question", () => {
   const ids = quizQuestions(glossary, items, testBank).map((question) => question.id)
   assert.equal(new Set(ids).size, ids.length)
   for (const item of items) assert.ok(ids.includes(item.id), item.id)
-  for (const question of testPack.study.questions) assert.ok(ids.includes(question.id), question.id)
+  for (const question of testExam.study.questions) assert.ok(ids.includes(question.id), question.id)
 })
 
 test("a voice scene in Practice shows its constraint in the question and gives each wrong option, and only those, its own reason", () => {

@@ -30,7 +30,7 @@ const post = (body: string, headers: Record<string, string> = {}, onSwitched: ()
     body,
   }), onSwitched)
 
-test("a same-origin JSON request naming a pack in exams/ switches the exam and saves the choice", async () => {
+test("a same-origin JSON request naming an exam in exams/ switches the exam and saves the choice", async () => {
   const response = await post('{"exam":"agentic-architect"}')
   assert.equal(response.status, 200)
   assert.deepEqual(await response.json(), { ok: true, exam: "agentic-architect" })
@@ -46,7 +46,7 @@ test("every other request is refused and changes nothing", async () => {
     ["a number for the exam", post('{"exam":7}')],
     ["an array body", post('["agentic-architect"]')],
     ["no exam", post("{}")],
-    ["an unknown pack", post('{"exam":"no-such-exam"}')],
+    ["an unknown exam", post('{"exam":"no-such-exam"}')],
     ["a path out of exams/", post('{"exam":"../quiz"}')],
     ["a body that is not JSON", post("exam=agentic-architect")],
   ]
@@ -99,7 +99,7 @@ test("a successful switch to another exam writes one audit line, and a refused o
   await post('{"exam":"agentic-architect"}')
   await post('{"exam":"no-such-exam"}')
   await post('{"exam":"agentic-architect"}', { origin: "http://evil.example" })
-  assert.equal(readFileSync(log, "utf8").trim().split("\n").length, 1, "the same exam, an unknown pack and a foreign site add nothing")
+  assert.equal(readFileSync(log, "utf8").trim().split("\n").length, 1, "the same exam, an unknown exam and a foreign site add nothing")
 })
 
 test("a switch succeeds and reports an audit log write failure", async (t) => {

@@ -5,12 +5,12 @@ import { acceptSpeak, clipsToEvict, MAX_CACHED_CLIPS, MAX_SPEAK_CHARS, speechFil
 import { itemsFromGlossary } from "./round.ts"
 import { answerAloud, explanationParts, questionClips, saidHeading, speakable } from "./score.ts"
 import { parseGlossary } from "./sources.ts"
-import { testBank, testPack } from "./test-pack.ts"
+import { testBank, testExam } from "./test-exam.ts"
 
 test("every line the Voice Quiz can say has a key, and only those lines do", () => {
-  const parsed = parseGlossary(testPack.glossaryText)
+  const parsed = parseGlossary(testExam.glossaryText)
   if (!parsed.ok) throw new Error(`glossary row ${parsed.row}: ${parsed.error}`)
-  const items = itemsFromGlossary(parsed.glossary, testPack.scenes)
+  const items = itemsFromGlossary(parsed.glossary, testExam.scenes)
   const keys = voiceKeys(items)
   // voiceText builds the whole index on every call, so the loop reads one index built once; one call below keeps the wrapper covered.
   const index = voiceIndex(items)

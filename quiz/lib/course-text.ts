@@ -69,7 +69,7 @@ function loaded(entry: Entry): Loaded {
   return { ok: true, bundle: entry.bundle, pages: entry.pages, ids: entry.ids }
 }
 
-// Two packs may list the same Skills number with different bundles, so the folder is part of the key.
+// Two exams may list the same Skills number with different bundles, so the folder is part of the key.
 function key(course: Course): string {
   if (!course.folder) throw new Error(`Course ${course.id} has no public bundle folder.`)
   return `${course.template}:${course.folder}`

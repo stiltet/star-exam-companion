@@ -9,7 +9,7 @@ import path from "node:path"
 import test from "node:test"
 import { chromium } from "@playwright/test"
 import { browserTest } from "./browser-test.ts"
-import { testRoot } from "./test-pack.ts"
+import { testRoot } from "./test-exam.ts"
 
 // These tests run the real command, `node scripts/progress-fetch.mts`, against a small local site with made-up cards and a scratch
 // profile and output folder. No real Google page, account or progress is involved. The address in the page is an invented one.
@@ -131,7 +131,7 @@ async function scratch(exams: Record<string, number | null> = { "alpha-test": 11
     await mkdir(path.join(base, "root", "exams", id), { recursive: true })
     const meta: Record<string, unknown> = { id, title: `Made-up ${id}` }
     if (number !== null) meta.learningPath = `${siteUrl}/paths/${number}`
-    await writeFile(path.join(base, "root", "exams", id, "pack.json"), JSON.stringify(meta))
+    await writeFile(path.join(base, "root", "exams", id, "exam.json"), JSON.stringify(meta))
   }
   return {
     base,
@@ -245,7 +245,7 @@ browserTest("with no argument every exam with a learning path gets its own file;
     await withSite(ACCOUNT, undefined, { ...TWO, "no-path-test": null }, async (site, env) => {
       const result = await run(env)
       assert.equal(result.code, 0, result.err)
-      assert.match(result.out, /Skipped, no learning path in pack\.json: no-path-test/)
+      assert.match(result.out, /Skipped, no learning path in exam\.json: no-path-test/)
       assert.ok(result.out.includes(`Signed in as ${ACCOUNT}`), "the console names the signed-in account")
       assert.match(result.out, /^ {2}100% ✔ Alpha Course$/m, "the console lists each activity with its percent and tick")
       assert.match(result.out, /^ {2} 25% {3}Beta Started$/m, "the console lists a course in progress with its percent and no tick")

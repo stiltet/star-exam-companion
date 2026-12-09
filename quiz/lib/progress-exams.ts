@@ -1,5 +1,5 @@
-// The exams `pnpm progress:fetch` can read: every folder in exams/ whose pack.json names a learning path on Google Skills. Only the id,
-// the title and the path number are read, so nothing here knows an exam. A pack with no usable learning path is listed as skipped.
+// The exams `pnpm progress:fetch` can read: every folder in exams/ whose exam.json names a learning path on Google Skills. Only the id,
+// the title and the path number are read, so nothing here knows an exam. An exam with no usable learning path is listed as skipped.
 import { readFileSync, readdirSync } from "node:fs"
 import path from "node:path"
 import { skillsHost } from "./progress-settings.ts"
@@ -14,7 +14,7 @@ export function pathNumber(learningPath: unknown, siteHost: string = skillsHost(
   try {
     url = new URL(learningPath)
   } catch {
-    // Not an address at all: null says so, and the caller names the pack as skipped, so the parse error adds nothing.
+    // Not an address at all: null says so, and the caller names the exam as skipped, so the parse error adds nothing.
     return null
   }
   if (url.host !== siteHost) return null
@@ -29,7 +29,7 @@ export function progressExams(root: string, siteHost: string = skillsHost()): { 
   for (const entry of readdirSync(base, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue
     try {
-      const meta = JSON.parse(readFileSync(path.join(base, entry.name, "pack.json"), "utf8")) as Record<string, unknown>
+      const meta = JSON.parse(readFileSync(path.join(base, entry.name, "exam.json"), "utf8")) as Record<string, unknown>
       const number = pathNumber(meta.learningPath, siteHost)
       if (meta.id !== entry.name || number === null) {
         skipped.push(entry.name)
@@ -37,7 +37,7 @@ export function progressExams(root: string, siteHost: string = skillsHost()): { 
       }
       exams.push({ id: entry.name, title: typeof meta.title === "string" ? meta.title : entry.name, path: number })
     } catch {
-      // A folder with no readable pack.json is not an exam: it is named as skipped in the run's output, which is the report of it.
+      // A folder with no readable exam.json is not an exam: it is named as skipped in the run's output, which is the report of it.
       skipped.push(entry.name)
     }
   }

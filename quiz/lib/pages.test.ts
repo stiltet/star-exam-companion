@@ -29,7 +29,7 @@ test("the phone title comes from the page list, Study's own phone title included
   for (const page of SITE_PAGES) assert.equal(phoneTitle(page.href), page.phone ?? page.title)
 })
 
-test("a pack with no course to read still lists Read Aloud, so the page can say there is none", () => {
+test("an exam with no course to read still lists Read Aloud, so the page can say there is none", () => {
   const pages = sitePages({ exam: { questions: 80, minutes: 180 } }).map((page) => page.href)
   assert.deepEqual(pages, ["/study", "/practice", "/voice", "/read", "/exam", "/flashcards", "/glossary", "/progress"])
 })

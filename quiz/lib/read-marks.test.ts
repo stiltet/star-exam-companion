@@ -74,13 +74,13 @@ test("the label says today, yesterday or the date, with the time in the given zo
   assert.equal(readLabel({ date: "2025-11-05" }, now, "Europe/Stockholm"), "READ 5 NOV")
 })
 
-const packCourses = [{ id: "1", title: "One", template: "11" }, { id: "2", title: "Two", template: "22" }, { id: "3", title: "Three", template: "33" }]
+const examCourses = [{ id: "1", title: "One", template: "11" }, { id: "2", title: "Two", template: "22" }, { id: "3", title: "Three", template: "33" }]
 const videoReading = reading({})
 const textReading = reading({ paragraphs: [{ text: "T", heading: true }, { text: "Words.", heading: false }] })
 
-test("the plan covers the pack's courses that were fetched; a course with no reading, or one that fails, marks nothing and says why", async () => {
+test("the plan covers the exam's courses that were fetched; a course with no reading, or one that fails, marks nothing and says why", async () => {
   const plan = await planVideoMarks({
-    packCourses,
+    examCourses,
     fetched: [
       { template: 11, units: [{ name: "Watch", done: true }, { name: "Words", done: true }] },
       { template: 22, units: [{ name: "Watch", done: true }] },
@@ -93,12 +93,12 @@ test("the plan covers the pack's courses that were fetched; a course with no rea
     },
     lines: [line("1/c", "2026-12-02")],
   })
-  // Course 3 is in the pack but was not fetched; template 99 is fetched but not in the pack: neither appears.
+  // Course 3 is in the exam but was not fetched; template 99 is fetched but not in the exam: neither appears.
   assert.deepEqual(plan, [
     { course: "1", title: "One", marked: ["a"] },
     { course: "2", title: "Two", marked: [], note: "reading text could not be loaded (x), so nothing to mark" },
   ])
-  const failing = await planVideoMarks({ packCourses, fetched: [{ template: 33, units: [] }], load: async () => { throw new Error("boom\nmore") }, lines: [] })
+  const failing = await planVideoMarks({ examCourses, fetched: [{ template: 33, units: [] }], load: async () => { throw new Error("boom\nmore") }, lines: [] })
   assert.deepEqual(failing, [{ course: "3", title: "Three", marked: [], note: "could not be read (boom)" }])
 })
 
@@ -120,7 +120,7 @@ test("a repeated title is paired by position; when the counts differ nothing of 
   assert.deepEqual(videoPagesToMark(twice, [{ name: "Overview", done: true }, { name: "Single", done: true }], new Set()), ["3"])
   assert.deepEqual(videoPagesToMark(twice.slice(2), [{ name: "Single", done: true }, { name: "single", done: false }], new Set()), [])
   const plan = await planVideoMarks({
-    packCourses,
+    examCourses,
     fetched: [{ template: 11, units: [{ name: "Overview", done: true }, { name: "Single", done: true }] }],
     load: async () => ({ ok: true, pages: twice.map(({ id, title }) => ({ id, title })), page: () => videoReading }),
     lines: [],
@@ -128,12 +128,12 @@ test("a repeated title is paired by position; when the counts differ nothing of 
   assert.deepEqual(plan, [{ course: "1", title: "One", marked: ["3"], note: "2 video pages left unmarked: their title is repeated and the order cannot be trusted, or appears a different number of times as pages and as units" }])
 })
 
-test("the courses load side by side, ten at a time at most, and the plan keeps the pack's order", async () => {
+test("the courses load side by side, ten at a time at most, and the plan keeps the exam's order", async () => {
   const many = Array.from({ length: 12 }, (_, index) => ({ id: String(index + 1), title: `Course ${index + 1}`, template: String(100 + index) }))
   let running = 0
   let most = 0
   const plan = await planVideoMarks({
-    packCourses: many,
+    examCourses: many,
     fetched: many.map((course) => ({ template: Number(course.template), units: [] })),
     load: async (course) => {
       running += 1
@@ -194,7 +194,7 @@ test("the plan and the save together mark exactly the video-only page whose unit
   const pages = [{ id: "a", title: "Watch" }, { id: "b", title: "Words" }, { id: "c", title: "Already" }, { id: "d", title: "Not done" }]
   const run = async (now: string) => {
     const plan = await planVideoMarks({
-      packCourses,
+      examCourses,
       fetched: [{ template: 11, units: [{ name: "Watch", done: true }, { name: "Words", done: true }, { name: "Already", done: true }, { name: "Not done", done: false }] }],
       load: async () => ({ ok: true, pages, page: (id) => (id === "b" ? textReading : videoReading) }),
       // What the file holds when the plan is made (page c was read by hand yesterday).
@@ -227,7 +227,7 @@ test("a quiz or a lab is never the unit of a reading page, and an empty title pa
   const pages = [{ id: "1", title: "Overview", videoOnly: true }, { id: "2", title: "Overview", videoOnly: false }, { id: "3", title: "", videoOnly: true }]
   const units = [{ name: "Overview", kind: "quiz", done: true }, { name: "Overview", kind: "lab", done: true }, { name: "Overview", kind: "video", done: false }, { name: "", kind: "video", done: true }]
   const plan = await planVideoMarks({
-    packCourses,
+    examCourses,
     fetched: [{ template: 11, units }],
     load: async () => ({ ok: true, pages: pages.map(({ id, title }) => ({ id, title })), page: (id) => (id === "2" ? textReading : videoReading) }),
     lines: [],
@@ -236,7 +236,7 @@ test("a quiz or a lab is never the unit of a reading page, and an empty title pa
   assert.deepEqual(plan.map((entry) => entry.marked), [[]])
   // An unchecked order reaches the plan from the loader.
   const unchecked = await planVideoMarks({
-    packCourses,
+    examCourses,
     fetched: [{ template: 11, units: [{ name: "Overview", kind: "video", done: true }, { name: "Overview", kind: "video", done: true }] }],
     load: async () => ({ ok: true, orderUnchecked: true, pages: [{ id: "1", title: "Overview" }, { id: "2", title: "Overview" }], page: () => videoReading }),
     lines: [],
@@ -266,7 +266,7 @@ test("the loader's pages and the reading of a page reach the planner, and a fail
 test("a quiz or a lab with a page's own title is not its unit, so the page is not marked from it", async () => {
   for (const kind of ["quiz", "lab"]) {
     const plan = await planVideoMarks({
-      packCourses,
+      examCourses,
       fetched: [{ template: 11, units: [{ name: "Overview", kind, done: true }] }],
       load: async () => ({ ok: true, pages: [{ id: "1", title: "Overview" }], page: () => videoReading }),
       lines: [],
@@ -275,7 +275,7 @@ test("a quiz or a lab with a page's own title is not its unit, so the page is no
   }
   // The same page and a done video unit of that title is marked, so the test above is about the kind and nothing else.
   const marked = await planVideoMarks({
-    packCourses,
+    examCourses,
     fetched: [{ template: 11, units: [{ name: "Overview", kind: "video", done: true }] }],
     load: async () => ({ ok: true, pages: [{ id: "1", title: "Overview" }], page: () => videoReading }),
     lines: [],

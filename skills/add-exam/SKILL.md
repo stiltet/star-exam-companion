@@ -37,8 +37,8 @@ is always visible.
 
    Keep the JSON it prints. It holds the path's title, its address and its courses, numbered in Google's order, each marked private.
 
-4. **Create the exam folder.** The format is in `docs/exam-packs.md`. Write these files in `exams/<id>/`:
-   - `pack.json`: `id`, `title` (the exam's short name), `certification` (its full name), `description` (one or two sentences from the
+4. **Create the exam folder.** The format is in `docs/exams.md`. Write these files in `exams/<id>/`:
+   - `exam.json`: `id`, `title` (the exam's short name), `certification` (its full name), `description` (one or two sentences from the
      certification page), `unnumberedLabel` (the exam guide's own label for tools in scope, or "Tools in scope"), `examPage`, `examGuide`,
      `learningPath` (the path's address), `exam` with `questions` and `minutes`, `reading` set to `true`, `links` with one entry
      `{ "label": "LEARNING PATH", "href": <the path's address> }`, and `sectionOf` as `{}`.
@@ -90,9 +90,9 @@ is always visible.
    from memory. Stage 1 is reading the sources: fetch the exam guide PDF and the pages it points to with `curl`, and use the captured
    lessons only to learn what to look up, never as text to copy.
 
-   1. **Sections and facts.** `sections.md` and `pack.json` already hold the guide's sections, weights, questions and minutes from step 2.
-      Check that the weights add up to 100. `sectionOf` in `pack.json` maps each study section id and topic id (stage 5) to its exam
-      section number, such as `"google-cloud-offerings": "2"`; fill it as stage 5 creates the ids. Example: its `sections.md` and `pack.json`.
+   1. **Sections and facts.** `sections.md` and `exam.json` already hold the guide's sections, weights, questions and minutes from step 2.
+      Check that the weights add up to 100. `sectionOf` in `exam.json` maps each study section id and topic id (stage 5) to its exam
+      section number, such as `"google-cloud-offerings": "2"`; fill it as stage 5 creates the ids. Example: its `sections.md` and `exam.json`.
    2. **Terms.** `terms.txt` lists every term the exam guide names, one per line, spelled as the guide spells it, under its header
       comments. Example: its `terms.txt`. Take the terms from the guide's section bullets, and from the study guide's own headings where the guide
       has no bullets, never from memory.
@@ -118,9 +118,9 @@ is always visible.
    - `node --test` passes with the new exam in place.
    - `pnpm reading:list <id>` shows every course's lessons saved.
    - `QUIZ_EXAM=<id> pnpm build` succeeds, into its own folder (`QUIZ_DIST_DIR=.next-gate`), never over the served one.
-   If any stage was left out, set `homeNotice` and `notice` in `pack.json` to the same plain statement of what is missing, as `docs/exam-packs.md`
+   If any stage was left out, set `homeNotice` and `notice` in `exam.json` to the same plain statement of what is missing, as `docs/exams.md`
    says. `homeNotice` is the yellow note on Home and on the Study, Practice, Practice exam, Glossary, Flashcards and Voice quiz pages whose data is missing;
-   `notice` is what the online demo shows, and it is what lets the exam pass the pack test with no glossary rows.
+   `notice` is what the online demo shows, and it is what lets the exam pass the exam test with no glossary rows.
 
 10. **Report.** Give the exam id, the courses with number and title in Google's order, the verdict of each, the checks of steps 6, 7 and
     9, and the counts: terms, glossary rows, scenes, study sections and topics, practice questions. Say plainly what is not done and

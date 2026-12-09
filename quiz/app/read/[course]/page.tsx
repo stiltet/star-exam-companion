@@ -7,7 +7,7 @@ import { Text } from "@/components/atoms/text"
 import { courseBundle } from "@/lib/reading-provider"
 import { CourseTextError } from "@/components/course-text-error"
 import { ReadingList } from "@/components/reading-progress"
-import { activePack } from "@/lib/pack"
+import { activeExam } from "@/lib/exam"
 import { PageNav } from "@/components/page-nav"
 import { courseById, courseNeighbours } from "@/lib/reading"
 
@@ -16,12 +16,12 @@ export const dynamic = "force-dynamic"
 type Props = { params: Promise<{ course: string }> }
 
 export default async function CourseReadingsPage({ params }: Props) {
-  const pack = activePack()
+  const exam = activeExam()
   const id = (await params).course
-  const { previous, next } = courseNeighbours([...pack.courses, ...pack.noReading], id)
-  const course = courseById(pack.courses, id)
+  const { previous, next } = courseNeighbours([...exam.courses, ...exam.noReading], id)
+  const course = courseById(exam.courses, id)
   // A course of the path with no text: its page says why and sends the reader to the official course.
-  const noText = pack.noReading.find((entry) => entry.id === id)
+  const noText = exam.noReading.find((entry) => entry.id === id)
   if (!course && noText) {
     return (
       <RouteHold>

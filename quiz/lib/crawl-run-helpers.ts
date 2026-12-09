@@ -6,7 +6,7 @@ import { tmpdir } from "node:os"
 import path from "node:path"
 import { startFakeSite, type FakeCard, type FakeSite } from "./fake-lesson-site.ts"
 import { readPrivateReadings } from "./private-reading.ts"
-import { testRoot } from "./test-pack.ts"
+import { testRoot } from "./test-exam.ts"
 
 // These tests run the real command, `node scripts/reading-crawl.mts`, against a fake lesson site that serves made-up lessons, with a
 // scratch exam, a scratch private store and a scratch browser profile. No real Google page and no real lesson text is involved.
@@ -27,12 +27,12 @@ export async function scratch(): Promise<string> {
   const exams = path.join(base, "root", "exams")
   await mkdir(exams, { recursive: true })
   await cp(path.join(testRoot, "exams", "generative-ai-leader"), path.join(exams, "generative-ai-leader"), { recursive: true })
-  const pack = path.join(exams, "crawl-test")
-  await cp(path.join(testRoot, "exams", "agentic-architect"), pack, { recursive: true })
-  const meta = JSON.parse(await readFile(path.join(pack, "pack.json"), "utf8"))
-  await writeFile(path.join(pack, "pack.json"), JSON.stringify({ ...meta, id: "crawl-test", title: "Crawl Test Exam" }))
-  const courses = JSON.parse(await readFile(path.join(pack, "courses.json"), "utf8"))
-  await writeFile(path.join(pack, "courses.json"), JSON.stringify({
+  const exam = path.join(exams, "crawl-test")
+  await cp(path.join(testRoot, "exams", "agentic-architect"), exam, { recursive: true })
+  const meta = JSON.parse(await readFile(path.join(exam, "exam.json"), "utf8"))
+  await writeFile(path.join(exam, "exam.json"), JSON.stringify({ ...meta, id: "crawl-test", title: "Crawl Test Exam" }))
+  const courses = JSON.parse(await readFile(path.join(exam, "courses.json"), "utf8"))
+  await writeFile(path.join(exam, "courses.json"), JSON.stringify({
     path: courses.path,
     bundleBase: courses.bundleBase,
     courses: [

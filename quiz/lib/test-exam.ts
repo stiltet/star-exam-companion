@@ -1,11 +1,11 @@
 import path from "node:path"
 import { fileURLToPath } from "node:url"
-import { DEFAULT_EXAM, loadPack } from "./pack.ts"
+import { DEFAULT_EXAM, loadExam } from "./exam.ts"
 
 // The exam the tests run against: Generative AI Leader's, whatever QUIZ_EXAM says.
 export const testRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
-export const testPack = loadPack(testRoot, DEFAULT_EXAM)
-export const testBank = { questions: testPack.study.questions, sectionOf: testPack.meta.sectionOf }
+export const testExam = loadExam(testRoot, DEFAULT_EXAM)
+export const testBank = { questions: testExam.study.questions, sectionOf: testExam.meta.sectionOf }
 
 // Runs `run` while the Mac serves `exam`, as if it had been chosen with QUIZ_EXAM and no Progress page choice, then
 // puts both settings back.

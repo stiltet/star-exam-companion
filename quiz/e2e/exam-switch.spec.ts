@@ -100,7 +100,7 @@ test("exam-switcher: a tap outside the confirmation cancels, and confirming swit
     await expect(page.getByRole("link", { name: "OPEN ON GOOGLE SKILLS" })).toHaveAttribute("href", "https://www.skills.google/course_templates/1832")
     await expect(page.getByText(UNFINISHED)).toHaveCount(0)
     await page.goBack()
-    // The list says the pack is unfinished, so the unread courses are not taken as the whole learning path.
+    // The list says the exam is unfinished, so the unread courses are not taken as the whole learning path.
     await expect(page.getByText(UNFINISHED)).toBeVisible()
 
     // A page of the other exam is refused with 409 and the exam served, so its answers are never stored
@@ -114,7 +114,7 @@ test("exam-switcher: a tap outside the confirmation cancels, and confirming swit
     const snapshot = await page.request.get("/api/snapshot", { headers: other })
     expect(snapshot.status(), "/api/snapshot").toBe(409)
 
-    // The unfinished pack renders every page in the browser: the fixture fails the test on a script error,
+    // The unfinished exam renders every page in the browser: the fixture fails the test on a script error,
     // and each page must show a heading.
     for (const route of ["/study", "/practice", "/practice?section=1", "/exam", "/flashcards", "/glossary", "/progress", "/read/night"]) {
       await page.goto(route)
@@ -164,13 +164,13 @@ test.describe("exam-switcher: a refused switch", () => {
 })
 
 // This page is only read, so the worker is left out: its install would queue behind the new exam's voice downloads.
-test.describe("a pack with no course to read", () => {
+test.describe("an exam with no course to read", () => {
   test.use({ serviceWorkers: "block" })
 
   test("still shows Read Aloud, and says there is none", async ({ page, baseURL }) => {
     const origin = { origin: baseURL! }
     try {
-      // The scratch pack of server.mjs: the second exam's pack with its Read Aloud courses taken out.
+      // The scratch exam of server.mjs: the second exam with its Read Aloud courses taken out.
       expect((await page.request.post("/api/exam", { headers: origin, data: { exam: "no-course-test" } })).ok()).toBe(true)
       await page.goto("/")
       await expect(page.getByRole("link", { name: /OFFICIAL LEARNING READ ALOUD/ })).toBeVisible()
@@ -192,11 +192,11 @@ test.describe("an exam whose study data is not written yet", () => {
   test("says so on each feature page, and the test exam cannot be started with no questions", async ({ page, baseURL }) => {
     const origin = { origin: baseURL! }
     try {
-      // The scratch pack of server.mjs: courses only, with no glossary, scenes, study topics or questions, and a notice that says so.
+      // The scratch exam of server.mjs: courses only, with no glossary, scenes, study topics or questions, and a notice that says so.
       expect((await page.request.post("/api/exam", { headers: origin, data: { exam: "unfinished-test" } })).ok()).toBe(true)
       for (const path of ["/", "/study", "/practice", "/exam", "/glossary", "/flashcards", "/voice"]) {
         await page.goto(path)
-        await expect(page.getByTestId(path === "/" ? "pack-notice" : "unfinished-notice"), `${path} names what is missing`).toContainText("Unfinished")
+        await expect(page.getByTestId(path === "/" ? "exam-notice" : "unfinished-notice"), `${path} names what is missing`).toContainText("Unfinished")
       }
       await page.goto("/exam")
       const start = page.getByRole("button", { name: /Start test exam/ })

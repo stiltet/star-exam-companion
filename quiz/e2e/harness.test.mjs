@@ -128,7 +128,7 @@ test("content-fixture.mjs refuses speech generation on every platform", () => {
   assert.equal(result.stdout, "allowed")
 })
 
-test("voice-fixture.mjs seeds only silent clips for every real pack in isolated speech storage", (t) => {
+test("voice-fixture.mjs seeds only silent clips for every real exam in isolated speech storage", (t) => {
   const dir = mkdtempSync(path.join(tmpdir(), "voice-fixture-"))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const result = spawnSync(process.execPath, ["--import", preload, "--input-type=module", "-e", `
@@ -136,14 +136,14 @@ test("voice-fixture.mjs seeds only silent clips for every real pack in isolated 
     import { readdir, readFile } from "node:fs/promises"
     import path from "node:path"
     import { seedVoice, silentWav } from "./e2e/voice-fixture.mjs"
-    import { listPacks, setActiveExam } from "./lib/pack.ts"
+    import { listExams, setActiveExam } from "./lib/exam.ts"
     import { loadVoiceIndex } from "./lib/load.ts"
     import { clipFor, VOICE_DIR } from "./lib/say.ts"
     const root = process.env.QUIZ_ROOT
     await seedVoice(root, VOICE_DIR)
     const keys = new Set()
-    let packs = 0
-    for (const { id } of listPacks(root)) {
+    let exams = 0
+    for (const { id } of listExams(root)) {
       assert.equal(setActiveExam(id, root), true)
       const index = loadVoiceIndex()
       assert.ok(index?.size > 0)
@@ -152,10 +152,10 @@ test("voice-fixture.mjs seeds only silent clips for every real pack in isolated 
         assert.deepEqual(await readFile(path.join(VOICE_DIR, key + ".wav")), silentWav)
       }
       assert.deepEqual(await clipFor(index.values().next().value), silentWav)
-      packs++
+      exams++
     }
     assert.deepEqual(new Set(await readdir(VOICE_DIR)), keys)
-    process.stdout.write(JSON.stringify({ packs, clips: keys.size }))
+    process.stdout.write(JSON.stringify({ exams, clips: keys.size }))
   `], {
     cwd: quiz,
     env: {
@@ -166,8 +166,8 @@ test("voice-fixture.mjs seeds only silent clips for every real pack in isolated 
   })
   assert.equal(result.status, 0, result.stderr)
   const seeded = JSON.parse(result.stdout)
-  assert.ok(seeded.packs >= 2)
-  assert.ok(seeded.clips > 0, "both packs' complete voice indexes were seeded (the folder holds exactly their keys)")
+  assert.ok(seeded.exams >= 2)
+  assert.ok(seeded.clips > 0, "both exams' complete voice indexes were seeded (the folder holds exactly their keys)")
 })
 
 test("server.mjs refuses an occupied port instead of reusing another quiz's scores", async () => {

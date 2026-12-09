@@ -40,5 +40,5 @@ test("the courses file names the path, the bundle folder and the courses", () =>
     bundleBase: BUNDLE_BASE,
     courses: [{ id: "1", template: "5", title: "Only made-up course", provider: "private" }],
   })
-  assert.ok(BUNDLE_BASE.startsWith("https://storage.googleapis.com/"), "the pack format accepts it")
+  assert.ok(BUNDLE_BASE.startsWith("https://storage.googleapis.com/"), "the exam format accepts it")
 })

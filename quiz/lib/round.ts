@@ -1,6 +1,6 @@
 import { applyNames, label, preferredName, type Glossary, type Term } from "./sources.ts"
 import { isLearned, type RoundItem, type ScoreLine } from "./learn.ts"
-import type { Scene } from "./pack.ts"
+import type { Scene } from "./exam.ts"
 
 function sectionOf(guideId: string): number {
   return Number(guideId.split(".")[0]) || 0

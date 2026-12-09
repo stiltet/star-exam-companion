@@ -1,6 +1,6 @@
 // pnpm progress:fetch [exam]
 //
-// Reads the owner's real progress on every exam's Google Skills learning path (the address in the exam's pack.json) and writes one
+// Reads the owner's real progress on every exam's Google Skills learning path (the address in the exam's exam.json) and writes one
 // private JSON file per exam, outside the repository. With no argument it covers every exam on the server that names a learning path;
 // `pnpm progress:fetch <exam>` limits it to one. Headless, no AI, read-only: it opens the account page (to confirm who is signed
 // in), each exam's path page, and the course page of each course on that path (its address is read from the path page's own structured
@@ -15,7 +15,7 @@ import path from "node:path"
 import { CardsProblem, accountRefusal, buildProgressFile, courseIds, quizTargets, scoreFromText, toActivities, toUnits, viewsDisagree, type RawCard } from "../lib/progress-cards.ts"
 import { progressExams, type ProgressExam } from "../lib/progress-exams.ts"
 import { ensurePrivateFolder } from "../lib/progress-session.ts"
-import { loadPack, repoRoot } from "../lib/pack.ts"
+import { loadExam, repoRoot } from "../lib/exam.ts"
 import { readScores, scoresFile } from "../lib/load.ts"
 import { courseBundle } from "../lib/reading-provider.ts"
 import { reading } from "../lib/reading.ts"
@@ -88,14 +88,14 @@ const PARALLEL_COURSES = 10
 async function markVideoPages(examId: string, fetched: FetchedCourse[]): Promise<string[]> {
   try {
     const root = repoRoot()
-    const pack = loadPack(root, examId)
+    const exam = loadExam(root, examId)
     const file = scoresFile(root, examId)
     const plan = await planVideoMarks({
-      packCourses: pack.courses,
+      examCourses: exam.courses,
       fetched,
       lines: readScores(file).lines,
       load: async (course) => {
-        const loaded = await courseBundle(pack.courses.find((entry) => entry.id === course.id) as (typeof pack.courses)[number])
+        const loaded = await courseBundle(exam.courses.find((entry) => entry.id === course.id) as (typeof exam.courses)[number])
         return toCourseReading(loaded, (id) => (loaded.ok ? reading(loaded.bundle, id) : null))
       },
     })
@@ -118,7 +118,7 @@ const found = progressExams(repoRoot())
 const known = found.exams.map((exam) => exam.id)
 if (target !== "all" && !known.includes(target)) stop(`Unknown exam "${target}". Exams with a learning path: ${known.join(", ") || "none"}.`, 2)
 const selected: ProgressExam[] = found.exams.filter((exam) => target === "all" || exam.id === target)
-if (selected.length === 0) stop("No exam names a learning path. Add a learningPath address to an exam's pack.json, or add the exam with /add-exam.", 2)
+if (selected.length === 0) stop("No exam names a learning path. Add a learningPath address to an exam's exam.json, or add the exam with /add-exam.", 2)
 
 // Every step says so before it starts, so a slow one never looks stuck.
 console.log("Starting Chrome…")
@@ -235,7 +235,7 @@ try {
 } finally {
   await close()
 }
-if (found.skipped.length > 0 && target === "all") console.log(`Skipped, no learning path in pack.json: ${found.skipped.join(", ")}`)
+if (found.skipped.length > 0 && target === "all") console.log(`Skipped, no learning path in exam.json: ${found.skipped.join(", ")}`)
 // A file's fetchedAt is the last run that worked for that exam: an exam that failed keeps its earlier file.
 if (stoppedEarly) console.error("✖ The run stopped before any exam was read; no file was changed.")
 else if (failed > 0) console.error(`✖ ${failed} of ${selected.length} ${selected.length === 1 ? "exam" : "exams"} failed (see above); a failed exam keeps its earlier file.`)

@@ -2,10 +2,10 @@ import { readJsonBody } from "./body.ts"
 import { sameOrigin } from "./origin.ts"
 import { startNightPreload } from "./night-preload.ts"
 import { recordExamSwitch } from "./exam-audit.ts"
-import { examId, setActiveExam } from "./pack.ts"
+import { examId, setActiveExam } from "./exam.ts"
 
 // Switches the exam this install serves, for every device. Like Reset, only a page on one of this Mac's own
-// names may ask, and it must name a pack that is in exams/.
+// names may ask, and it must name an exam that is in exams/.
 // onSwitched: what runs after a successful switch (the new exam's Night recording starts); a test passes its own.
 // The route handler is postExam below, which takes only the request, as Next calls it with a second argument of its own.
 export async function switchExam(request: Request, onSwitched: () => void): Promise<Response> {

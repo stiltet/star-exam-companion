@@ -7,7 +7,7 @@ import test, { afterEach } from "node:test"
 import { deletePrivateReading, privateReadingRoot, readPrivateReadings, savePrivateReading } from "./private-reading.ts"
 import { LISTING_VERSION, manifestFile, writeManifest, type Manifest } from "./reading-crawl.ts"
 import { pruneCourse, pruneFinishedCourses, staleRecords } from "./reading-prune.ts"
-import { testRoot } from "./test-pack.ts"
+import { testRoot } from "./test-exam.ts"
 
 const before = process.env.QUIZ_PRIVATE_DIR
 let scratch = ""

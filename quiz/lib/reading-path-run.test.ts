@@ -7,7 +7,7 @@ import path from "node:path"
 import { browserTest as test } from "./browser-test.ts"
 import { startFakeSite, type FakeSite } from "./fake-lesson-site.ts"
 import { BUNDLE_BASE } from "./reading-path.ts"
-import { testRoot } from "./test-pack.ts"
+import { testRoot } from "./test-exam.ts"
 
 // These tests run the real command, `node scripts/reading-path.mts`, against a fake learning-path page with made-up courses, with a
 // scratch browser profile. No real Google page is involved.

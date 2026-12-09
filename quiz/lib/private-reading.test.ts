@@ -5,11 +5,11 @@ import path from "node:path"
 import test, { afterEach } from "node:test"
 import { MAX_COURSE_BYTES, MAX_RECORDS_PER_COURSE, PrivateRecordError, PrivateStoreLimitError, allPrivateReadings, cachedCourseCount, privateReadingProblem, isPrivateReadingInput, privateReadingRoot, readPrivateReadings, savePrivateReading } from "./private-reading.ts"
 import { privateReadingProvider } from "./reading-provider.ts"
-import { loadPack } from "./pack.ts"
+import { loadExam } from "./exam.ts"
 import { reading } from "./reading.ts"
 import { buildRecording } from "./night-build.ts"
 import { nightParts, wavFromPcm } from "./night.ts"
-import { testRoot } from "./test-pack.ts"
+import { testRoot } from "./test-exam.ts"
 
 const before = process.env.QUIZ_PRIVATE_DIR
 let scratch = ""
@@ -28,7 +28,7 @@ async function useScratch(): Promise<string> {
   return root
 }
 
-test("private readings are isolated by pack and course and kept outside the repository", async () => {
+test("private readings are isolated by exam and course and kept outside the repository", async () => {
   const root = await useScratch()
   const stored = await savePrivateReading("agentic-architect", "1", { pageId: "101", title: "Synthetic title", text: "Synthetic fixture text." })
   assert.equal(privateReadingRoot(), root)
@@ -42,9 +42,9 @@ test("private readings are isolated by pack and course and kept outside the repo
 
 test("the private provider turns a saved page into a Read Aloud page", async () => {
   await useScratch()
-  const course = loadPack(testRoot, "agentic-architect").courses.find((entry) => entry.provider === "private")
+  const course = loadExam(testRoot, "agentic-architect").courses.find((entry) => entry.provider === "private")
   assert.ok(course)
-  await savePrivateReading(course.packId, course.id, {
+  await savePrivateReading(course.examId, course.id, {
     pageId: "101",
     title: "Synthetic title",
     text: "Synthetic first paragraph.\n\nSynthetic second paragraph.",
@@ -83,9 +83,9 @@ test("the store refuses another checkout, including the shared main checkout", a
   await assert.rejects(readPrivateReadings("agentic-architect", "1"), /outside the repository/)
 })
 
-test("privacy guards include records whose pack is no longer installed", async () => {
+test("privacy guards include records whose exam is no longer installed", async () => {
   await useScratch()
-  await savePrivateReading("removed-pack", "99", { pageId: "101", title: "Synthetic title", text: "Synthetic orphan fixture." })
+  await savePrivateReading("removed-exam", "99", { pageId: "101", title: "Synthetic title", text: "Synthetic orphan fixture." })
   assert.equal((await allPrivateReadings())[0]?.text, "Synthetic orphan fixture.")
 })
 
@@ -111,7 +111,7 @@ test("linked records fail explicitly instead of hiding a saved page", async () =
 
 test("private store paths and captured values are validated", async () => {
   await useScratch()
-  await assert.rejects(savePrivateReading("../other-pack", "1", { pageId: "101", title: "Synthetic", text: "Synthetic." }), /pack id is invalid/)
+  await assert.rejects(savePrivateReading("../other-exam", "1", { pageId: "101", title: "Synthetic", text: "Synthetic." }), /exam id is invalid/)
   await assert.rejects(savePrivateReading("agentic-architect", "../12", { pageId: "101", title: "Synthetic", text: "Synthetic." }), /course id is invalid/)
   await assert.rejects(savePrivateReading("agentic-architect", "1", { pageId: "../101", title: "Synthetic", text: "Synthetic." }), /page id is invalid/)
   await assert.rejects(savePrivateReading("agentic-architect", "1", { pageId: "101", title: "", text: "Synthetic." }), /needs a title and text/)
@@ -132,7 +132,7 @@ test("private text reaches Read Aloud as captured, and instructional phrases are
   await useScratch()
   const lines = ["Click Next to continue.", "Skip to main content", "Mark as complete", "Copyright Synthetic Example", "Review the diagram, then answer below."]
   await savePrivateReading("agentic-architect", "1", { pageId: "201", title: "Synthetic phrases", text: lines.join("\n") })
-  const course = loadPack(testRoot, "agentic-architect").courses.find((entry) => entry.provider === "private")
+  const course = loadExam(testRoot, "agentic-architect").courses.find((entry) => entry.provider === "private")
   assert.ok(course)
   const loaded = await privateReadingProvider.load(course)
   assert.equal(loaded.ok, true)
@@ -143,7 +143,7 @@ test("private text reaches Read Aloud as captured, and instructional phrases are
 
 test("a new capture changes the Night script, so the old recording is replaced, not kept", async () => {
   const root = await useScratch()
-  const course = loadPack(testRoot, "agentic-architect").courses.find((entry) => entry.provider === "private")
+  const course = loadExam(testRoot, "agentic-architect").courses.find((entry) => entry.provider === "private")
   assert.ok(course)
   async function parts() {
     const loaded = await privateReadingProvider.load(course!)
@@ -212,7 +212,7 @@ test("one damaged record makes its course unreadable with a message, and never t
   const root = await useScratch()
   await savePrivateReading("agentic-architect", "1", { pageId: "21", title: "Synthetic good", text: "Good synthetic text." })
   await writeFile(path.join(root, "agentic-architect", "1", "damaged.json"), "{ not json Synthetic secret text")
-  const course = loadPack(testRoot, "agentic-architect").courses.find((entry) => entry.provider === "private")
+  const course = loadExam(testRoot, "agentic-architect").courses.find((entry) => entry.provider === "private")
   assert.ok(course)
   const loaded = await privateReadingProvider.load(course)
   assert.equal(loaded.ok, false)
@@ -266,7 +266,7 @@ test("a damaged record that is plain text makes the course unreadable and its er
   await savePrivateReading("agentic-architect", "1", { pageId: "51", title: "Synthetic good", text: "Good synthetic text." })
   // Starts with a letter, the shape whose JSON parser message quotes the start of the input.
   await writeFile(path.join(root, "agentic-architect", "1", "damaged.json"), "Synthetic secret plain text that is not JSON at all")
-  const course = loadPack(testRoot, "agentic-architect").courses.find((entry) => entry.provider === "private")
+  const course = loadExam(testRoot, "agentic-architect").courses.find((entry) => entry.provider === "private")
   assert.ok(course)
   const loaded = await privateReadingProvider.load(course)
   assert.equal(loaded.ok, false)
@@ -349,7 +349,7 @@ test("a record larger than the store reads back is refused on reading, with a re
 
 test("each kind of failure the page shows is typed by the store itself, not guessed from its wording", async () => {
   const root = await useScratch()
-  const course = loadPack(testRoot, "agentic-architect").courses.find((entry) => entry.provider === "private")
+  const course = loadExam(testRoot, "agentic-architect").courses.find((entry) => entry.provider === "private")
   assert.ok(course)
   const problemOf = async () => {
     const loaded = await privateReadingProvider.load(course)

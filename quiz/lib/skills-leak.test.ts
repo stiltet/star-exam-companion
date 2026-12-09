@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { readdirSync, readFileSync, statSync } from "node:fs"
 import path from "node:path"
 import test from "node:test"
-import { testRoot } from "./test-pack.ts"
+import { testRoot } from "./test-exam.ts"
 
 // The public skills in skills/ are published with the repository, so they must hold steps only: no home path, no machine address, no
 // token, no e-mail address other than the owner's public one. This runs in every clone, so a later edit cannot leak one unseen.

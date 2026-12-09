@@ -7,7 +7,7 @@ import { DEFAULT_EXAM } from "./scope.ts"
 import { parseGlossary } from "./sources.ts"
 
 // An exam is the folder exams/<id>/ at the repo root: everything that makes this the quiz
-// for one exam. The app code holds no exam content. docs/exam-packs.md describes the format.
+// for one exam. The app code holds no exam content. docs/exams.md describes the format.
 
 export { DEFAULT_EXAM } from "./scope.ts"
 
@@ -16,7 +16,7 @@ const ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 // One voice scene: a decision with one right term and three wrong ones that sound plausible.
 export type Scene = {
   id: string
-  // The course that teaches this, when the pack has a courses list. Absent otherwise.
+  // The course that teaches this, when the exam has a courses list. Absent otherwise.
   course?: string
   correct: string
   distractors: [string, string, string]
@@ -26,7 +26,7 @@ export type Scene = {
   guide?: string
 }
 
-export type PackMeta = {
+export type ExamMeta = {
   id: string
   // Shown in the page header and the About page, such as "Generative AI Leader".
   title: string
@@ -36,7 +36,7 @@ export type PackMeta = {
   description: string
   // Static Pages-demo notice. The local Read Aloud page computes its notice from available reading sources.
   notice?: string
-  // A yellow warning box on the home page above the description, such as an exam that is unfinished. Only a pack that sets it shows one.
+  // A yellow warning box on the home page above the description, such as an exam that is unfinished. Only an exam that sets it shows one.
   homeNotice?: string
   // Extra search keywords for the page's metadata, beside Google Cloud, Certification, Exam Prep and the title.
   keywords?: string[]
@@ -60,15 +60,15 @@ export type PackMeta = {
 
 export type Study = { sections: StudySection[]; questions: Question[] }
 
-export type Pack = {
-  meta: PackMeta
+export type Exam = {
+  meta: ExamMeta
   dir: string
   glossaryText: string
   sectionsText: string
   terms: string[]
   scenes: Scene[]
   study: Study
-  // The learning path's courses for Read Aloud, from courses.json. Empty when the pack has none.
+  // The learning path's courses for Read Aloud, from courses.json. Empty when the exam has none.
   courses: Course[]
   // Courses of the same path that Read Aloud cannot read, each with the plain reason, from courses.json.
   noReading: NoReading[]
@@ -82,55 +82,55 @@ export function settingFile(root: string = repoRoot()): string {
   return process.env.QUIZ_EXAM_SETTING_FILE || path.join(root, "quiz", "active-exam.json")
 }
 
-function isPackFolder(root: string, id: string): boolean {
-  return ID_PATTERN.test(id) && existsSync(path.join(root, "exams", id, "pack.json"))
+function isExamFolder(root: string, id: string): boolean {
+  return ID_PATTERN.test(id) && existsSync(path.join(root, "exams", id, "exam.json"))
 }
 
-// Whether a pack loads, every file of it, and its glossary parses, as the pages need. A chosen pack that no longer
+// Whether an exam loads, every file of it, and its glossary parses, as the pages need. A chosen exam that no longer
 // does is ignored, so the Progress page, where the exam is switched, still opens and the exam can be changed back.
-function packReads(root: string, id: string): boolean {
+function examReads(root: string, id: string): boolean {
   try {
-    return parseGlossary(loadPack(root, id).glossaryText).ok
+    return parseGlossary(loadExam(root, id).glossaryText).ok
   } catch {
-    // Any file of the pack that does not load means the pack cannot be served: the choice is ignored, not reported,
-    // so the page that switches the exam still opens. The pack test names what is wrong with a pack.
+    // Any file of the exam that does not load means the exam cannot be served: the choice is ignored, not reported,
+    // so the page that switches the exam still opens. The exam test names what is wrong with an exam.
     return false
   }
 }
 
 // The exam this install serves: the one chosen on the Progress page, else QUIZ_EXAM, else the
-// default. One exam at a time, for every device. A choice naming a pack that is gone is ignored.
+// default. One exam at a time, for every device. A choice naming an exam that is gone is ignored.
 export function examId(root: string = repoRoot()): string {
   try {
     const chosen: unknown = JSON.parse(readFileSync(settingFile(root), "utf8"))
     const id = (chosen as { exam?: unknown } | null)?.exam
-    if (typeof id === "string" && isPackFolder(root, id) && packReads(root, id)) return id
+    if (typeof id === "string" && isExamFolder(root, id) && examReads(root, id)) return id
   } catch {
     // No choice yet, or an unreadable file: fall through to the environment.
   }
   return process.env.QUIZ_EXAM || DEFAULT_EXAM
 }
 
-// Every pack in exams/, for the Progress page's switch.
-export function listPacks(root: string = repoRoot()): { id: string; title: string }[] {
+// Every exam in exams/, for the Progress page's switch.
+export function listExams(root: string = repoRoot()): { id: string; title: string }[] {
   const found: { id: string; title: string }[] = []
   for (const entry of readdirSync(path.join(root, "exams"), { withFileTypes: true })) {
-    if (!entry.isDirectory() || !isPackFolder(root, entry.name)) continue
+    if (!entry.isDirectory() || !isExamFolder(root, entry.name)) continue
     try {
-      const meta = checkMeta(readJson(path.join(root, "exams", entry.name, "pack.json")), entry.name)
+      const meta = checkMeta(readJson(path.join(root, "exams", entry.name, "exam.json")), entry.name)
       found.push({ id: meta.id, title: meta.title })
     } catch {
-      // A pack that does not read is left out of the list; the pack test names what is wrong.
+      // An exam that does not read is left out of the list; the exam test names what is wrong.
     }
   }
   return found.sort((a, b) => a.title.localeCompare(b.title))
 }
 
-// Switches the exam for every device. Only a pack that is in exams/ can be chosen.
+// Switches the exam for every device. Only an exam that is in exams/ can be chosen.
 export function setActiveExam(id: string, root: string = repoRoot()): boolean {
-  if (!listPacks(root).some((pack) => pack.id === id)) return false
-  // A pack whose other files do not load would be saved and then ignored by examId, so the switch would say it worked.
-  if (!packReads(root, id)) return false
+  if (!listExams(root).some((exam) => exam.id === id)) return false
+  // An exam whose other files do not load would be saved and then ignored by examId, so the switch would say it worked.
+  if (!examReads(root, id)) return false
   const file = settingFile(root)
   // One name per call: two switches at once in one process must not share a temporary file.
   const temporary = `${file}.${process.pid}.${randomUUID()}.tmp`
@@ -139,15 +139,15 @@ export function setActiveExam(id: string, root: string = repoRoot()): boolean {
   return true
 }
 
-export function packDir(root: string, id: string = examId(root)): string {
+export function examDir(root: string, id: string = examId(root)): string {
   // The id becomes a path, so it is a plain slug: no separators, no dots.
-  if (!ID_PATTERN.test(id)) throw new Error(`QUIZ_EXAM "${id}" is not a pack name: use lower case words joined by hyphens`)
+  if (!ID_PATTERN.test(id)) throw new Error(`QUIZ_EXAM "${id}" is not an exam name: use lower case words joined by hyphens`)
   return path.join(root, "exams", id)
 }
 
 const jsonCache = new Map<string, { stamp: number; value: unknown }>()
 
-// Each request reads its pack, so a parsed file is reused until its modification time moves.
+// Each request reads its exam, so a parsed file is reused until its modification time moves.
 function readJson(file: string): unknown {
   const stamp = statSync(file).mtimeMs
   const hit = jsonCache.get(file)
@@ -157,7 +157,7 @@ function readJson(file: string): unknown {
   return value
 }
 
-function requirePackFile(dir: string, name: string): string {
+function requireExamFile(dir: string, name: string): string {
   const file = path.join(dir, name)
   if (!existsSync(file)) throw new Error(`Exam ${path.basename(dir)} has no ${name}`)
   return file
@@ -167,20 +167,20 @@ function isText(value: unknown): value is string {
   return typeof value === "string" && value.trim() !== ""
 }
 
-// A pack arrives by pull request, so every link in it must be https: a link is shown as an anchor, and a pack's
+// An exam arrives by pull request, so every link in it must be https: a link is shown as an anchor, and an exam's
 // text bundles are fetched by the Mac, so neither may name another scheme.
 function isHttps(value: unknown): value is string {
   if (!isText(value)) return false
   try {
     return new URL(value).protocol === "https:"
   } catch {
-    // Not a URL at all, so it is not an https link: the caller rejects the pack.
+    // Not a URL at all, so it is not an https link: the caller rejects the exam.
     return false
   }
 }
 
-function checkMeta(value: unknown, id: string): PackMeta {
-  const meta = value as Partial<PackMeta> | null
+function checkMeta(value: unknown, id: string): ExamMeta {
+  const meta = value as Partial<ExamMeta> | null
   const sectionOf = meta?.sectionOf
   const ok =
     meta !== null &&
@@ -206,8 +206,8 @@ function checkMeta(value: unknown, id: string): PackMeta {
     sectionOf !== null &&
     typeof sectionOf === "object" &&
     Object.values(sectionOf).every(isText)
-  if (!ok) throw new Error(`Exam ${id}: pack.json needs id "${id}", title, certification, description, unnumberedLabel, examPage, examGuide, learningPath, exam {questions, minutes}, reading, links and sectionOf`)
-  return meta as PackMeta
+  if (!ok) throw new Error(`Exam ${id}: exam.json needs id "${id}", title, certification, description, unnumberedLabel, examPage, examGuide, learningPath, exam {questions, minutes}, reading, links and sectionOf`)
+  return meta as ExamMeta
 }
 
 // courses.json: { path, bundleBase, courses: [{ id, template, title, provider?, folder?, format? }] }.
@@ -250,7 +250,7 @@ function readCourses(file: string, id: string): Course[] {
       id: entry.id,
       template: entry.template,
       title: entry.title,
-      packId: id,
+      examId: id,
       provider,
       bundleBase,
       path: coursePath,
@@ -277,8 +277,8 @@ function readNoReading(file: string, id: string): NoReading[] {
   })
 }
 
-const PACK_FILES = ["pack.json", "scenes.json", "study.json", "courses.json", "terms.txt", "glossary.md", "sections.md"]
-const packCache = new Map<string, { stamp: string; pack: Pack }>()
+const EXAM_FILES = ["exam.json", "scenes.json", "study.json", "courses.json", "terms.txt", "glossary.md", "sections.md"]
+const examCache = new Map<string, { stamp: string; exam: Exam }>()
 
 function containsPrivateReadingRecord(value: unknown): boolean {
   if (Array.isArray(value)) return value.some(containsPrivateReadingRecord)
@@ -313,21 +313,21 @@ function assertNoPrivateReadingFiles(dir: string, id: string): void {
   }
 }
 
-// A pack is read once and served from memory until one of its files changes: every page, route and exam check
+// An exam is read once and served from memory until one of its files changes: every page, route and exam check
 // asks for it, and without this each ask read and parsed all of it again.
-function packStamp(dir: string): string {
-  return PACK_FILES.map((name) => {
+function examStamp(dir: string): string {
+  return EXAM_FILES.map((name) => {
     try {
       const stat = statSync(path.join(dir, name))
       return `${stat.mtimeMs}:${stat.size}`
     } catch {
-      // A file that is not there (courses.json of a pack with no course) has no stamp; one that appears changes the key.
+      // A file that is not there (courses.json of an exam with no course) has no stamp; one that appears changes the key.
       return "-"
     }
   }).join("|")
 }
 
-// The name, size and modified time of everything under the pack folder, so a file added or changed anywhere in it,
+// The name, size and modified time of everything under the exam folder, so a file added or changed anywhere in it,
 // including one with an unrelated name, changes the stamp and gets the private-reading scan again.
 function treeStamp(dir: string): string {
   const parts: string[] = []
@@ -335,7 +335,7 @@ function treeStamp(dir: string): string {
   try {
     entries = readdirSync(dir, { withFileTypes: true })
   } catch {
-    // A pack folder that is not there has no stamp; readPack then says which file it lacks.
+    // An exam folder that is not there has no stamp; readExam then says which file it lacks.
     return "-"
   }
   for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
@@ -350,38 +350,38 @@ function treeStamp(dir: string): string {
   return parts.join(",")
 }
 
-export function loadPack(root: string, id: string = examId(root)): Pack {
-  const dir = packDir(root, id)
-  const stamp = `${packStamp(dir)}#${treeStamp(dir)}`
-  const cached = packCache.get(dir)
-  if (cached?.stamp === stamp) return cached.pack
-  // Only a pack that is new or changed is scanned and parsed again.
+export function loadExam(root: string, id: string = examId(root)): Exam {
+  const dir = examDir(root, id)
+  const stamp = `${examStamp(dir)}#${treeStamp(dir)}`
+  const cached = examCache.get(dir)
+  if (cached?.stamp === stamp) return cached.exam
+  // Only an exam that is new or changed is scanned and parsed again.
   assertNoPrivateReadingFiles(dir, id)
-  const pack = readPack(dir, id)
-  packCache.set(dir, { stamp, pack })
-  return pack
+  const exam = readExam(dir, id)
+  examCache.set(dir, { stamp, exam })
+  return exam
 }
 
-function readPack(dir: string, id: string): Pack {
-  const metaData = readJson(requirePackFile(dir, "pack.json"))
-  const scenes = readJson(requirePackFile(dir, "scenes.json"))
-  const study = readJson(requirePackFile(dir, "study.json")) as Partial<Study> | null
+function readExam(dir: string, id: string): Exam {
+  const metaData = readJson(requireExamFile(dir, "exam.json"))
+  const scenes = readJson(requireExamFile(dir, "scenes.json"))
+  const study = readJson(requireExamFile(dir, "study.json")) as Partial<Study> | null
   const meta = checkMeta(metaData, id)
   if (!Array.isArray(scenes)) throw new Error(`Exam ${id}: scenes.json must be a list`)
   if (!study || !Array.isArray(study.sections) || !Array.isArray(study.questions)) {
     throw new Error(`Exam ${id}: study.json needs sections and questions`)
   }
-  const courses = meta.reading ? readCourses(requirePackFile(dir, "courses.json"), id) : []
-  const noReading = meta.reading ? readNoReading(requirePackFile(dir, "courses.json"), id) : []
-  const terms = readFileSync(requirePackFile(dir, "terms.txt"), "utf8")
+  const courses = meta.reading ? readCourses(requireExamFile(dir, "courses.json"), id) : []
+  const noReading = meta.reading ? readNoReading(requireExamFile(dir, "courses.json"), id) : []
+  const terms = readFileSync(requireExamFile(dir, "terms.txt"), "utf8")
     .split("\n")
     .map((line) => line.trim())
     .filter((line) => line && !line.startsWith("#"))
   return {
     meta,
     dir,
-    glossaryText: readFileSync(requirePackFile(dir, "glossary.md"), "utf8"),
-    sectionsText: readFileSync(requirePackFile(dir, "sections.md"), "utf8"),
+    glossaryText: readFileSync(requireExamFile(dir, "glossary.md"), "utf8"),
+    sectionsText: readFileSync(requireExamFile(dir, "sections.md"), "utf8"),
     terms,
     scenes: scenes as Scene[],
     study: { sections: study.sections, questions: study.questions },
@@ -391,12 +391,12 @@ function readPack(dir: string, id: string): Pack {
 }
 
 // The repo root as the running app finds it: the quiz is started from quiz/.
-// QUIZ_ROOT points a test instance at a scratch copy of exams/, so a test can serve a pack the repo does not ship.
+// QUIZ_ROOT points a test instance at a scratch copy of exams/, so a test can serve an exam the repo does not ship.
 export function repoRoot(): string {
   return process.env.QUIZ_ROOT || path.resolve(process.cwd(), "..")
 }
 
-// The pack the running app serves. Pages read it per request.
-export function activePack(): Pack {
-  return loadPack(repoRoot())
+// The exam the running app serves. Pages read it per request.
+export function activeExam(): Exam {
+  return loadExam(repoRoot())
 }

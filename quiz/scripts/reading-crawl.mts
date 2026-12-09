@@ -6,7 +6,7 @@
 // (outside the repository). The manifest it keeps per course holds titles, addresses and hashes, never text.
 // Every run reads every lesson and saves the missing ones and any whose text changed.
 import { type Frame, type Page } from "@playwright/test"
-import { listPacks, loadPack, repoRoot, type Pack } from "../lib/pack.ts"
+import { listExams, loadExam, repoRoot, type Exam } from "../lib/exam.ts"
 import { describeError, maskAddress } from "../lib/debug-log.ts"
 import { expandLessonInPage } from "../lib/lesson-expand.ts"
 import { cleanLessonText } from "../lib/lesson-text.ts"
@@ -74,25 +74,25 @@ function stopRequested(signal: string): void {
 process.on("SIGINT", () => stopRequested("SIGINT"))
 process.on("SIGTERM", () => stopRequested("SIGTERM"))
 
-type PrivateCourse = { pack: Pack; id: string; template: string; title: string }
+type PrivateCourse = { exam: Exam; id: string; template: string; title: string }
 
 function privateCourses(): { examId: string; title: string; selected: boolean; courses: PrivateCourse[] }[] {
   const root = repoRoot()
-  const known = listPacks(root).map((entry) => entry.id)
+  const known = listExams(root).map((entry) => entry.id)
   if (target !== "all" && !known.includes(target)) {
     console.error(`Unknown exam "${target}". Known exams: ${known.join(", ")}.`)
     process.exit(2)
   }
   return known
     .map((id) => {
-      const pack = loadPack(root, id)
+      const exam = loadExam(root, id)
       return {
         examId: id,
-        title: pack.meta.title,
+        title: exam.meta.title,
         selected: target === "all" || id === target,
-        courses: pack.courses
+        courses: exam.courses
           .filter((course) => course.provider === "private")
-          .map((course) => ({ pack, id: course.id, template: course.template, title: course.title })),
+          .map((course) => ({ exam, id: course.id, template: course.template, title: course.title })),
       }
     })
 }

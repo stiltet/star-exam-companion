@@ -68,8 +68,8 @@ export function orderByManifest<T extends { pageId: string }>(records: T[], mani
 export const privateReadingProvider: ReadingProvider = {
   async load(course) {
     try {
-      const records = await readPrivateReadings(course.packId, course.id)
-      const manifest = await readManifest(manifestFile(privateReadingRoot(), course.packId, course.id)).catch(() => null)
+      const records = await readPrivateReadings(course.examId, course.id)
+      const manifest = await readManifest(manifestFile(privateReadingRoot(), course.examId, course.id)).catch(() => null)
       const trusted = manifest && manifestProblem(manifest) === null ? manifest : null
       // Google's page is the only source of order, and the crawl manifest is its saved copy. Without a trusted one no order can be proven.
       const bundle = privateBundle(orderByManifest(records, trusted), new Set((manifest?.lessons ?? []).filter((lesson) => lesson.kind === "video").map((lesson) => lesson.pageId)))
@@ -93,13 +93,13 @@ export function courseBundle(course: Course): Promise<Loaded> {
 // True only when every private course given is fully and consistently captured: its crawl manifest is trusted (complete, so no crawl is running on it) and matches the saved readings one for one (a lesson with no saved text has no reading and does not block). A caller that deletes something derived from the readings (a spoken clip) asks this
 // first, so a reading missing from a crawl that is still running is never taken for an unused one. A public course needs no crawl. Any
 // doubt, an error included, answers false.
-export async function crawlCompleteFor(courses: readonly Pick<Course, "id" | "packId" | "provider">[]): Promise<boolean> {
+export async function crawlCompleteFor(courses: readonly Pick<Course, "id" | "examId" | "provider">[]): Promise<boolean> {
   try {
     for (const course of courses) {
       if (course.provider !== "private") continue
-      const manifest = await readManifest(manifestFile(privateReadingRoot(), course.packId, course.id))
+      const manifest = await readManifest(manifestFile(privateReadingRoot(), course.examId, course.id))
       if (!manifest || manifestProblem(manifest) !== null) return false
-      const records = await readPrivateReadings(course.packId, course.id)
+      const records = await readPrivateReadings(course.examId, course.id)
       // A lesson with no saved text (an empty or unreadable one) has no reading and so no clip: it must have no record, and it does not block.
       const saved = manifest.lessons.filter((lesson) => lesson.hash !== null)
       if (records.length !== saved.length) return false

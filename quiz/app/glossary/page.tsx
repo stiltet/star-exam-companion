@@ -21,7 +21,7 @@ export default async function GlossaryPage() {
     ? play.glossary.terms.map((term) => ({
         term: label(play.glossary, term.term),
         definition: applyNames(play.glossary, term.meaning),
-        category: term.guides[0] ? sectionLabel(term.guides[0].split(".")[0] ?? "", play.weights[Number(term.guides[0].split(".")[0])] ?? 0) : play.pack.meta.unnumberedLabel,
+        category: term.guides[0] ? sectionLabel(term.guides[0].split(".")[0] ?? "", play.weights[Number(term.guides[0].split(".")[0])] ?? 0) : play.exam.meta.unnumberedLabel,
       }))
     : []
   const grouped = GLOSSARY.reduce(
@@ -43,7 +43,7 @@ export default async function GlossaryPage() {
         <h1 className="sr-only text-2xl font-bold mb-2">GLOSSARY</h1>
         <UnfinishedNotice need="glossary" />
         <p className="text-muted-foreground mb-8">
-          All terms for the {play.ok ? play.pack.meta.title : ""} exam, from official Google Cloud documentation. {GLOSSARY.length} entries.
+          All terms for the {play.ok ? play.exam.meta.title : ""} exam, from official Google Cloud documentation. {GLOSSARY.length} entries.
         </p>
 
         {/* Quick Nav */}

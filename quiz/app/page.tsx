@@ -3,13 +3,13 @@ import { ActionLink } from "@/components/atoms/button"
 import { Heading, HeroTitle } from "@/components/atoms/heading"
 import { GoogleCloudLogo } from "@/components/atoms/google-cloud-logo"
 import { Text } from "@/components/atoms/text"
-import { activePack } from "@/lib/pack"
+import { activeExam } from "@/lib/exam"
 import { sitePages } from "@/lib/pages"
 import { sectionLabel } from "@/lib/progress"
 import Link from "next/link"
 
 export default function HomePage() {
-  const { meta, study } = activePack()
+  const { meta, study } = activeExam()
   const DOMAINS = study.sections
   return (
     <PageShell>
@@ -47,9 +47,9 @@ export default function HomePage() {
         </section>
 
         {/* An exam that is unfinished says so above its description (owner, 11 Nov). */}
-        {meta.homeNotice && <Text variant="warning" role="status" placement="mb-8" testId="pack-notice">{meta.homeNotice}</Text>}
+        {meta.homeNotice && <Text variant="warning" role="status" placement="mb-8" testId="exam-notice">{meta.homeNotice}</Text>}
 
-        {/* The exam in a sentence or two, from pack.json. */}
+        {/* The exam in a sentence or two, from exam.json. */}
         <section className="mb-8">
           <Heading variant="rule" placement="mb-4">DESCRIPTION</Heading>
           <Text variant="muted">{meta.description}</Text>        </section>

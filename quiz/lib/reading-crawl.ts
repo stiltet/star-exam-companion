@@ -315,9 +315,9 @@ export function finalReport(input: { courses: CourseSummary[]; stopped: string |
 }
 
 // Where a course's manifest lives: next to its saved readings, outside the repository, never in a build.
-export function manifestFile(privateRoot: string, packId: string, course: string): string {
-  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(packId) || !/^\d+$/.test(course)) throw new Error("The manifest needs a valid exam and course id.")
-  return path.join(privateRoot, packId, `${course}.manifest.json`)
+export function manifestFile(privateRoot: string, examId: string, course: string): string {
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(examId) || !/^\d+$/.test(course)) throw new Error("The manifest needs a valid exam and course id.")
+  return path.join(privateRoot, examId, `${course}.manifest.json`)
 }
 
 export async function readManifest(file: string): Promise<Manifest | null> {

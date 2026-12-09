@@ -11,7 +11,7 @@ export async function postReset(request: Request): Promise<Response> {
   if (!sameOrigin(request)) return Response.json({ ok: false }, { status: 400 })
   const play = loadPlay()
   if (!play.ok) return Response.json({ ok: false }, { status: 400 })
-  const wrong = wrongExam(request, play.pack.meta.id)
+  const wrong = wrongExam(request, play.exam.meta.id)
   if (wrong) return wrong
   const accepted = acceptReset({
     origin: request.headers.get("origin"),
@@ -20,7 +20,7 @@ export async function postReset(request: Request): Promise<Response> {
     allowedOrigin: browserOrigin(request),
   })
   if (!accepted) return Response.json({ ok: false }, { status: 400 })
-  const backup = resetScores(scoresFile(play.root, play.pack.meta.id), new Date(), play.pack.meta.id)
+  const backup = resetScores(scoresFile(play.root, play.exam.meta.id), new Date(), play.exam.meta.id)
   // No commit here. Scores and their backups are personal and gitignored.
   return Response.json({ ok: true, backup: backup ? path.relative(play.root, backup) : null })
 }

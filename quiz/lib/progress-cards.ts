@@ -177,7 +177,7 @@ export function accountRefusal(signedIn: string | null): string | null {
   return null
 }
 
-// One exam's file. The exam is the pack id and the path number comes from that pack's learning path; neither is fixed in the code.
+// One exam's file. The exam is the exam id and the path number comes from that exam's learning path; neither is fixed in the code.
 export function buildProgressFile(exam: string, path: number, activities: Activity[], now: Date): ProgressFile {
   return { fetchedAt: now.toISOString(), exam, path, account: "real", activities }
 }

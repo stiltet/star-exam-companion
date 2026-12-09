@@ -1,11 +1,11 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { testPack } from "./test-pack.ts"
+import { testExam } from "./test-exam.ts"
 import { isMissing } from "./unfinished.ts"
 
 // The shipped Generative AI Leader exam is the finished one; variants of it stand in for an unfinished exam.
-const finished = { study: testPack.study, scenes: testPack.scenes, glossaryText: testPack.glossaryText }
-const empty = { study: { sections: [], questions: [] }, scenes: [], glossaryText: testPack.glossaryText }
+const finished = { study: testExam.study, scenes: testExam.scenes, glossaryText: testExam.glossaryText }
+const empty = { study: { sections: [], questions: [] }, scenes: [], glossaryText: testExam.glossaryText }
 
 test("a finished exam is missing nothing", () => {
   for (const need of ["questions", "study", "glossary", "scenes"] as const) assert.equal(isMissing(need, finished), false, need)

@@ -16,7 +16,7 @@ import {
 } from "./night.ts"
 import { browserOrigin, REFUSED_ORIGIN } from "./origin.ts"
 import { wrongExam } from "./exam-guard.ts"
-import { DEFAULT_EXAM, examId, loadPack, repoRoot } from "./pack.ts"
+import { DEFAULT_EXAM, examId, loadExam, repoRoot } from "./exam.ts"
 import { reading } from "./reading.ts"
 import { renderSpeech } from "./say.ts"
 
@@ -81,7 +81,7 @@ export function scriptKey(parts: readonly NightPart[]): string {
 
 // True only when the exam's private readings are fully and consistently captured (see crawlCompleteFor), so a clip no reading uses is really unused.
 export async function crawlComplete(exam: string): Promise<boolean> {
-  return crawlCompleteFor(loadPack(repoRoot(), exam).courses)
+  return crawlCompleteFor(loadExam(repoRoot(), exam).courses)
 }
 
 // Text and headings only. A review stop or a video stop is a place Read Aloud waits; Night
@@ -89,7 +89,7 @@ export async function crawlComplete(exam: string): Promise<boolean> {
 // The exam is named by the caller, so a switch part way through a build cannot read another exam's courses
 // into this exam's folder.
 export async function loadCourseParts(exam: string): Promise<NightPart[]> {
-  const courses: NightSource[] = await Promise.all(loadPack(repoRoot(), exam).courses.map(async (course) => {
+  const courses: NightSource[] = await Promise.all(loadExam(repoRoot(), exam).courses.map(async (course) => {
     const loaded = await courseBundle(course)
     if (!loaded.ok) throw new Error(loaded.error)
     return {

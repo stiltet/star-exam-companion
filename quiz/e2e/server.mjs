@@ -47,36 +47,36 @@ const scratch = e2eScratch(port)
 await rm(scratch, { recursive: true, force: true })
 await mkdir(scratch, { recursive: true, mode: 0o700 })
 await mkdir(path.join(scratch, "scores"))
-// A scratch copy of the packs, with one more that has no course to read, so the tests can serve a pack the repo
-// does not ship. It is the second pack with its Read Aloud courses taken out.
+// A scratch copy of the exams, with one more that has no course to read, so the tests can serve an exam the repo
+// does not ship. It is the second exam with its Read Aloud courses taken out.
 const root = path.join(scratch, "root")
 await mkdir(path.join(root, "quiz"), { recursive: true })
 await cp(fileURLToPath(new URL("../../exams", import.meta.url)), path.join(root, "exams"), { recursive: true })
 const bare = path.join(root, "exams", "no-course-test")
 await cp(path.join(root, "exams", "agentic-architect"), bare, { recursive: true })
 
-// A pack with one public course in the Rise format, so the browser tests can open a Rise reading. No shipped pack has one:
+// An exam with one public course in the Rise format, so the browser tests can open a Rise reading. No shipped exam has one:
 // every Agentic Architect course is captured from Google Skills, and the other exam's courses are not Rise.
 const riseOnly = path.join(root, "exams", "rise-test")
 await cp(path.join(root, "exams", "agentic-architect"), riseOnly, { recursive: true })
-const riseMeta = JSON.parse(await readFile(path.join(riseOnly, "pack.json"), "utf8"))
-await writeFile(path.join(riseOnly, "pack.json"), JSON.stringify({ ...riseMeta, id: "rise-test", title: "Exam With A Rise Course" }, null, 2))
+const riseMeta = JSON.parse(await readFile(path.join(riseOnly, "exam.json"), "utf8"))
+await writeFile(path.join(riseOnly, "exam.json"), JSON.stringify({ ...riseMeta, id: "rise-test", title: "Exam With A Rise Course" }, null, 2))
 const riseCourses = JSON.parse(await readFile(path.join(riseOnly, "courses.json"), "utf8"))
 await writeFile(path.join(riseOnly, "courses.json"), JSON.stringify({
   path: riseCourses.path,
   bundleBase: riseCourses.bundleBase,
   courses: [{ id: "1", template: "9001", title: "Synthetic Rise course", folder: "T-X/v1/EN", format: "rise" }],
 }, null, 2))
-const meta = JSON.parse(await readFile(path.join(bare, "pack.json"), "utf8"))
-await writeFile(path.join(bare, "pack.json"), JSON.stringify({ ...meta, id: "no-course-test", title: "Exam With No Course", reading: false }, null, 2))
+const meta = JSON.parse(await readFile(path.join(bare, "exam.json"), "utf8"))
+await writeFile(path.join(bare, "exam.json"), JSON.stringify({ ...meta, id: "no-course-test", title: "Exam With No Course", reading: false }, null, 2))
 await rm(path.join(bare, "courses.json"))
-// A pack that says it is unfinished: its glossary, scenes, study topics and questions are empty, with a notice. No shipped pack is in
+// An exam that says it is unfinished: its glossary, scenes, study topics and questions are empty, with a notice. No shipped exam is in
 // that state any more, so the browser test of the unfinished notices serves this one.
 const unfinished = path.join(root, "exams", "unfinished-test")
 await cp(path.join(root, "exams", "agentic-architect"), unfinished, { recursive: true })
-const unfinishedMeta = JSON.parse(await readFile(path.join(unfinished, "pack.json"), "utf8"))
+const unfinishedMeta = JSON.parse(await readFile(path.join(unfinished, "exam.json"), "utf8"))
 const unfinishedNotice = "Unfinished: the glossary, the voice scenes, the study topics and the practice questions are not written yet, so only the course readings are available for this exam."
-await writeFile(path.join(unfinished, "pack.json"), JSON.stringify({ ...unfinishedMeta, id: "unfinished-test", title: "Exam Not Written Yet", notice: unfinishedNotice, homeNotice: unfinishedNotice, sectionOf: {}, notAsked: [] }, null, 2))
+await writeFile(path.join(unfinished, "exam.json"), JSON.stringify({ ...unfinishedMeta, id: "unfinished-test", title: "Exam Not Written Yet", notice: unfinishedNotice, homeNotice: unfinishedNotice, sectionOf: {}, notAsked: [] }, null, 2))
 await writeFile(path.join(unfinished, "glossary.md"), "# Glossary\n\nValidated against Google docs: 2026-01-01\n")
 await writeFile(path.join(unfinished, "terms.txt"), "# No terms yet.\n")
 await writeFile(path.join(unfinished, "scenes.json"), "[]\n")

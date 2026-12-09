@@ -3,13 +3,13 @@ import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { readFileSync } from "node:fs"
 import test from "node:test"
-import { loadPack } from "./pack.ts"
+import { loadExam } from "./exam.ts"
 import { MAX_SPEAK_CHARS } from "./speak-limit.ts"
 import { reviewStop } from "./reading-view.ts"
 import { bundleUrl, courseNeighbours, htmlBlocks, htmlParagraphs, nextReading, previousLesson, pageList, readingIds, reading, reviewUrl, riseUrl, splitLong, type Bundle } from "./reading.ts"
-import { testPack, testRoot } from "./test-pack.ts"
+import { testExam, testRoot } from "./test-exam.ts"
 
-const COURSES = testPack.courses
+const COURSES = testExam.courses
 
 // A made-up bundle in the shape of Google's course/en/*.json: page → article → block → component.
 function bundle(): Bundle {
@@ -260,7 +260,7 @@ test("each reading links to its own page on Google Skills, or to the course when
 })
 
 test("reading navigation and source URLs follow the selected exam", () => {
-  const courses = loadPack(testRoot, "agentic-architect").courses
+  const courses = loadExam(testRoot, "agentic-architect").courses
   const first = courses[0]
   assert.ok(first)
   assert.deepEqual(nextReading(first, twoPages, "y", courses), { href: "/read/2", title: "Course 2, Agentic Strategy: Discover, Design, and Prototype" })

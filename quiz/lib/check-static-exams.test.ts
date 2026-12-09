@@ -5,8 +5,8 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import { tmpdir } from "node:os"
 import path from "node:path"
 import test, { type TestContext } from "node:test"
-import { INDEX_FROM, indexParts, leakIn } from "./check-static-packs.ts"
-import { testRoot } from "./test-pack.ts"
+import { INDEX_FROM, indexParts, leakIn } from "./check-static-exams.ts"
+import { testRoot } from "./test-exam.ts"
 
 function fixture(t: TestContext) {
   const scratch = mkdtempSync(path.join(tmpdir(), "static-privacy-"))
@@ -16,13 +16,13 @@ function fixture(t: TestContext) {
   mkdirSync(path.join(root, "quiz"), { recursive: true })
   mkdirSync(path.join(root, "pages-static"), { recursive: true })
   cpSync(path.join(testRoot, "exams"), path.join(root, "exams"), { recursive: true })
-  const course = path.join(store, "removed-pack", "99")
+  const course = path.join(store, "removed-exam", "99")
   mkdirSync(course, { recursive: true })
   const text = ["Synthetic guarded private sentence for the static privacy guard test.", "Second fixture line, long enough to be compared."].join("\n")
   writeFileSync(path.join(course, `${createHash("sha256").update("101").digest("hex")}.json`), JSON.stringify({
     pageId: "101", title: "Synthetic fixture", text, savedAt: "2026-01-01T00:00:00.000Z",
   }))
-  const run = () => spawnSync(process.execPath, [path.join(testRoot, "quiz/lib/check-static-packs.ts"), root], {
+  const run = () => spawnSync(process.execPath, [path.join(testRoot, "quiz/lib/check-static-exams.ts"), root], {
     encoding: "utf8", env: { ...process.env, QUIZ_ROOT: root, QUIZ_PRIVATE_DIR: store },
   })
   return { root, store, text, run }
@@ -47,9 +47,9 @@ for (const folder of ["quiz", "pages-static", "exams/agentic-architect"]) {
 
 test("a captured page that repeats its course's public title is no leak, while its other lines still are", (t) => {
   const { root, store, run } = fixture(t)
-  const pack = JSON.parse(readFileSync(path.join(root, "exams/agentic-architect/courses.json"), "utf8")) as { courses: { title: string }[]; noReading?: { title: string; why: string }[] }
-  const title = [...pack.courses.map((course) => course.title), ...(pack.noReading ?? []).flatMap((course) => [course.title, course.why])].find((text) => text.length >= 40)!
-  assert.ok(title, "the fixture's pack says something public long enough to be compared")
+  const exam = JSON.parse(readFileSync(path.join(root, "exams/agentic-architect/courses.json"), "utf8")) as { courses: { title: string }[]; noReading?: { title: string; why: string }[] }
+  const title = [...exam.courses.map((course) => course.title), ...(exam.noReading ?? []).flatMap((course) => [course.title, course.why])].find((text) => text.length >= 40)!
+  assert.ok(title, "the fixture's exam says something public long enough to be compared")
   const course = path.join(store, "agentic-architect", "1")
   mkdirSync(course, { recursive: true })
   writeFileSync(path.join(course, `${createHash("sha256").update("202").digest("hex")}.json`), JSON.stringify({
@@ -80,7 +80,7 @@ test("a captured page that repeats a glossary term's name, or the start of it, i
 
 test("a captured page that repeats the exam's official address on its own line is no leak", (t) => {
   const { root, store, run } = fixture(t)
-  const meta = JSON.parse(readFileSync(path.join(root, "exams/agentic-architect/pack.json"), "utf8")) as { examGuide: string }
+  const meta = JSON.parse(readFileSync(path.join(root, "exams/agentic-architect/exam.json"), "utf8")) as { examGuide: string }
   assert.ok(meta.examGuide.length >= 40, "the fixture's exam guide address is long enough to be compared")
   const course = path.join(store, "agentic-architect", "1")
   mkdirSync(course, { recursive: true })
@@ -122,7 +122,7 @@ for (const name of ["scores-agentic-architect.jsonl", ".env.local", "active-exam
 
 test("a short capture such as one word does not block the build", (t) => {
   const { root, store, run } = fixture(t)
-  const course = path.join(store, "removed-pack", "99")
+  const course = path.join(store, "removed-exam", "99")
   writeFileSync(path.join(course, `${createHash("sha256").update("102").digest("hex")}.json`), JSON.stringify({
     pageId: "102", title: "Synthetic short", text: "Continue", savedAt: "2026-01-01T00:00:00.000Z",
   }))
@@ -131,7 +131,7 @@ test("a short capture such as one word does not block the build", (t) => {
 })
 
 function addCapture(store: string, pageId: string, text: string) {
-  const course = path.join(store, "removed-pack", "99")
+  const course = path.join(store, "removed-exam", "99")
   writeFileSync(path.join(course, `${createHash("sha256").update(pageId).digest("hex")}.json`), JSON.stringify({
     pageId, title: "Synthetic", text, savedAt: "2026-01-01T00:00:00.000Z",
   }))

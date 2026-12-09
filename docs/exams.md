@@ -21,7 +21,7 @@ invented: content with no official source is left out and named in the exam's `h
 
 | File | What it holds |
 |---|---|
-| `pack.json` | `id` (the folder name), `title`, `certification`, `description` (a short description, shown on the home page above Exam Structure), `keywords` (optional: extra search keywords for the page metadata), `unnumberedLabel` (the Glossary and Flashcards group for a term the guide does not number, such as "Study guide"), `homeNotice` (optional: a plain statement that the exam is unfinished, shown as a yellow note on Home and on each of Study, Practice, Practice exam, Glossary, Flashcards and Voice quiz whose data the exam does not have yet), `notice` (optional: the same statement for the online demo's Read Aloud page; an exam with a `notice` may have no glossary rows; the local Read Aloud page computes its own note from the courses it can read), `examPage`, `examGuide`, `learningPath` (Google's official learning path, the home page button), `exam` (the Practice exam's `questions` and `minutes`, as the real exam's), `reading`, `links` (extra footer links), `notAsked` (optional: glossary terms no scene asks), and `sectionOf`, which maps each study section id in `study.json` to its exam-guide section number. |
+| `exam.json` | `id` (the folder name), `title`, `certification`, `description` (a short description, shown on the home page above Exam Structure), `keywords` (optional: extra search keywords for the page metadata), `unnumberedLabel` (the Glossary and Flashcards group for a term the guide does not number, such as "Study guide"), `homeNotice` (optional: a plain statement that the exam is unfinished, shown as a yellow note on Home and on each of Study, Practice, Practice exam, Glossary, Flashcards and Voice quiz whose data the exam does not have yet), `notice` (optional: the same statement for the online demo's Read Aloud page; an exam with a `notice` may have no glossary rows; the local Read Aloud page computes its own note from the courses it can read), `examPage`, `examGuide`, `learningPath` (Google's official learning path, the home page button), `exam` (the Practice exam's `questions` and `minutes`, as the real exam's), `reading`, `links` (extra footer links), `notAsked` (optional: glossary terms no scene asks), and `sectionOf`, which maps each study section id in `study.json` to its exam-guide section number. |
 | `glossary.md` | One term per row, each with its source: an official Google page or document. Never invent a definition. The header explains the row format; copy an existing exam's. |
 | `sections.md` | The exam sections and their weights, one line each: `Section N (title, ~X%)`. |
 | `terms.txt` | Every term the exam guide names, one per line. The validator checks each has a glossary row and is the answer to a voice scene, even if it is listed in `notAsked`. |
@@ -68,7 +68,7 @@ sections.md".
 - `sections`: one per exam section, `{ id, title, weight, description, topics }`. Each topic is
   `{ id, title, officialDocs: [{ title, url }], concepts, examFocus, traps, studyQA }`, where
   `studyQA` is `[{ question, answer, officialSource }]`. Every `id` is a key of `sectionOf` in
-  `pack.json`.
+  `exam.json`.
 - `questions`: the written practice questions, `{ id, sectionId, topicId, question, options` (four),
   `correctIndex, explanation, whyOthersWrong` (three, one per wrong option)`, officialDoc,
   difficulty }`. Build each from facts a topic already cites.
@@ -128,10 +128,10 @@ You need git and [Node 22](https://nodejs.org) with pnpm. No app code changes, o
    cp -R exams/generative-ai-leader exams/<id>
    ```
 
-3. **Fill in the files**, from the table above. Start with `pack.json` (names, links, the exam's real
+3. **Fill in the files**, from the table above. Start with `exam.json` (names, links, the exam's real
    length) and `sections.md` (the exam guide's sections and their weights). Then write the glossary,
    the scenes and the study topics from Google's own exam guide and documentation. `id` in
-   `pack.json` must be the folder name. If the exam has no official course to read aloud, set
+   `exam.json` must be the folder name. If the exam has no official course to read aloud, set
    `reading` to `false` and delete `courses.json`.
 4. **Check it.** Install, then run the tests. The exam test names the file and row that breaks a rule:
 
@@ -171,7 +171,7 @@ You need git and [Node 22](https://nodejs.org) with pnpm. No app code changes, o
 - [ ] No names, contact details, scores or other personal data in any file.
 
 An exam that is not finished is welcome as long as it passes `node --test`: list only the terms you
-have covered in `terms.txt`, set `homeNotice` and `notice` in `pack.json` to a plain statement of what is missing (the
+have covered in `terms.txt`, set `homeNotice` and `notice` in `exam.json` to a plain statement of what is missing (the
 quiz shows `homeNotice` on Home and on the pages whose data is missing), and say the same in the pull request. Remove both
 when nothing is missing. Keep a pull request to one exam; split a large exam into one pull
 request per file group (for example glossary and scenes first, study data after). A maintainer reviews the

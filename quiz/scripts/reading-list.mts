@@ -2,19 +2,19 @@
 //
 // Prints each private course of the exam and which of its lessons are saved, compared with the manifest the last
 // `reading:crawl` kept. It needs no browser and reads no lesson text: only titles, counts and addresses.
-import { listPacks, loadPack, repoRoot } from "../lib/pack.ts"
+import { listExams, loadExam, repoRoot } from "../lib/exam.ts"
 import { privateReadingRoot, readPrivateReadings } from "../lib/private-reading.ts"
 import { manifestFile, readManifest } from "../lib/reading-crawl.ts"
 
 const exam = process.argv.slice(2).find((arg) => !arg.startsWith("--"))
 const root = repoRoot()
-const known = listPacks(root).map((entry) => entry.id)
+const known = listExams(root).map((entry) => entry.id)
 if (!exam || !known.includes(exam)) {
   console.error(`Usage: pnpm reading:list <exam>. Known exams: ${known.join(", ")}.`)
   process.exit(2)
 }
 
-const courses = loadPack(root, exam).courses.filter((course) => course.provider === "private")
+const courses = loadExam(root, exam).courses.filter((course) => course.provider === "private")
 if (courses.length === 0) console.log(`Exam ${exam}: nothing to capture (no private courses).`)
 
 for (const course of courses) {
