@@ -47,7 +47,7 @@ for (const folder of ["quiz", "pages-static", "exams/agentic-architect"]) {
 
 test("a captured page that repeats its course's public title is no leak, while its other lines still are", (t) => {
   const { root, store, run } = fixture(t)
-  const exam = JSON.parse(readFileSync(path.join(root, "exams/agentic-architect/courses.json"), "utf8")) as { courses: { title: string }[]; noReading?: { title: string; why: string }[] }
+  const exam = JSON.parse(readFileSync(path.join(root, "exams/agentic-architect/reading.json"), "utf8")) as { courses: { title: string }[]; noReading?: { title: string; why: string }[] }
   const title = [...exam.courses.map((course) => course.title), ...(exam.noReading ?? []).flatMap((course) => [course.title, course.why])].find((text) => text.length >= 40)!
   assert.ok(title, "the fixture's exam says something public long enough to be compared")
   const course = path.join(store, "agentic-architect", "1")
@@ -63,8 +63,8 @@ test("a captured page that repeats its course's public title is no leak, while i
 
 test("a captured page that repeats a glossary term's name, or the start of it, is no leak, while its other lines still are", (t) => {
   const { root, store, run } = fixture(t)
-  const glossary = readFileSync(path.join(root, "exams/agentic-architect/glossary.md"), "utf8")
-  const term = [...glossary.matchAll(/^\| ([^|]+?) \|/gm)].map((match) => match[1]!).find((name) => name.length >= 46)!
+  const glossary = readFileSync(path.join(root, "exams/agentic-architect/glossary.yaml"), "utf8")
+  const term = [...glossary.matchAll(/^ {2}- term: (.+)$/gm)].map((match) => match[1]!).find((name) => name.length >= 46)!
   assert.ok(term, "the fixture's glossary names a term long enough to be compared")
   const start = term.slice(0, 44)
   const course = path.join(store, "agentic-architect", "1")
@@ -80,14 +80,15 @@ test("a captured page that repeats a glossary term's name, or the start of it, i
 
 test("a captured page that repeats the exam's official address on its own line is no leak", (t) => {
   const { root, store, run } = fixture(t)
-  const meta = JSON.parse(readFileSync(path.join(root, "exams/agentic-architect/exam.json"), "utf8")) as { examGuide: string }
-  assert.ok(meta.examGuide.length >= 40, "the fixture's exam guide address is long enough to be compared")
+  const meta = JSON.parse(readFileSync(path.join(root, "exams/agentic-architect/exam.json"), "utf8")) as { certification: { examGuide: string } }
+  const examGuide = meta.certification.examGuide
+  assert.ok(examGuide.length >= 40, "the fixture's exam guide address is long enough to be compared")
   const course = path.join(store, "agentic-architect", "1")
   mkdirSync(course, { recursive: true })
   writeFileSync(path.join(course, `${createHash("sha256").update("303").digest("hex")}.json`), JSON.stringify({
-    pageId: "303", title: "Synthetic title", text: `${meta.examGuide}\nAnother synthetic line that is private and long enough.`, savedAt: "2026-01-01T00:00:00.000Z",
+    pageId: "303", title: "Synthetic title", text: `${examGuide}\nAnother synthetic line that is private and long enough.`, savedAt: "2026-01-01T00:00:00.000Z",
   }))
-  writeFileSync(path.join(root, "quiz", "public-address.txt"), meta.examGuide)
+  writeFileSync(path.join(root, "quiz", "public-address.txt"), examGuide)
   assert.equal(run().status, 0, "a source file that holds only the public address passes")
 })
 

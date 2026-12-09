@@ -5,7 +5,6 @@ import path from "node:path"
 import test, { after } from "node:test"
 import { examId, listExams, loadExam, examDir, setActiveExam } from "./exam.ts"
 import { itemsFromGlossary } from "./round.ts"
-import { parseGlossary } from "./sources.ts"
 import { testRoot } from "./test-exam.ts"
 
 // The exam validator: every folder under exams/ must meet the same rules, so an exam added by
@@ -35,17 +34,17 @@ for (const id of ids) {
     assert.equal(exam.meta.id, id)
 
     const parsed = exam.glossary
-    assert.equal(parsed.ok, true, `${id}/glossary.md does not parse`)
+    assert.equal(parsed.ok, true, `${id}/glossary.yaml does not parse`)
     if (!parsed.ok) return
     const glossary = parsed.glossary
     // An exam that says it is unfinished (a `notice`) may have no glossary rows yet; a finished one may not.
     if (!exam.meta.notice) assert.ok(glossary.terms.length > 0, "the glossary has no rows")
-    for (const term of glossary.terms) assert.ok(term.source.trim() !== "", `${id}/glossary.md: "${term.term}" names no source`)
+    for (const term of glossary.terms) assert.ok(term.source.trim() !== "", `${id}/glossary.yaml: "${term.term}" names no source`)
 
     const sections = exam.sections
-    assert.ok(sections.length > 0, `${id}/sections.md: no "Section N (title, ~X%)" lines`)
-    assert.equal(sections.reduce((total, section) => total + section.weight, 0), 100, `${id}/sections.md: weights must add up to 100`)
-    assert.equal(new Set(sections.map((section) => section.id)).size, sections.length, `${id}/sections.md: a section number repeats`)
+    assert.ok(sections.length > 0, `${id}/sections.json: no "Section N (title, ~X%)" lines`)
+    assert.equal(sections.reduce((total, section) => total + section.weight, 0), 100, `${id}/sections.json: weights must add up to 100`)
+    assert.equal(new Set(sections.map((section) => section.id)).size, sections.length, `${id}/sections.json: a section number repeats`)
 
     // Scenes: unique ids, three distractors, each term in the glossary, no scene names its answer.
     const ids = exam.scenes.map((scene) => scene.id)
@@ -58,7 +57,7 @@ for (const id of ids) {
     }
     const items = itemsFromGlossary(glossary, exam.scenes)
     assert.equal(items.length, exam.scenes.length, `${id}/scenes.json: a scene names a term the glossary does not have`)
-    for (const item of items) assert.ok(sections.some((section) => section.id === item.section), `${item.id}: its guide section is not in sections.md`)
+    for (const item of items) assert.ok(sections.some((section) => section.id === item.section), `${item.id}: its guide section is not in sections.json`)
 
     // Every term the exam guide names, and every glossary row, is the answer to a scene.
     const answers = new Set(exam.scenes.map((scene) => scene.correct.toLowerCase()))
@@ -75,15 +74,15 @@ for (const id of ids) {
 
     // Read Aloud: an exam with a course reading has its courses; scenes may name only those.
     if (exam.meta.reading) {
-      assert.ok(exam.courses.length > 0, `${id}/courses.json: reading is on but no courses are listed`)
-      for (const scene of exam.scenes) if (scene.course) assert.ok(exam.courses.some((course) => course.id === scene.course), `${scene.id}: course ${scene.course} is not in courses.json`)
+      assert.ok(exam.courses.length > 0, `${id}/reading.json: reading is on but no courses are listed`)
+      for (const scene of exam.scenes) if (scene.course) assert.ok(exam.courses.some((course) => course.id === scene.course), `${scene.id}: course ${scene.course} is not in reading.json`)
     } else {
       assert.equal(exam.courses.length, 0)
     }
 
     // Study data: sections map to exam sections, questions are well formed.
     for (const section of exam.study.sections) assert.ok(exam.meta.sectionOf[section.id], `study.json: section "${section.id}" is not in exam.json sectionOf`)
-    for (const target of Object.values(exam.meta.sectionOf)) assert.ok(sections.some((section) => String(section.id) === target), `exam.json sectionOf: "${target}" is not a section in sections.md`)
+    for (const target of Object.values(exam.meta.sectionOf)) assert.ok(sections.some((section) => String(section.id) === target), `exam.json sectionOf: "${target}" is not a section in sections.json`)
     for (const question of exam.study.questions) {
       assert.ok(exam.meta.sectionOf[question.sectionId], `${question.id}: section "${question.sectionId}" is not in exam.json sectionOf`)
       assert.ok(Number.isInteger(question.correctIndex) && question.correctIndex >= 0 && question.correctIndex < question.options.length, `${question.id}: correctIndex is outside the options`)
@@ -149,7 +148,7 @@ test("courses without reading text are listed with a reason, and a malformed ent
   assert.equal(new Set([...aa.courses, ...aa.noReading].map((course) => course.id)).size, 8, "every course of the path has its own id")
   assert.equal(loadExam(testRoot, "generative-ai-leader").noReading.length, 0)
   const root = examWith(() => {})
-  const file = path.join(root, "exams/agentic-architect/courses.json")
+  const file = path.join(root, "exams/agentic-architect/reading.json")
   const data = JSON.parse(readFileSync(file, "utf8"))
   data.noReading = [{ id: "9", template: "x", title: "Broken", why: "no number" }]
   writeFileSync(file, JSON.stringify(data))
@@ -166,9 +165,9 @@ test("an exam whose files do not load is refused, so a switch never reports succ
     assert.equal(setActiveExam("agentic-architect", root), false)
     // A glossary that reads but does not parse fails every page, so it is refused too.
     const parseRoot = examWith(() => {})
-    const glossaryFile = path.join(parseRoot, "exams/agentic-architect/glossary.md")
-    writeFileSync(glossaryFile, `${readFileSync(glossaryFile, "utf8")}\n| Broken | **Renamed:** no arrow here | — | https://cloud.google.com/ |\n`)
-    assert.equal(parseGlossary(readFileSync(glossaryFile, "utf8")).ok, false, "the appended row cannot be parsed")
+    const glossaryFile = path.join(parseRoot, "exams/agentic-architect/glossary.yaml")
+    writeFileSync(glossaryFile, `${readFileSync(glossaryFile, "utf8")}\n  - term: Broken\n    meaning: ""\n    source: SG\n`)
+    assert.throws(() => loadExam(parseRoot, "agentic-architect"), /glossary\.yaml entries\.\d+\.meaning/, "the appended entry cannot be read")
     assert.equal(setActiveExam("agentic-architect", parseRoot), false)
   } finally {
     if (before === undefined) delete process.env.QUIZ_EXAM_SETTING_FILE
@@ -182,7 +181,7 @@ function examWith(change: (files: { meta: Record<string, unknown>; courses: Reco
   mkdirSync(path.join(root, "exams"))
   cpSync(path.join(testRoot, "exams/agentic-architect"), path.join(root, "exams/agentic-architect"), { recursive: true })
   const metaFile = path.join(root, "exams/agentic-architect/exam.json")
-  const coursesFile = path.join(root, "exams/agentic-architect/courses.json")
+  const coursesFile = path.join(root, "exams/agentic-architect/reading.json")
   const files = { meta: JSON.parse(readFileSync(metaFile, "utf8")), courses: JSON.parse(readFileSync(coursesFile, "utf8")) }
   change(files)
   writeFileSync(metaFile, JSON.stringify(files.meta))
@@ -192,9 +191,9 @@ function examWith(change: (files: { meta: Record<string, unknown>; courses: Reco
 
 test("an exam's links and course bundles must be https and on Google's own hosts", () => {
   const bad: [string, (files: { meta: Record<string, unknown>; courses: Record<string, unknown> }) => void, RegExp][] = [
-    ["a javascript: exam page", (f) => { f.meta.examPage = "javascript:alert(1)" }, /exam\.json needs/],
-    ["an http learning path", (f) => { f.meta.learningPath = "http://www.skills.google/paths/1" }, /exam\.json needs/],
-    ["an http footer link", (f) => { f.meta.links = [{ label: "X", href: "http://example.com" }] }, /exam\.json needs/],
+    ["a javascript: exam page", (f) => { (f.meta.certification as Record<string, unknown>).examPage = "javascript:alert(1)" }, /exam\.json certification\.examPage/],
+    ["an http learning path", (f) => { (f.meta.certification as Record<string, unknown>).learningPath = "http://www.skills.google/paths/1" }, /exam\.json certification\.learningPath/],
+    ["an http footer link", (f) => { f.meta.links = [{ label: "X", href: "http://example.com" }] }, /exam\.json links\.0\.href/],
     ["a bundle base on a LAN host", (f) => { f.courses.bundleBase = "https://10.0.0.1/x" }, /bundleBase must be on/],
     ["a bundle base on another host", (f) => { f.courses.bundleBase = "https://evil.example/cls-html5-courses" }, /bundleBase must be on/],
     ["a path on another host", (f) => { f.courses.path = "https://evil.example/paths/1" }, /path on/],
@@ -263,7 +262,7 @@ test("a chosen exam that no longer reads is ignored, so Progress still opens and
   }
 })
 
-test("a chosen exam whose courses.json no longer loads is ignored too, not only one whose exam.json is broken", () => {
+test("a chosen exam whose reading.json no longer loads is ignored too, not only one whose exam.json is broken", () => {
   const before = { file: process.env.QUIZ_EXAM_SETTING_FILE, exam: process.env.QUIZ_EXAM }
   const root = examWith((files) => { files.courses.bundleBase = "http://127.0.0.1:1/x" })
   const file = path.join(root, "active-exam.json")

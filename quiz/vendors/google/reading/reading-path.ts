@@ -4,7 +4,7 @@
 // A card as the learning-path page lists it.
 export type PathCard = { type: string; title: string; href: string }
 
-// A course entry of an exam's courses.json. Its number is its place in Google's order, and every course is captured by the
+// A course entry of an exam's reading.json. Its number is its place in Google's order, and every course is captured by the
 // crawl, so it is private.
 export type PathCourse = { id: string; template: string; title: string; provider: "private" }
 
@@ -44,7 +44,7 @@ export function pathCourses(cards: PathCard[]): PathCourse[] {
   return courses
 }
 
-// The content of an exam's courses.json for this path.
-export function coursesFile(address: string, courses: PathCourse[]): { path: string; bundleBase: string; courses: PathCourse[] } {
-  return { path: address, bundleBase: BUNDLE_BASE, courses }
+// The content of an exam's reading.json for this path.
+export function coursesFile(address: string, courses: PathCourse[]): { source: string; path: string; bundleBase: string; courses: PathCourse[] } {
+  return { source: "google", path: address, bundleBase: BUNDLE_BASE, courses }
 }

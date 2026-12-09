@@ -8,7 +8,7 @@ import { saveAnswer } from "@/components/outbox"
 import { CARDS_KEY, cardsResume, loadState, saveState } from "@/lib/resume"
 
 type GlossaryItem = {
-  // The glossary.md term name, which the saved mark names; term is its display label.
+  // The glossary.yaml term name, which the saved mark names; term is its display label.
   key: string
   term: string
   definition: string

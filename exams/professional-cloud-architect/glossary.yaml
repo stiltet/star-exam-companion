@@ -1,0 +1,674 @@
+validated: 2026-12-02
+entries:
+  - term: Google Cloud Well-Architected Framework
+    meaning: Google's architectural recommendations and best practices for designing a secure, efficient and resilient cloud topology that is optimised for cost, performance and sustainability. Its pillars are operational excellence, security, reliability, performance optimization, cost optimization and sustainability.
+    guides:
+      - "1.2"
+      - "6.1"
+    source: EG, [Google page](https://docs.cloud.google.com/architecture/framework)
+  - term: Security, privacy, and compliance pillar
+    meaning: "The Well-Architected Framework pillar about maximising the security of your data and workloads in the cloud, designing for privacy and aligning with regulatory requirements and standards. Why it matters: Security, privacy and compliance matters on the exam because the exam guide names the pillars as a guiding principle of architectural decisions."
+    guides:
+      - "1.2"
+      - "6.1"
+    source: EG, [Google page](https://docs.cloud.google.com/architecture/framework/security)
+  - term: Reliability pillar
+    meaning: "The Well-Architected Framework pillar about designing and operating resilient and highly available workloads in the cloud. Why it matters: Reliability matters on the exam because the exam guide names the pillars as a guiding principle of architectural decisions."
+    guides:
+      - "1.2"
+      - "6.1"
+    source: EG, [Google page](https://docs.cloud.google.com/architecture/framework/reliability)
+  - term: Performance optimization pillar
+    meaning: "The Well-Architected Framework pillar about designing and tuning your cloud resources for optimal performance. Why it matters: Performance optimization matters on the exam because the exam guide names the pillars as a guiding principle of architectural decisions."
+    guides:
+      - "1.2"
+      - "6.1"
+    source: EG, [Google page](https://docs.cloud.google.com/architecture/framework/performance-optimization)
+  - term: Sustainability pillar
+    meaning: "The Well-Architected Framework pillar about designing, building and managing cloud workloads that are energy-efficient and carbon-aware, so they are environmentally sustainable. Why it matters: Sustainability matters on the exam because the exam guide names the pillars as a guiding principle of architectural decisions."
+    guides:
+      - "1.2"
+      - "6.1"
+    source: EG, [Google page](https://docs.cloud.google.com/architecture/framework/sustainability)
+  - term: Cross-pillar perspective
+    meaning: A cross-pillar view of Well-Architected Framework recommendations for a specific technology, domain or sector, such as AI and ML or financial services. Its recommendations align with the general principles in the pillars.
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/architecture/framework)"
+  - term: AI and ML perspective
+    meaning: The cross-pillar perspective with principles and recommendations for designing, building and managing AI and ML workloads on Google Cloud so they meet operational, security, reliability, cost and performance goals.
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/architecture/framework/perspectives/ai-ml)"
+  - term: Financial services perspective
+    meaning: The cross-pillar perspective with principles and recommendations for designing, building and managing financial services (FS) workloads, such as those of banks, payment infrastructure players, insurers and capital market operators.
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/architecture/framework/perspectives/fsi)"
+  - term: Ensure operational readiness and performance using CloudOps
+    meaning: "Operational excellence pillar principle: Prepare your organisation to operate workloads on Google Cloud, at go-live and in day-2 operations (CloudOps). It means clear service expectations (SLOs and SLAs), comprehensive observability, performance and load testing, capacity planning and continuous monitoring."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/architecture/framework/operational-excellence/operational-readiness-and-performance-using-cloudops)"
+  - term: Manage incidents and problems
+    meaning: "Operational excellence pillar principle: Respond to and learn from incidents: clear incident response procedures, centralised incident management, thorough post-incident reviews to find root causes, a knowledge base and automated response, plus preventive measures."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/architecture/framework/operational-excellence/manage-incidents-and-problems)"
+  - term: Manage and optimize cloud resources
+    meaning: "Operational excellence pillar principle: Manage and optimise the resources your workloads use: right-size them from actual usage and demand, use autoscaling, track resource usage and costs, and set up cost allocation and budgeting. It overlaps with the cost optimization pillar."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/architecture/framework/operational-excellence/manage-and-optimize-cloud-resources)"
+  - term: Automate and manage change
+    meaning: "Operational excellence pillar principle: Make changes smooth and controlled: use infrastructure as code (IaC), version control, CI/CD pipelines, configuration management tools and automated testing, with standard operating procedures and a structured change management process."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/architecture/framework/operational-excellence/automate-and-manage-change)"
+  - term: Continuously improve and innovate
+    meaning: "Operational excellence pillar principle: Keep optimising operations and drive innovation through continuous learning, experimentation and adaptation: a culture of learning, regular retrospectives, staying current with cloud technology, seeking feedback and measuring progress."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/architecture/framework/operational-excellence/continuously-improve-and-innovate)"
+  - term: Shared responsibilities and shared fate on Google Cloud
+    meaning: "Security, privacy and compliance pillar principle: The shared responsibility model divides security tasks between you and the cloud provider, and the split differs by workload, industry and location. Shared fate goes further: Google partners with customers through secure starting points, guidance, deployment help and risk protection."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/architecture/framework/security/shared-responsibility-shared-fate)"
+  - term: Implement security by design
+    meaning: "Security, privacy and compliance pillar principle: Build security features, controls and practices into every stage of design, from ideation to operations: choose components that help secure workloads, layer your defences, use hardened and attested infrastructure and encrypt data at rest and in transit."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/architecture/framework/security/implement-security-by-design)"
+  - term: Implement zero trust
+    meaning: "Security, privacy and compliance pillar principle: Stop treating any user or device as inherently trustworthy: verify every access request explicitly using context such as location and device posture, grant least privilege, secure the network and keep monitoring it, instead of relying on the perimeter."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/architecture/framework/security/implement-zero-trust)"
+  - term: Implement shift-left security
+    meaning: "Security, privacy and compliance pillar principle: Adopt security practices early in the software development lifecycle: preventive guardrails, automated provisioning and secure releases, approved deployment processes, and scanning code and images for known vulnerabilities before and after deployment."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/architecture/framework/security/implement-shift-left-security)"
+  - term: Implement preemptive cyber defense
+    meaning: "Security, privacy and compliance pillar principle: Build cyber-defense programmes that use threat intelligence to act ahead of attackers: integrate the core defense functions, use the defender's advantage, validate and improve defences continuously and coordinate the effort."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/architecture/framework/security/implement-preemptive-cyber-defense)"
+  - term: Use AI securely and responsibly
+    meaning: "Security, privacy and compliance pillar principle: Secure your AI systems in line with Google's Secure AI Framework (SAIF): set clear goals, keep data and pipelines secure against tampering, deploy on secure systems, protect and monitor inputs, and govern with fairness, explainability, lineage and accountability."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/architecture/framework/security/use-ai-securely-and-responsibly)"
+  - term: Use AI for security
+    meaning: "Security, privacy and compliance pillar principle: Use AI to improve the security of your workloads: enhance threat detection and response, simplify security for experts and non-experts, automate time-consuming security tasks and bring AI into risk management and governance."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/architecture/framework/security/use-ai-for-security)"
+  - term: Meet regulatory, compliance, and privacy needs
+    meaning: "Security, privacy and compliance pillar principle: Identify and meet the regulatory, compliance and privacy requirements that shape your security controls: assess organisational risks and compliance needs, automate and monitor compliance, manage data and operational sovereignty, control data residency and classify confidential data."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/architecture/framework/security/meet-regulatory-compliance-and-privacy-needs)"
+  - term: Define reliability based on user-experience goals
+    meaning: "Reliability pillar principle: Assess what your users experience and analyse their journeys, then map the findings to reliability goals and metrics."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/architecture/framework/reliability/define-reliability-based-on-user-experience-goals)"
+  - term: Set realistic targets for reliability
+    meaning: "Reliability pillar principle: Define reliability goals that are technically feasible for your workloads: accept some failure, prioritise components by importance and balance reliability against cost."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/architecture/framework/reliability/set-targets)"
+  - term: Build highly available systems through resource redundancy
+    meaning: "Reliability pillar principle: Plan and manage resource redundancy to avoid failures: identify failure domains and replicate services across them, detect and address issues promptly and test failover scenarios."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/architecture/framework/reliability/build-highly-available-systems)"
+  - term: Take advantage of horizontal scalability
+    meaning: "Reliability pillar principle: Scale out by adding instances so workloads scale efficiently and keep performance: use managed services, promote modular design and implement a stateless design."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/architecture/framework/reliability/horizontal-scalability)"
+  - term: Detect potential failures by using observability
+    meaning: "Reliability pillar principle: Proactively find where errors and failures might occur: gain comprehensive insights, troubleshoot proactively, optimise resource use and prioritise alerts."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/architecture/framework/reliability/observability)"
+  - term: Design for graceful degradation
+    meaning: "Reliability pillar principle: Design workloads to fail gracefully: implement throttling, drop excess requests early, handle partial errors and retries, test overload scenarios and monitor traffic spikes."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/architecture/framework/reliability/graceful-degradation)"
+  - term: Perform testing for recovery from failures
+    meaning: "Reliability pillar principle: Design and run tests that simulate failures, watch how the system behaves and verify recovery against your recovery time objective (RTO) and recovery point objective (RPO), then document and improve."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/architecture/framework/reliability/perform-testing-for-recovery-from-failures)"
+  - term: Perform testing for recovery from data loss
+    meaning: "Reliability pillar principle: Test recovery from data loss: verify backup consistency and test restoration, schedule regular and frequent backups, define and monitor your RPO, monitor backup health and plan for scenarios beyond backup."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/architecture/framework/reliability/perform-testing-for-recovery-from-data-loss)"
+  - term: Conduct thorough postmortems
+    meaning: "Reliability pillar principle: After failures and incidents, run blameless postmortems, make the report readable by all intended audiences, avoid over-engineered fixes and share the postmortem as widely as possible."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/architecture/framework/reliability/conduct-postmortems)"
+  - term: Align cloud spending with business value
+    meaning: "Cost optimization pillar principle: Align your use of Google Cloud with business goals: maximise business value and minimise total cost of ownership (TCO) by preferring managed services and serverless products, balancing cost with agility, enabling self-service optimisation and adopting FinOps."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/architecture/framework/cost-optimization/align-cloud-spending-business-value)"
+  - term: Foster a culture of cost awareness
+    meaning: "Cost optimization pillar principle: Give team members the cost information they need to decide well: organisation-wide cost visibility, understanding of how resources are billed and discounted, cost estimates in blueprints, consistent labels and shared cost reports."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/architecture/framework/cost-optimization/foster-culture-cost-awareness)"
+  - term: Optimize resource usage
+    meaning: "Cost optimization pillar principle: plan and provision resources to match what your workloads need. Choose environment- and workload-specific resources, select regions by cost, use built-in cost options, share resources, keep reference architectures, enforce discipline with organisation policies and set realistic budgets."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/architecture/framework/cost-optimization/optimize-resource-usage)"
+  - term: Optimize continuously
+    meaning: "Cost optimization pillar principle: Keep optimising cost as business goals and usage change: focus on business-relevant metrics, use observability for resource optimisation, balance troubleshooting needs with cost, set role-specific data retention and use smart alerting."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/architecture/framework/cost-optimization/optimize-continuously)"
+  - term: Plan resource allocation
+    meaning: "Performance optimization pillar principle: Define performance requirements as granularly as possible, for the whole application and each layer (for example storage throughput and IOPS), before design: configure and manage quotas, raise awareness and monitor performance metrics."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/architecture/framework/performance-optimization/plan-resource-allocation)"
+  - term: Take advantage of elasticity
+    meaning: "Performance optimization pillar principle: Adjust resources dynamically as workload requirements change, so components scale independently without over- or under-provisioning: plan for peak load, use predictive scaling, serverless architectures and GKE Autopilot."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/architecture/framework/performance-optimization/elasticity)"
+  - term: Promote modular design
+    meaning: "Performance optimization pillar principle: Use modular components and clear interfaces so you can scale flexibly and update independently: design for loose coupling, concurrency and parallelism, use well-defined interfaces and stateless models."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/architecture/framework/performance-optimization/promote-modular-design)"
+  - term: Continuously monitor and improve performance
+    meaning: "Performance optimization pillar principle: Define clear performance goals and metrics, monitor performance with logs, tracing, metrics and alerts after deployment, and use the trends to reassess requirements and redesign parts of the application."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/architecture/framework/performance-optimization/continuously-monitor-and-improve-performance)"
+  - term: Promote a culture of sustainability
+    meaning: "Sustainability pillar principle: Build a culture where teams are aware of and proficient in sustainability: provide business context, role-based training, advocacy and recognition, and incentives."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/architecture/framework/sustainability/culture)"
+  - term: Use regions that consume low-carbon energy
+    meaning: "Sustainability pillar principle: Choose Google Cloud regions that consume low-carbon energy: understand the carbon intensity of regions, include carbon-free energy (CFE) in your location strategy and use time-of-day scheduling."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/architecture/framework/sustainability/low-carbon-regions)"
+  - term: Optimize resource usage for sustainability
+    meaning: "Sustainability pillar principle: Reduce energy use, water intensity and carbon emissions by optimising resources: automated and dynamic scaling, scheduling and batches, matching VM machine families to the workload, upgrading to the latest machine types, containers, carbon-aware scheduling and energy-efficient disaster recovery."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/architecture/framework/sustainability/optimize-resource-usage)"
+  - term: Develop energy-efficient software
+    meaning: "Sustainability pillar principle: Write software that minimises energy use and server load: minimise computational work, use efficient algorithms and data structures, optimise compute and data operations and optimise the frontend."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/architecture/framework/sustainability/energy-efficient-software)"
+  - term: Optimize AI and ML workloads for energy efficiency
+    meaning: "Sustainability pillar principle: Reduce the energy use and carbon footprint of AI and ML workloads: architect for energy efficiency with TPUs, follow the 4Ms best practices for resource selection, optimise models and algorithms for training and inference and follow good AI and ML operations."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/architecture/framework/sustainability/ai-ml-energy-efficiency)"
+  - term: Optimize data and storage for sustainability
+    meaning: "Sustainability pillar principle: Treat stored data as an environmentally costly asset: prioritise high-value data, optimise storage lifecycle management and optimise regionality and data movement."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/architecture/framework/sustainability/optimize-storage)"
+  - term: Align sustainability practices with industry guidelines
+    meaning: "Sustainability pillar principle: Align your sustainability efforts with globally recognised guidelines for measurement, reporting and verification: the W3C Web Sustainability Guidelines, the Green Software Foundation and the Greenhouse Gas Protocol."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/architecture/framework/sustainability/industry-guidelines)"
+  - term: Continuously measure and improve sustainability
+    meaning: "Sustainability pillar principle: Measure and continuously improve the sustainability of workloads using carbon data: establish a baseline, identify carbon hotspots, implement targeted optimisation and institutionalise practices and reporting."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/architecture/framework/sustainability/continuously-measure-improve)"
+  - term: Total cost of ownership (TCO)
+    meaning: "The full cost of a cloud resource: not only provisioning and using it but also managing it, for example maintaining, patching and scaling VMs. The cost optimization pillar aims to minimise it while maximising business value."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/architecture/framework/cost-optimization/align-cloud-spending-business-value)"
+  - term: FinOps
+    meaning: A collaborative way of working in which everyone is empowered to make informed decisions that balance cost and value. It fosters financial accountability and effective cost optimisation in the cloud.
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/architecture/framework/cost-optimization/align-cloud-spending-business-value)"
+  - term: Infrastructure as code (IaC)
+    meaning: Defining and managing cloud infrastructure declaratively with tools such as Terraform. It gives consistency, repeatability, simpler change management and faster, more reliable deployments.
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/architecture/framework/operational-excellence/automate-and-manage-change)"
+  - term: Service level objective (SLO)
+    meaning: A target for the level of service and performance you want from a workload. The operational readiness principle says SLOs should be specific, measurable, achievable, relevant and time-bound (SMART).
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/architecture/framework/operational-excellence/operational-readiness-and-performance-using-cloudops)"
+  - term: Recovery time objective (RTO)
+    meaning: The maximum acceptable length of time that an application can be offline after a failure. It is usually defined as part of a larger service level agreement.
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/architecture/dr-scenarios-planning-guide)"
+  - term: Recovery point objective (RPO)
+    meaning: The maximum acceptable length of time during which data might be lost from an application because of a major incident. Frequently changed data may have an RPO of minutes; less critical data, hours.
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/architecture/dr-scenarios-planning-guide)"
+  - term: Shared fate
+    meaning: "Google's approach that builds on the shared responsibility model: the provider and the customer work as an ongoing partnership to improve security, with Google taking responsibility to help customers, for example through guidance, secure deployment help and risk protection."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/architecture/framework/security/shared-responsibility-shared-fate)"
+  - term: Secure AI Framework (SAIF)
+    meaning: Google's conceptual framework that aims to give industry-wide standards for building and deploying AI responsibly. The framework's recommendations for securing AI systems are aligned with it.
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/architecture/framework/security/use-ai-securely-and-responsibly)"
+  - term: Carbon-free energy (CFE)
+    meaning: Energy from carbon-free sources. Google publishes an average hourly carbon-free energy percentage (CFE%) for each region, and the framework says to run a long-lived application in the region with the highest CFE%.
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/architecture/framework/sustainability/low-carbon-regions)"
+  - term: 4Ms best practices
+    meaning: "Google's four best practices for cutting the energy use and carbon emissions of AI and ML workloads: Model (choose purpose-built models), Machine (processors optimised for ML), Mechanization (run in the cloud) and Map (choose the cleanest locations)."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/architecture/framework/sustainability/ai-ml-energy-efficiency)"
+  - term: Gemini Cloud Assist
+    meaning: An AI-powered collaborator in Google Cloud that gives agentic guidance for designing, deploying, troubleshooting and optimising workloads. It moves teams from reactive troubleshooting towards proactive operations.
+    guides:
+      - "1.2"
+      - "5.1"
+    source: EG, [Google page](https://docs.cloud.google.com/cloud-assist/overview)
+  - term: Backup and DR Service
+    meaning: A managed service for centralised, policy-based backup and recovery of enterprise workloads that run in Google Cloud and in hybrid environments.
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/backup-disaster-recovery/docs/concepts/backup-dr)"
+  - term: Virtual Private Cloud (VPC)
+    meaning: Your own private, software-defined network that Google Cloud runs on its production infrastructure. VMs and other resources connect through it, using the subnets, routes and firewall rules you define.
+    guides:
+      - "1.3"
+    source: EG, [Google page](https://docs.cloud.google.com/vpc/docs/vpc)
+  - term: VPC Network Peering
+    meaning: Connects two VPC networks so that resources in each can talk over internal IP addresses. The networks can be in the same project, different projects or different organisations, and each side stays administered separately.
+    guides:
+      - "1.3"
+    source: EG, [Google page](https://docs.cloud.google.com/vpc/docs/vpc-peering)
+  - term: Shared VPC
+    meaning: Lets an organisation connect resources from several projects to one common VPC network, hosted in a host project, so they communicate over internal IP addresses while the network is managed centrally.
+    guides:
+      - "1.3"
+    source: EG, [Google page](https://docs.cloud.google.com/vpc/docs/shared-vpc)
+  - term: Private Service Connect
+    meaning: A Google Cloud networking capability that lets consumers reach managed services privately from inside their own VPC network, using an internal IP address in that network.
+    guides:
+      - "1.3"
+    source: EG, [Google page](https://docs.cloud.google.com/vpc/docs/private-service-connect)
+  - term: Cloud Next Generation Firewall (Cloud NGFW)
+    meaning: A distributed, cloud-native firewall service that secures Google Cloud workloads with firewall rules and policies applied to VPC networks.
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/firewall/docs/about-firewalls)"
+  - term: Cloud Load Balancing
+    meaning: Distributes user traffic across multiple instances of an application, which reduces the risk of performance problems. Google offers several types of load balancer.
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/load-balancing/docs/load-balancing-overview)"
+  - term: Model Garden
+    meaning: A library of AI and ML models in Gemini Enterprise Agent Platform where you discover, test, customise and deploy models and assets from Google and its partners.
+    guides:
+      - "1.3"
+    source: EG, [Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/model-garden/explore-models)
+  - term: AI Hypercomputer
+    meaning: An integrated supercomputing system, and Google Cloud's unified portfolio of AI infrastructure, optimised for AI and ML workloads.
+    guides:
+      - "1.3"
+    source: EG, [Google page](https://docs.cloud.google.com/ai-hypercomputer/docs/overview)
+  - term: Google Kubernetes Engine (GKE)
+    meaning: Google's managed implementation of the open source Kubernetes container orchestration platform, for deploying containerised applications on Google Cloud. It comes in Autopilot and Standard modes.
+    guides:
+      - "1.3"
+    source: EG, [Google page](https://docs.cloud.google.com/kubernetes-engine/docs/concepts/kubernetes-engine-overview)
+  - term: Cloud Run
+    meaning: A fully managed application platform for running your code, a function or a container on Google's scalable infrastructure, in any programming language.
+    guides:
+      - "1.3"
+    source: EG, [Google page](https://docs.cloud.google.com/run/docs/overview/what-is-cloud-run)
+  - term: Cloud Run functions
+    meaning: The latest version of Google's function-as-a-service, where you write just a function and it is deployed as a service on Cloud Run. Google advises moving functions from the older Cloud Functions API to Cloud Run.
+    guides:
+      - "1.3"
+    source: EG, [Google page](https://docs.cloud.google.com/run/docs/functions/comparison)
+  - term: Spot VMs
+    meaning: Compute Engine VM instances made from excess capacity, at a large discount. Google may preempt (stop or delete) them at any time, so they suit fault-tolerant work such as batch jobs.
+    guides:
+      - "1.3"
+    source: EG, [Google page](https://docs.cloud.google.com/compute/docs/instances/spot)
+  - term: Custom machine types
+    meaning: A Compute Engine option to pick your own number of vCPUs and amount of memory when no predefined machine type fits. They are available for the N and E series of the general-purpose family, and for the G2 series.
+    guides:
+      - "1.3"
+    source: EG, [Google page](https://docs.cloud.google.com/compute/docs/instances/creating-instance-with-custom-machine-type)
+  - term: Google Cloud Migration Center
+    meaning: A unified platform for moving to Google Cloud. It estimates cloud costs, discovers and assesses your existing assets, and offers tools for different migration scenarios, without changing your workloads.
+    guides:
+      - "1.4"
+    source: EG, [Google page](https://docs.cloud.google.com/migration-center/docs/migration-center-overview)
+  - term: Cloud Storage
+    meaning: Object storage for unstructured data, with high durability and global availability. Typical uses are distributing web content and storing datasets for analytics and machine learning.
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/storage/docs/introduction)"
+  - term: Filestore
+    meaning: Fully managed file servers on Google Cloud that Compute Engine VMs, GKE clusters and other clients can mount as a shared file system.
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/filestore/docs/overview)"
+  - term: Cloud SQL
+    meaning: A fully managed relational database service for MySQL, PostgreSQL and SQL Server, which removes routine database administration.
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/sql/docs/introduction)"
+  - term: Spanner
+    meaning: A database that combines relational, graph, key-value and search in one service, with virtually unlimited scale and no maintenance windows.
+    guides: []
+    source: "[Google page](https://cloud.google.com/spanner)"
+  - term: Bigtable
+    meaning: A sparsely populated table that scales to billions of rows and thousands of columns, for terabytes or petabytes of single-keyed data.
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/bigtable/docs/overview)"
+  - term: Firestore
+    meaning: A fully managed document database with multi-region replication, advanced queries, ACID transactions and a 99.999% availability SLA.
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/firestore/native/docs/overview)"
+  - term: BigQuery
+    meaning: A fully managed, serverless data platform for analysing data at scale with SQL and Python, built for analytics and AI.
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/bigquery/docs/introduction)"
+  - term: Dataflow
+    meaning: A managed service for unified stream and batch data processing at scale. You build pipelines that read from sources, transform the data and write it out, using Apache Beam.
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/dataflow/docs/overview)"
+  - term: Managed Service for Apache Spark
+    meaning: Runs open source data tools such as Apache Spark for batch processing, querying, streaming and machine learning on clusters that are quick to create and can be turned off when idle. Formerly called Dataproc on Compute Engine.
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/managed-spark/docs/concepts/clusters-overview)"
+    renamed:
+      - from: Dataproc on Compute Engine
+        to: Managed Service for Apache Spark
+  - term: Dataproc on Compute Engine
+    meaning: Now called Managed Service for Apache Spark, which covers the cluster deployment of the product.
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/managed-spark/docs/concepts/clusters-overview)"
+    renamed:
+      - from: Dataproc on Compute Engine
+        to: Managed Service for Apache Spark
+  - term: Cloud VPN
+    meaning: Securely extends your on-premises or other peer network to your VPC network through an IPsec VPN tunnel. The connection encrypts the traffic that travels between the networks.
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/network-connectivity/docs/vpn/concepts/overview)"
+  - term: Cloud Interconnect
+    meaning: Low-latency, highly available connections for reliably moving data between your network and Google Cloud. Dedicated Interconnect, a direct physical connection, is one of its types.
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/network-connectivity/docs/interconnect/concepts/overview)"
+  - term: Cloud Armor
+    meaning: Helps protect your Google Cloud deployments from distributed denial-of-service (DDoS) attacks and from application attacks such as cross-site scripting and SQL injection.
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/armor/docs/cloud-armor-overview)"
+  - term: Cloud Intrusion Detection System (Cloud IDS)
+    meaning: An intrusion detection service that detects intrusions, malware, spyware and command-and-control attacks on your network. It inspects traffic mirrored from your VMs through a Google-managed peered network.
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/intrusion-detection-system/docs/overview)"
+  - term: Compute Engine
+    meaning: Google Cloud's infrastructure-as-a-service product. It offers self-managed virtual machine and bare metal instances with Linux or Windows and durable storage options.
+    guides:
+      - "2.3"
+    source: EG, [Google page](https://docs.cloud.google.com/compute/docs/overview)
+  - term: Google Cloud VMware Engine
+    meaning: A fully managed service that runs the VMware platform in Google Cloud. It keeps operations continuous for existing VMware environments and integrates them with Google Cloud services.
+    guides:
+      - "2.3"
+    source: EG, [Google page](https://docs.cloud.google.com/vmware-engine/docs/overview)
+  - term: Managed instance groups (MIGs)
+    meaning: A group of identical Compute Engine VMs that you manage as one entity, so apps can scale and stay highly available. The other kind, an unmanaged instance group, holds VMs you manage yourself.
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/compute/docs/instance-groups)"
+  - term: VM Manager patch management
+    meaning: The Patch feature of VM Manager applies operating system patches across a set of Compute Engine VMs, because long-running VMs need regular updates against defects and vulnerabilities.
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/compute/vm-manager/docs/patch)"
+  - term: Terraform
+    meaning: HashiCorp's infrastructure-as-code tool for provisioning and managing cloud infrastructure. Its provider for Google Cloud lets you declare Google Cloud resources in configuration files.
+    guides:
+      - "2.3"
+      - "5.2"
+    source: EG, [Google page](https://docs.cloud.google.com/docs/terraform/terraform-overview)
+  - term: Direct VPC egress
+    meaning: Lets a Cloud Run service, function or job send traffic straight to a VPC network, with no Serverless VPC Access connector needed.
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/run/docs/configuring/vpc-direct-vpc)"
+  - term: Storage Transfer Service
+    meaning: Moves data between object and file storage systems, such as Amazon S3, Azure Blob Storage, on-premises storage and Cloud Storage, and from public URLs.
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/storage-transfer/docs/overview)"
+  - term: Object Lifecycle Management
+    meaning: A Cloud Storage feature that automatically manages objects by rules, for example deleting them after a time to live or moving them to a cheaper storage class to save money.
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/storage/docs/lifecycle)"
+  - term: Agent Platform
+    meaning: Gemini Enterprise Agent Platform is a unified platform to build, deploy, govern and optimise enterprise AI agents and model-based solutions, covering the AI lifecycle from foundation models to deployed agents. Formerly called Vertex AI.
+    guides:
+      - "2.4"
+    source: EG, [Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/overview)
+    examNames:
+      - Agent Platform
+    renamed:
+      - from: Vertex AI
+        to: Agent Platform
+  - term: Vertex AI
+    meaning: "Now called Agent Platform, as Google's release notes say: Vertex AI is now part of Gemini Enterprise Agent Platform."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/release-notes)"
+    examNames:
+      - Agent Platform
+    renamed:
+      - from: Vertex AI
+        to: Agent Platform
+  - term: Agent Platform Pipelines
+    meaning: A serverless service to automate, monitor and govern machine learning systems as pipelines, which orchestrates the ML lifecycle. Formerly called Vertex AI Pipelines.
+    guides:
+      - "2.4"
+    source: EG, [Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/pipelines/introduction), [Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/release-notes)
+    examNames:
+      - Agent Platform Pipelines
+    renamed:
+      - from: Vertex AI Pipelines
+        to: Agent Platform Pipelines
+  - term: Vertex AI Pipelines
+    meaning: Now called Agent Platform Pipelines.
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/release-notes)"
+    examNames:
+      - Agent Platform Pipelines
+    renamed:
+      - from: Vertex AI Pipelines
+        to: Agent Platform Pipelines
+  - term: Cloud TPU
+    meaning: Tensor Processing Units, Google's custom application-specific chips that accelerate machine learning workloads, especially training large models.
+    guides:
+      - "2.4"
+    source: EG, [Google page](https://docs.cloud.google.com/tpu/docs/intro-to-tpu)
+  - term: GPUs
+    meaning: NVIDIA graphics processing units you can attach to or get with Compute Engine machine types, to speed up machine learning, data processing and graphics-heavy workloads.
+    guides:
+      - "2.4"
+    source: EG, [Google page](https://docs.cloud.google.com/compute/docs/gpus)
+  - term: Gemini Enterprise
+    meaning: An intranet search, AI assistant and agentic platform that gives knowledge workers generative AI and agent workflows over data from across the organisation, with prebuilt connectors to common third-party apps.
+    guides:
+      - "2.5"
+    source: EG, [Google page](https://docs.cloud.google.com/gemini/enterprise/docs)
+  - term: NotebookLM
+    meaning: An AI-powered research and writing tool that summarises and extracts information from dense sources. Google's documentation describes its enterprise-ready version as Gemini Notebook Enterprise, and the page address still says notebooklm-enterprise.
+    guides:
+      - "2.5"
+    source: EG, [Google page](https://docs.cloud.google.com/gemini/enterprise/notebooklm-enterprise/docs/overview)
+  - term: Cloud Speech-to-Text
+    meaning: An API that adds Google's speech recognition to applications, so audio can be turned into text.
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/speech-to-text/docs/overview)"
+  - term: Cloud Vision API
+    meaning: An API for adding vision detection to applications, such as image labelling, face and landmark detection, optical character recognition and tagging of explicit content.
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/vision/docs/)"
+  - term: Identity and Access Management (IAM)
+    meaning: Google Cloud's fine-grained authorisation system. It lets you control who can do what on which resources, by granting roles to principals.
+    guides:
+      - "3.1"
+    source: EG, [Google page](https://docs.cloud.google.com/iam/docs/overview)
+  - term: Resource hierarchy
+    meaning: The parent-child structure of organizations, folders and projects. It centralises ownership of assets and lets access control and organization policies be inherited down the tree.
+    guides:
+      - "3.1"
+    source: EG, [Google page](https://docs.cloud.google.com/resource-manager/docs/cloud-platform-resource-hierarchy)
+  - term: Cloud Key Management Service (Cloud KMS)
+    meaning: A service to create and manage cryptographic keys, software or hardware, import existing keys, and use them in compatible Google Cloud services and in your own applications.
+    guides:
+      - "3.1"
+    source: EG, [Google page](https://docs.cloud.google.com/kms/docs/key-management-service)
+  - term: Customer-managed encryption keys (CMEK)
+    meaning: Cloud KMS keys that you create and control, which protect your data at rest in the Google Cloud services that integrate with them. They give you ownership and control of the keys.
+    guides:
+      - "3.1"
+    source: EG, [Google page](https://docs.cloud.google.com/kms/docs/cmek)
+  - term: Secret Manager
+    meaning: A service to store and manage sensitive data such as API keys, passwords and certificates, so that applications read them at run time instead of keeping them in code.
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/secret-manager/docs/overview)"
+  - term: VPC Service Controls
+    meaning: Lets you set service perimeters around Google Cloud resources, so data can be reached only from trusted networks and the risk of data exfiltration is reduced.
+    guides:
+      - "3.1"
+    source: EG, [Google page](https://docs.cloud.google.com/vpc-service-controls/docs/overview)
+  - term: Organization Policy Service
+    meaning: Gives you centralised, programmatic control over your organisation's cloud resources. An administrator sets constraints that apply across the whole resource hierarchy.
+    guides:
+      - "3.1"
+    source: EG, [Google page](https://docs.cloud.google.com/organization-policy/overview)
+  - term: Hierarchical firewall policies
+    meaning: Cloud NGFW firewall policies that can be attached at the organisation or folder level, so rules set once apply to every VPC network below that node. Policies can also be global, regional or system policies.
+    guides:
+      - "3.1"
+    source: EG, [Google page](https://docs.cloud.google.com/firewall/docs/firewall-policies-overview)
+  - term: Cloud Audit Logs
+    meaning: Logs that Google Cloud services write to record administrative activity and resource access, so you can answer who did what, where and when.
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/logging/docs/audit)"
+  - term: Context-aware access
+    meaning: Attribute-based access control that organisation administrators define with Access Context Manager, so access to projects and resources depends on attributes such as device and request context.
+    guides:
+      - "3.1"
+    source: EG, [Google page](https://docs.cloud.google.com/access-context-manager/docs/overview)
+  - term: Identity-Aware Proxy (IAP)
+    meaning: A central authorisation layer for applications reached over HTTPS. Users reach a protected app only through the proxy and only with the right IAM role, so no VPN is needed.
+    guides:
+      - "3.1"
+    source: EG, [Google page](https://docs.cloud.google.com/iap/docs/concepts-overview)
+  - term: Service account impersonation
+    meaning: When an authenticated principal, such as a user or another service account, authenticates as a service account to gain that service account's permissions.
+    guides:
+      - "3.1"
+    source: EG, [Google page](https://docs.cloud.google.com/iam/docs/service-account-impersonation)
+  - term: Chrome Enterprise Premium
+    meaning: "Adds secure enterprise browsing and zero-trust access to Chrome: data loss prevention for copy, paste, download and print, phishing and malware protection, and context-aware access controls based on identity, device posture and location."
+    guides:
+      - "3.1"
+    source: EG, [Google page](https://docs.cloud.google.com/chrome-enterprise-premium/docs/overview)
+  - term: Workload Identity Federation
+    meaning: Lets workloads on premises, on other clouds or in pipelines such as GitHub and GitLab access Google Cloud with federated identities instead of long-lived service account keys.
+    guides:
+      - "3.1"
+    source: EG, [Google page](https://docs.cloud.google.com/iam/docs/workload-identity-federation)
+  - term: Binary Authorization
+    meaning: A product for software supply-chain security. It enforces that only container images that conform to your policy are deployed to supported platforms such as GKE and Cloud Run, and can monitor running images.
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/binary-authorization/docs/overview)"
+  - term: Model Armor
+    meaning: A service that screens LLM prompts and responses to prevent malicious input, protect sensitive data and enforce AI safety policies, on Google Cloud or elsewhere.
+    guides:
+      - "3.1"
+    source: EG, [Google page](https://docs.cloud.google.com/model-armor/overview)
+  - term: Sensitive Data Protection
+    meaning: Helps you discover, classify and de-identify sensitive data inside and outside Google Cloud.
+    guides:
+      - "3.1"
+    source: EG, [Google page](https://docs.cloud.google.com/sensitive-data-protection/docs/sensitive-data-protection-overview)
+  - term: Assured Workloads
+    meaning: Lets organisations in regulated sectors configure a sovereign data and access boundary, with data residency, access and personnel controls, for sensitive workloads in the cloud.
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/assured-workloads/docs/overview)"
+  - term: Cloud Build
+    meaning: A service that runs your builds on Google Cloud. It imports source code from repositories or Cloud Storage, runs the build you specify and produces artifacts such as Docker containers or Java archives.
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/build/docs/overview)"
+  - term: Cloud Deploy
+    meaning: A managed service that automates delivery of your applications to a series of target environments in a defined promotion sequence. A release moves through a delivery pipeline.
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/deploy/docs/overview)"
+  - term: Artifact Registry
+    meaning: A single place to store and manage your packages and Docker container images, as an integrated part of Google Cloud.
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/artifact-registry/docs/overview)"
+  - term: Disaster recovery
+    meaning: The planning process for restoring service after a disaster. Google's planning guide describes what you need to know to design and implement a disaster recovery plan in Google Cloud.
+    guides:
+      - "4.1"
+    source: EG, [Google page](https://docs.cloud.google.com/architecture/dr-scenarios-planning-guide)
+  - term: Cost optimization
+    meaning: "The Well-Architected Framework pillar about keeping the cost of Google Cloud workloads under control. Why it matters: Cost optimization matters on the exam because a scenario that asks for the cheapest design that still meets the stated requirements is answered by weighing cost against the other pillars, never by cost alone."
+    guides:
+      - "1.1"
+      - "4.2"
+    source: EG, [Google page](https://docs.cloud.google.com/architecture/framework/cost-optimization)
+  - term: Cloud Billing budgets
+    meaning: Budgets and budget alerts that let you monitor all your Google Cloud charges in one place and avoid surprises on the bill. Alerts-only budgets track spend, and spend cap budgets can be set on a project where the service supports it.
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/billing/docs/how-to/budgets)"
+  - term: Apigee
+    meaning: Google Cloud's native API management platform, used to build, manage and secure APIs at any scale. It offers high-performance API proxies.
+    guides:
+      - "5.1"
+    source: EG, [Google page](https://docs.cloud.google.com/apigee/docs/api-platform/get-started/what-apigee)
+  - term: Cloud Shell
+    meaning: An interactive shell environment for Google Cloud, in your browser. The Google Cloud CLI and other utilities come pre-installed. Its terminal is the Cloud Shell Terminal.
+    guides:
+      - "5.2"
+    source: EG, [Google page](https://docs.cloud.google.com/shell/docs)
+  - term: Cloud Shell Editor
+    meaning: A browser-based IDE to develop, build and debug Google Cloud applications, with source control, language tooling and access to the Cloud Shell terminal.
+    guides:
+      - "5.2"
+    source: EG, [Google page](https://docs.cloud.google.com/shell/docs/editor-overview)
+  - term: Cloud Code
+    meaning: IDE extensions that support the full development cycle of Kubernetes and Cloud Run applications, from templates to running the finished app.
+    guides:
+      - "5.2"
+    source: EG, [Google page](https://docs.cloud.google.com/code/docs)
+  - term: gcloud CLI
+    meaning: The command-line tool set of the Google Cloud CLI, for creating and managing Google Cloud resources and performing common platform tasks.
+    guides:
+      - "5.2"
+    source: EG, [Google page](https://docs.cloud.google.com/sdk/gcloud)
+  - term: bq
+    meaning: The Python-based command-line tool for BigQuery, used for example to create datasets, load data and query tables.
+    guides:
+      - "5.2"
+    source: EG, [Google page](https://docs.cloud.google.com/bigquery/docs/quickstarts/load-data-bq)
+  - term: gsutil
+    meaning: The older command-line tool for Cloud Storage. Google says it is not the recommended CLI and tells you to use gcloud storage commands in the Google Cloud CLI instead.
+    guides:
+      - "5.2"
+    source: EG, [Google page](https://docs.cloud.google.com/storage/docs/gsutil)
+  - term: Cloud emulators
+    meaning: Local emulators that set up your development environment so you can test against services such as Bigtable, Spanner, Pub/Sub and Firestore without using the real service. They are started through the gcloud emulators command group.
+    guides:
+      - "5.2"
+    source: EG, [Google page](https://docs.cloud.google.com/sdk/gcloud/reference/beta/emulators)
+  - term: Cloud Client Libraries
+    meaning: Libraries that let you call Google Cloud APIs in each supported language's idiomatic style, with less boilerplate code. Google recommends them.
+    guides:
+      - "5.2"
+    source: EG, [Google page](https://docs.cloud.google.com/apis/docs/cloud-client-libraries)
+  - term: Database Migration Service
+    meaning: A managed service to migrate your data to Google Cloud, supporting migrations to Cloud SQL and AlloyDB for PostgreSQL.
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/database-migration/docs/overview)"
+  - term: Operational excellence pillar
+    meaning: "The Well-Architected Framework pillar about running workloads smoothly and efficiently day to day. Why it matters: Operational excellence matters on the exam because scenarios about deploying, monitoring, handling incidents and changing systems safely are answered from this pillar, and the exam guide names it directly in section 6.1."
+    guides:
+      - "6.1"
+    source: EG, [Google page](https://docs.cloud.google.com/architecture/framework/operational-excellence)
+  - term: Google Cloud Observability
+    meaning: A set of services, including monitoring, logging and tracing, that help you understand the behaviour, health and performance of your applications, agentic applications included.
+    guides:
+      - "6.2"
+    source: EG, [Google page](https://docs.cloud.google.com/stackdriver/docs)
+  - term: Cloud Monitoring
+    meaning: Collects, stores and analyses metric data to show how your applications and Google Cloud services behave and perform. It collects metrics for most Google Cloud services automatically and offers dashboards, queries and alerts.
+    guides:
+      - "6.2"
+    source: EG, [Google page](https://docs.cloud.google.com/monitoring/docs/monitoring-overview)
+  - term: Cloud Logging
+    meaning: A real-time log-management system with storage, search, analysis and monitoring support. It collects log data automatically from Google Cloud resources, and from your applications and on-premises resources.
+    guides:
+      - "6.2"
+    source: EG, [Google page](https://docs.cloud.google.com/logging/docs/overview)
+  - term: Cloud Trace
+    meaning: A distributed tracing system that tracks request latency and helps you find performance bottlenecks across services, including generative AI applications.
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/trace/docs/overview)"
+  - term: Cloud Profiler
+    meaning: Continuously measures how your production code uses resources such as CPU and memory, because performance in production is hard to reproduce in test environments.
+    guides:
+      - "6.2"
+    source: EG, [Google page](https://docs.cloud.google.com/profiler/docs/about-profiler)
+  - term: Alerting policies
+    meaning: Cloud Monitoring policies that detect application and infrastructure problems by evaluating metric, log or SQL query results. When data meets your conditions, an alert is created and notifications are sent.
+    guides:
+      - "6.2"
+    source: EG, [Google page](https://docs.cloud.google.com/monitoring/alerts)

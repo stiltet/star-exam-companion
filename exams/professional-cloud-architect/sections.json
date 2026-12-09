@@ -1,0 +1,50 @@
+[
+  {
+    "id": "1",
+    "title": "Designing and planning a cloud solution architecture",
+    "weight": 25,
+    "studySections": [
+      "designing-planning"
+    ]
+  },
+  {
+    "id": "2",
+    "title": "Managing and provisioning a cloud solution infrastructure",
+    "weight": 17.5,
+    "studySections": [
+      "managing-provisioning"
+    ]
+  },
+  {
+    "id": "3",
+    "title": "Designing for security and compliance",
+    "weight": 17.5,
+    "studySections": [
+      "security-compliance"
+    ]
+  },
+  {
+    "id": "4",
+    "title": "Analyzing and optimizing technical and business processes",
+    "weight": 15,
+    "studySections": [
+      "technical-business-processes"
+    ]
+  },
+  {
+    "id": "5",
+    "title": "Managing implementation",
+    "weight": 12.5,
+    "studySections": [
+      "managing-implementation"
+    ]
+  },
+  {
+    "id": "6",
+    "title": "Ensuring solution and operations excellence",
+    "weight": 12.5,
+    "studySections": [
+      "operations-excellence"
+    ]
+  }
+]

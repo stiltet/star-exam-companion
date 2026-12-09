@@ -1,29 +1,29 @@
 {
+  "schemaVersion": 2,
   "id": "agentic-architect",
   "title": "Professional Agentic Architect",
-  "certification": "Google Cloud Professional Agentic Architect",
   "description": "Google Cloud's certification for technical practitioners who design and manage autonomous, AI-driven agentic workflows, weighing reliability, performance, cost, security and scalability. About 80 multiple-choice questions in 3 hours, then hands-on labs in Google Skills for those who pass.",
+  "language": "en",
+  "kind": "certification",
+  "visibility": "public",
+  "officialSources": "The vendor's own certification pages, exam guide, study guide, course text and product documentation.",
+  "vendor": "google",
+  "certification": {
+    "name": "Google Cloud Professional Agentic Architect",
+    "examPage": "https://cloud.google.com/learn/certification/agentic-architect",
+    "examGuide": "https://services.google.com/fh/files/misc/professional_agentic_architect_exam_guide_english.pdf",
+    "learningPath": "https://www.skills.google/paths/4525"
+  },
   "unnumberedLabel": "Tools in scope",
   "notice": "Unfinished: Read Aloud reads the eight courses of the learning path from private copies saved on the server.",
-  "examPage": "https://cloud.google.com/learn/certification/agentic-architect",
-  "examGuide": "https://services.google.com/fh/files/misc/professional_agentic_architect_exam_guide_english.pdf",
-  "exam": {
-    "questions": 80,
-    "minutes": 180
-  },
-  "learningPath": "https://www.skills.google/paths/4525",
-  "reading": true,
   "links": [
     {
       "label": "LEARNING PATH",
       "href": "https://www.skills.google/paths/4525"
     }
   ],
-  "sectionOf": {
-    "low-code": "1",
-    "coding-agents": "2",
-    "custom-agents": "3",
-    "evaluate-deploy": "4",
-    "security-governance": "5"
+  "practice": {
+    "questions": 80,
+    "minutes": 180
   }
 }

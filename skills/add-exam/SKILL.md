@@ -38,16 +38,19 @@ is always visible.
    Keep the JSON it prints. It holds the path's title, its address and its courses, numbered in Google's order, each marked private.
 
 4. **Create the exam folder.** The format is in `docs/exams.md`. Write these files in `exams/<id>/`:
-   - `exam.json`: `id`, `title` (the exam's short name), `certification` (its full name), `description` (one or two sentences from the
-     certification page), `unnumberedLabel` (the exam guide's own label for tools in scope, or "Tools in scope"), `examPage`, `examGuide`,
-     `learningPath` (the path's address), `exam` with `questions` and `minutes`, `reading` set to `true`, `links` with one entry
-     `{ "label": "LEARNING PATH", "href": <the path's address> }`, and `sectionOf` as `{}`.
-   - `courses.json`: the JSON from step 3 without its top-level `title` field (each course keeps its own `title`).
-   - `sections.md`: the exam guide's sections, one line each, `Section N (title, ~X%)`, with the header another exam's file has.
+   - `exam.json`: `schemaVersion` `2`, `id`, `title` (the exam's short name), `description` (one or two sentences from the
+     certification page), `language` `"en"`, `kind` `"certification"`, `visibility` `"public"`, `officialSources` (the vendor's own
+     certification pages, exam guide, study guide, course text and documentation), `vendor` `"google"`, `certification` with `name` (its
+     full name), `examPage`, `examGuide` and `learningPath` (the path's address), `unnumberedLabel` (the exam guide's own label for tools
+     in scope, or "Tools in scope"), `practice` with `questions` and `minutes`, and `links` with one entry
+     `{ "label": "LEARNING PATH", "href": <the path's address> }`.
+   - `reading.json`: the JSON from step 3 without its top-level `title` field (each course keeps its own `title`).
+   - `sections.json`: the exam guide's sections, `[{ "id": "1", "title": ..., "weight": X, "studySections": [] }]`, one per section.
+   - `sources.json`: `[]` (step 8 lists each source a glossary entry cites).
    - `terms.txt`: only the comment lines another exam's file starts with (step 8 fills it).
    - `scenes.json`: `[]` (step 8 fills it).
    - `study.json`: `{ "sections": [], "questions": [] }` (step 8 fills it).
-   - `glossary.md`: the header another exam's `glossary.md` has, up to its table header, with no rows (step 8 fills it).
+   - `glossary.yaml`: `entries: []` (step 8 fills it).
 
 5. **Capture every lesson.** Name the new exam, so only it is crawled:
 
@@ -60,7 +63,7 @@ is always visible.
    `capture-reading` skill and run it again.
 
 6. **Move the courses with nothing to read.** The report marks a course with `–` and `no readable lessons` when it holds only labs,
-   videos and quizzes. For each one, move its entry from `courses` to a `noReading` list in `courses.json`: keep its `id`, `template`
+   videos and quizzes. For each one, move its entry from `courses` to a `noReading` list in `reading.json`: keep its `id`, `template`
    and `title`, drop `provider`, and add `why` with this sentence: `This course is hands-on labs, videos and quizzes on Google Skills.
    It has no reading text to read aloud. Open the course on Google Skills.` Read Aloud then lists the course in its place, marked as
    having no text, and it no longer keeps the Unfinished notice up.
@@ -90,16 +93,17 @@ is always visible.
    from memory. Stage 1 is reading the sources: fetch the exam guide PDF and the pages it points to with `curl`, and use the captured
    lessons only to learn what to look up, never as text to copy.
 
-   1. **Sections and facts.** `sections.md` and `exam.json` already hold the guide's sections, weights, questions and minutes from step 2.
-      Check that the weights add up to 100. `sectionOf` in `exam.json` maps each study section id and topic id (stage 5) to its exam
-      section number, such as `"google-cloud-offerings": "2"`; fill it as stage 5 creates the ids. Example: its `sections.md` and `exam.json`.
+   1. **Sections and facts.** `sections.json` and `exam.json` already hold the guide's sections, weights, questions and minutes from step 2.
+      Check that the weights add up to 100. `studySections` in `sections.json` lists the study section ids (stage 5) that belong to each
+      exam section, such as `["google-cloud-offerings"]`; fill it as stage 5 creates the ids. Example: its `sections.json` and `exam.json`.
    2. **Terms.** `terms.txt` lists every term the exam guide names, one per line, spelled as the guide spells it, under its header
       comments. Example: its `terms.txt`. Take the terms from the guide's section bullets, and from the study guide's own headings where the guide
       has no bullets, never from memory.
-   3. **Glossary.** `glossary.md` gets one row per term: `| Term | meaning | guide section | source |`, grouped under one heading per
-      exam section, with the source keys explained in its header (study guide with page, exam guide, a documentation page, a course). A
-      meaning is one or two sentences in your own words from that source. A product that Google renamed gets two rows, each pointing to the
-      other with `**Renamed:** Old => New.` and the date checked. Example: its `glossary.md`. Every term in `terms.txt` needs a row.
+   3. **Glossary.** `glossary.yaml` gets one entry per term: `term`, `meaning`, `guides` (the exam-guide section numbers) and `source`.
+      Each source key (study guide with page, exam guide, a documentation page, a course) is listed in `sources.json` with its title and
+      address. A meaning is one or two sentences in your own words from that source. A product that Google renamed gets two entries,
+      each with `renamed: [{ from: Old, to: New }]`; set `validated` to the date checked. Example: its `glossary.yaml`. Every term in
+      `terms.txt` needs an entry.
    4. **Voice scenes.** `scenes.json` gets scenes that each make one decision with one binding constraint: `id`, `correct` (a glossary
       term), three `distractors` (other glossary terms), `scene`, `constraint`, optionally `guide` and `course`. A scene never names its own
       answer. Every term in `terms.txt` must be the correct answer of at least one scene, so write the scenes for the terms in order until

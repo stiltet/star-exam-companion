@@ -65,7 +65,7 @@ colours and the wordmark in the page's text colour, to name the exam the app pre
 not imply any relationship with Google, and it is not covered by the MIT licence.
 
 Google's exam guide, study guide and product documentation are cited and linked from each exam's
-`glossary.md` and `sections.md`; they are not included here. Many glossary meanings are short summaries of
+`glossary.yaml` and `sections.json`; they are not included here. Many glossary meanings are short summaries of
 Google's study guide and documentation, each with its source; Google keeps all rights in its own
 text, and this licence does not cover it.
 

@@ -12,7 +12,7 @@ Adding an exam means adding a folder. No code changes. The steps for a pull requ
 [end of this page](#add-an-exam-with-a-pull-request).
 
 The `/add-exam <exam name>` skill ([`../skills/add-exam/SKILL.md`](../skills/add-exam/SKILL.md)) does the folder and the lesson
-capture for you: it reads the exam's Google Skills learning path with `pnpm reading:path <address>`, writes `courses.json`
+capture for you: it reads the exam's Google Skills learning path with `pnpm reading:path <address>`, writes `reading.json`
 in Google's order, captures every lesson and checks the result. It then writes the quiz content (terms, glossary, scenes, study
 topics and practice questions) from the exam guide and Google's pages, in stages that each end with `node --test`. Nothing is
 invented: content with no official source is left out and named in the exam's `homeNotice` and `notice`.
@@ -21,16 +21,21 @@ invented: content with no official source is left out and named in the exam's `h
 
 | File | What it holds |
 |---|---|
-| `exam.json` | `id` (the folder name), `title`, `certification`, `description` (a short description, shown on the home page above Exam Structure), `keywords` (optional: extra search keywords for the page metadata), `unnumberedLabel` (the Glossary and Flashcards group for a term the guide does not number, such as "Study guide"), `homeNotice` (optional: a plain statement that the exam is unfinished, shown as a yellow note on Home and on each of Study, Practice, Practice exam, Glossary, Flashcards and Voice quiz whose data the exam does not have yet), `notice` (optional: the same statement for the online demo's Read Aloud page; an exam with a `notice` may have no glossary rows; the local Read Aloud page computes its own note from the courses it can read), `examPage`, `examGuide`, `learningPath` (Google's official learning path, the home page button), `exam` (the Practice exam's `questions` and `minutes`, as the real exam's), `reading`, `links` (extra footer links), `notAsked` (optional: glossary terms no scene asks), and `sectionOf`, which maps each study section id in `study.json` to its exam-guide section number. |
-| `glossary.md` | One term per row, each with its source: an official Google page or document. Never invent a definition. The header explains the row format; copy an existing exam's. |
-| `sections.md` | The exam sections and their weights, one line each: `Section N (title, ~X%)`. |
-| `terms.txt` | Every term the exam guide names, one per line. The validator checks each has a glossary row and is the answer to a voice scene, even if it is listed in `notAsked`. |
+| `exam.json` | `schemaVersion` (2), `id` (the folder name), `title`, `description` (a short description, shown on the home page above Exam Structure), `language` (a language tag such as `en`), `kind` (`certification`, `course`, `school`, `notes` or `other`), `visibility` (`public`; a private exam lives outside the repository), `officialSources` (what counts as official for this exam's subject), `vendor` (optional), `certification` (optional: `name` and the https links `examPage`, `examGuide` and `learningPath`, the last being the home page button), `keywords` (optional: extra search keywords for the page metadata), `unnumberedLabel` (the Glossary and Flashcards group for a term the guide does not number, such as "Study guide"), `homeNotice` (optional: a plain statement that the exam is unfinished, shown as a yellow note on Home and on each of Study, Practice, Test exam, Glossary, Flashcards and Voice quiz whose data the exam does not have yet), `notice` (optional: the same statement for the online demo's Read Aloud page; an exam with a `notice` may have no glossary entries; the local Read Aloud page computes its own note from the courses it can read), `links` (extra footer links, https only), `notAsked` (optional: glossary terms no scene asks), and `practice` (the Test exam's `questions` and `minutes`, as the real exam's). A key that is not listed is refused. |
+| `sections.json` | The exam sections: `[{ id, title, weight, studySections }]`. `id` is the exam-guide section number, `weight` its share in percent (give every section one or none; none splits the exam equally), and `studySections` the ids of the study sections in `study.json` that belong to it. |
+| `sources.json` | The sources a glossary entry can cite: `[{ id, title, url, licence? }]`. An entry's `source` starts with one of these ids (`SG p.3` cites `SG`), or holds a link in parentheses. |
+| `glossary.yaml` | `validated` (the day the whole glossary was last read against its sources) and `entries`: one per term, `{ term, meaning, guides, source, examNames?, renamed? }`, each with its source: an official page or document. Never invent a definition. `renamed` lists `{ from, to }` pairs, so a renamed product's two entries point at each other. |
+| `terms.txt` | Every term the exam guide names, one per line. The validator checks each has a glossary entry and is the answer to a voice scene, even if it is listed in `notAsked`. |
 | `scenes.json` | The voice quiz's questions: `id`, `correct`, `distractors` (three), `scene`, `constraint`, and optionally `guide` and `course`. |
-| `courses.json` | Only when `reading` is true: the learning path's courses for Read Aloud, below. |
+| `reading.json` | Only for an exam with a course to read aloud: `source` (the vendor module that reads it) and the learning path's courses for Read Aloud, below. |
 | `study.json` | `sections` (the Study pages: topics, study Q and A, official docs) and `questions` (the written practice questions). |
 
-`reading` is `true` for an exam that has an official course to read aloud, and then the exam
-needs `courses.json`: `{ path, bundleBase, courses: [{ id, template, title, provider?, folder?, format? }] }`. `path` is
+Every file is checked against a zod schema (`quiz/lib/exam-schema.ts`) when the exam loads, and an error names the file and the
+place, such as `Exam sample: study.json questions.0: correctIndex is past the last option`. An exam folder without a `schemaVersion`
+(format 1: `glossary.yaml`, `sections.json`, `reading.json`) still loads; `quiz/lib/exam-migrate.ts` turns one into the files above.
+
+An exam that has an official course to read aloud has a `reading.json`:
+`{ source, path, bundleBase, courses: [{ id, template, title, provider?, folder?, format? }] }`. `path` is
 the learning path on Google Skills, `bundleBase` is the public Google Cloud Storage folder that
 holds public courses' text, and each course gives its Skills number (`template`) and, unless it uses
 the private provider, its folder there. `provider` is omitted for public Google bundles or set to
@@ -47,12 +52,12 @@ a copy, and a later crawl cannot bring back text Google has stopped listing, so 
 from a run that walked the whole course from a lesson list whose card count had settled, with no lesson-like card left unread (untitled, a card of a known reading type whose link is not a lesson page, or a lesson link on a card that is not one of the known reading types), under the current listing rule, and it never prunes a course that lists no lessons. A card of an unknown type with no lesson link is not counted: it cannot hold a saved copy, and counting it would stop courses with new kinds of lab or quiz from ever being pruned. The crawl also keeps a per-course manifest of titles, addresses and
 hashes beside the readings, never text. The README's "Private course readings" section describes it, and
 [`../skills/capture-reading/SKILL.md`](../skills/capture-reading/SKILL.md) has the steps. A new exam needs no change to
-either: the courses come from its `courses.json` entries with `"provider": "private"`.
-`courses.json` may also hold `noReading`: `[{ id, template, title, why }]`, the path's courses that have no text to read
+either: the courses come from its `reading.json` entries with `"provider": "private"`.
+`reading.json` may also hold `noReading`: `[{ id, template, title, why }]`, the path's courses that have no text to read
 (a lab or video course, say). Read Aloud lists them in the one course list, in course order with the readable courses, each marked "No text to read aloud" with its `why`;
 opening one shows `why` and a link to the course on Google Skills. Say in `why` only what its Skills page shows: a lab or video course lists no readings, and a course whose readings sit behind a login says so. Their ids continue after the readable courses' ids.
 `format` is absent for a course stored as four JSON files, and `"rise"` for one Google stores as a single
-`runtime-data.js` (its `folder` then ends where that file is, such as `T-XXXX/v1.0.0/EN`). A scene's optional `course` names one of those ids. An exam with no course to read sets it `false`: its Read Aloud page then says so and links to the learning path, rather than disappearing.
+`runtime-data.js` (its `folder` then ends where that file is, such as `T-XXXX/v1.0.0/EN`). A scene's optional `course` names one of those ids. An exam with no course to read has no `reading.json`: its Read Aloud page then says so and links to the learning path, rather than disappearing.
 
 ### Shapes of the data files
 
@@ -61,21 +66,21 @@ opening one shows `why` and a link to the course on Google Skills. Say in `why` 
 it) and optionally `guide` and `course`. The scene's section comes from the `Guide` column of the
 correct term's glossary row. A term whose row has "—" there needs `"guide": "3.1"` (its exam-guide
 section) on every scene that asks it, or the exam test fails with "its guide section is not in
-sections.md".
+sections.json".
 
 `study.json` is `{ sections, questions }`:
 
 - `sections`: one per exam section, `{ id, title, weight, description, topics }`. Each topic is
   `{ id, title, officialDocs: [{ title, url }], concepts, examFocus, traps, studyQA }`, where
-  `studyQA` is `[{ question, answer, officialSource }]`. Every `id` is a key of `sectionOf` in
-  `exam.json`.
+  `studyQA` is `[{ question, answer, officialSource }]`. Every `id` is listed in the `studySections` of a section in
+  `sections.json`.
 - `questions`: the written practice questions, `{ id, sectionId, topicId, question, options` (four),
   `correctIndex, explanation, whyOthersWrong` (three, one per wrong option)`, officialDoc,
   difficulty }`. Build each from facts a topic already cites.
 
 ## The rules an exam follows
 
-- Every glossary row names an official source, and a changed row is checked against that page.
+- Every glossary entry names an official source, and a changed row is checked against that page.
 - A scene never names its own answer, and each answer is a glossary term.
 - Section weights add up to 100.
 - Google's course text, PDFs and logos are not copied in.
@@ -129,10 +134,10 @@ You need git and [Node 22](https://nodejs.org) with pnpm. No app code changes, o
    ```
 
 3. **Fill in the files**, from the table above. Start with `exam.json` (names, links, the exam's real
-   length) and `sections.md` (the exam guide's sections and their weights). Then write the glossary,
+   length) and `sections.json` (the exam guide's sections and their weights). Then write the glossary,
    the scenes and the study topics from Google's own exam guide and documentation. `id` in
-   `exam.json` must be the folder name. If the exam has no official course to read aloud, set
-   `reading` to `false` and delete `courses.json`.
+   `exam.json` must be the folder name. If the exam has no official course to read aloud, delete
+   `reading.json`.
 4. **Check it.** Install, then run the tests. The exam test names the file and row that breaks a rule:
 
    ```bash
@@ -165,7 +170,7 @@ You need git and [Node 22](https://nodejs.org) with pnpm. No app code changes, o
       checked against that page.
 - [ ] Scenes are decisions with one binding constraint. A scene never names its own answer, and the
       three wrong options are real terms from the glossary.
-- [ ] `sections.md` weights add up to 100, and `terms.txt` lists every term the exam guide names.
+- [ ] `sections.json` weights add up to 100, and `terms.txt` lists every term the exam guide names.
 - [ ] No copied course text, PDFs or logos. Short summaries in your own words, with links.
 - [ ] `node --test` passes.
 - [ ] No names, contact details, scores or other personal data in any file.

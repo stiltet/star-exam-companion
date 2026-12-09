@@ -1,0 +1,1225 @@
+validated: 2026-12-02
+entries:
+  - term: Artificial intelligence (AI)
+    meaning: Building machines that do tasks that usually need human intelligence, such as learning, problem-solving and decision-making.
+    guides:
+      - "1.1"
+    source: SG p.3
+  - term: Machine learning (ML)
+    meaning: A subfield of AI where machines learn from data to perform specific tasks.
+    guides:
+      - "1.1"
+    source: SG p.3
+  - term: Deep learning
+    meaning: A subset of ML that uses neural networks with many layers to find complex patterns in data.
+    guides:
+      - "1.1"
+    source: SG p.3
+  - term: Generative AI
+    meaning: An application of ML that creates new content. It can create, summarise, discover and automate.
+    guides:
+      - "1.1"
+    source: SG p.3
+  - term: Natural language processing (NLP)
+    meaning: Uses machine learning to reveal the structure and meaning of text, for example to pull out people, places and events or read sentiment.
+    guides:
+      - "1.1"
+    source: NLP page
+  - term: Foundation model
+    meaning: A very large model pre-trained on an enormous, diverse dataset and adaptable to many tasks. The basis of gen AI.
+    guides:
+      - "1.1"
+    source: SG p.3, MLG
+  - term: Multimodal foundation model
+    meaning: A foundation model that can process and generate different types of data, such as text, images and code, at the same time.
+    guides:
+      - "1.1"
+    source: SG p.3
+  - term: Large language model (LLM)
+    meaning: A foundation model designed to understand and generate human language.
+    guides:
+      - "1.1"
+    source: SG p.3
+  - term: Diffusion model
+    meaning: A family of ML models for generating images, inspired by thermodynamics. They underpin many image generation tools on Google Cloud; Imagen is one.
+    guides:
+      - "1.1"
+    source: Course, SG p.4
+  - term: Prompt
+    meaning: The instruction or input you give a model to get the output you want.
+    guides:
+      - "1.1"
+    source: SG p.3
+  - term: Prompt engineering
+    meaning: Writing effective prompts to get the most out of a model and tailor its answers. Changes the input, not the model.
+    guides:
+      - "1.1"
+      - "3.2"
+    source: SG p.3
+  - term: Prompt tuning
+    meaning: A parameter-efficient tuning method that learns a prefix, which the system prepends to the actual prompt. Most versions add it only at the input layer.
+    guides:
+      - "1.1"
+    source: MLG
+  - term: Context window
+    meaning: The amount of text the model can consider.
+    guides:
+      - "1.1"
+    source: SG p.9
+  - term: Supervised learning
+    meaning: Trains models on labeled data to predict outputs for new inputs.
+    guides:
+      - "1.1"
+    source: SG p.3
+  - term: Unsupervised learning
+    meaning: Uses unlabeled data to find natural groupings and patterns.
+    guides:
+      - "1.1"
+    source: SG p.3
+  - term: Reinforcement learning
+    meaning: Learns through interaction and feedback, maximising rewards and minimising penalties.
+    guides:
+      - "1.1"
+    source: SG p.3
+  - term: Data ingestion and preparation
+    meaning: "ML lifecycle stage: collect, clean and transform raw data into a usable format."
+    guides:
+      - "1.1"
+    source: SG p.4
+  - term: Model training
+    meaning: "ML lifecycle stage: create the model from data."
+    guides:
+      - "1.1"
+    source: SG p.4
+  - term: Model deployment
+    meaning: "ML lifecycle stage: make a trained model available for use."
+    guides:
+      - "1.1"
+    source: SG p.4
+  - term: Model management
+    meaning: "ML lifecycle stage: manage and maintain models over time."
+    guides:
+      - "1.1"
+    source: SG p.4
+  - term: Gen AI use cases
+    meaning: "What gen AI can do for a business: create, summarise, discover and automate. Exam guide examples: text, image, code and video generation, data analysis, personalised user experience."
+    guides:
+      - "1.1"
+      - "4.1"
+    source: EG, SG p.3
+  - term: Create
+    meaning: "A use of gen AI: generate new content."
+    guides:
+      - "1.1"
+    source: SG p.3
+  - term: Summarize
+    meaning: "A use of gen AI: condense information into concise summaries."
+    guides:
+      - "1.1"
+    source: SG p.3
+  - term: Discover
+    meaning: "A use of gen AI: find information at the right time."
+    guides:
+      - "1.1"
+    source: SG p.3
+  - term: Automate
+    meaning: "A use of gen AI: automate tasks that used to be manual."
+    guides:
+      - "1.1"
+    source: SG p.3
+  - term: Modality
+    meaning: "A model-choice factor: pick a model whose input and output data types (text, images, audio, video) match what the application needs."
+    guides:
+      - "1.1"
+    source: SG p.10
+  - term: Performance
+    meaning: "A model-choice factor: the model's accuracy, speed and efficiency. Weigh it against cost."
+    guides:
+      - "1.1"
+    source: SG p.10
+  - term: Availability and reliability
+    meaning: "A model-choice factor: the model is consistently available and performs reliably under load. Consider uptime guarantees, redundancy and disaster recovery."
+    guides:
+      - "1.1"
+    source: SG p.10
+  - term: Security
+    meaning: "A model-choice factor in the exam guide: how well the model and its platform protect your data and meet your security needs. Exam-guide term; the study guide does not define it."
+    guides:
+      - "1.1"
+    source: EG
+  - term: Customization
+    meaning: "A model-choice factor: how specialised the AI needs to be. Fine-tuning is one way to customise a model."
+    guides:
+      - "1.1"
+    source: SG p.10, EG
+  - term: Cost
+    meaning: "A model-choice factor: trade performance against cost; a bigger context window also costs more to compute. Budget is part of a project's resources."
+    guides:
+      - "1.1"
+      - "1.2"
+    source: SG p.10, EG
+  - term: Structured data
+    meaning: Organised and easy to search, often stored in relational databases.
+    guides:
+      - "1.2"
+    source: SG p.4
+  - term: Unstructured data
+    meaning: Has no predefined structure and needs sophisticated analysis.
+    guides:
+      - "1.2"
+    source: SG p.4
+  - term: Labeled data
+    meaning: Data with tags such as a name, type or number.
+    guides:
+      - "1.2"
+    source: SG p.3
+  - term: Unlabeled data
+    meaning: Raw data with no tags, such as unorganised photos or audio recordings.
+    guides:
+      - "1.2"
+    source: SG p.3
+  - term: Quality data
+    meaning: Accurate, complete, consistent and relevant.
+    guides:
+      - "1.2"
+    source: SG p.4
+  - term: Accessible data
+    meaning: Readily available, usable and in the right format for training.
+    guides:
+      - "1.2"
+    source: SG p.4
+  - term: Infrastructure layer
+    meaning: "The core computing for gen AI: servers, GPUs, TPUs and the software to store and run models."
+    guides:
+      - "1.3"
+    source: SG p.4
+  - term: Model layer
+    meaning: The algorithm trained on vast data that generates content, translates and answers questions.
+    guides:
+      - "1.3"
+    source: SG p.4
+  - term: Platform layer
+    meaning: APIs, data management and model deployment tools. Bridges models and agents.
+    guides:
+      - "1.3"
+    source: SG p.4
+  - term: Agent layer
+    meaning: Software that learns how best to reach a goal from its inputs and the tools it has.
+    guides:
+      - "1.3"
+    source: SG p.4
+  - term: Application layer
+    meaning: The user-facing part of gen AI.
+    guides:
+      - "1.3"
+    source: SG p.4
+  - term: Gemini
+    meaning: "Google's multimodal model: understanding, conversation, content creation and question answering."
+    guides:
+      - "1.4"
+    source: SG p.4
+  - term: Gemma
+    meaning: A family of lightweight open models built from the same research as Gemini. Customisable, for local deployments and specialised AI applications.
+    guides:
+      - "1.4"
+    source: MLG, SG p.4
+  - term: Imagen
+    meaning: "Text-to-image diffusion model: high-quality images from text descriptions."
+    guides:
+      - "1.4"
+    source: SG p.4
+  - term: Veo
+    meaning: Generates video from text descriptions or still images.
+    guides:
+      - "1.4"
+    source: SG p.4
+  - term: AI-first approach
+    meaning: "Google is an AI-first company: it keeps you up to date with the latest AI advances and puts security and ethics at the forefront."
+    guides:
+      - "2.1"
+    source: SG p.5
+  - term: Comprehensive AI ecosystem
+    meaning: Gen AI tools are integrated across Google's products and services.
+    guides:
+      - "2.1"
+    source: SG p.5
+  - term: Enterprise-ready AI platform
+    meaning: "Google Cloud gives an enterprise-grade foundation to build on: responsible, secure, private, reliable and scalable."
+    guides:
+      - "2.1"
+    source: SG p.5, EG
+  - term: Open approach
+    meaning: Flexibility and choice in your AI solutions, for example Google, third-party or open-source models in Model Garden.
+    guides:
+      - "2.1"
+    source: SG p.5, p.6
+  - term: AI Hypercomputer
+    meaning: Google Cloud's architecture that combines purpose-built hardware, open software and flexible consumption models. TPUs run on it.
+    guides:
+      - "2.1"
+    source: "[Google page](https://cloud.google.com/tpu)"
+  - term: Tensor Processing Unit (TPU)
+    meaning: Google's custom-designed chip, purpose-built for AI workloads such as LLMs, code generation and agents.
+    guides:
+      - "2.1"
+    source: "[Google page](https://cloud.google.com/tpu)"
+  - term: Data centers
+    meaning: Google's own data centres, where its cloud and AI infrastructure runs. Google Cloud spreads workloads across regions and availability zones for reliability and uptime.
+    guides:
+      - "2.1"
+    source: EG, [Google page](https://cloud.google.com/infrastructure)
+  - term: Cloud computing
+    meaning: The on-demand availability of computing resources, such as storage and infrastructure, as services over the internet. You do not manage the physical resources and pay only for what you use.
+    guides:
+      - "2.1"
+    source: EG, [Google page](https://cloud.google.com/learn/what-is-cloud-computing)
+  - term: Graphics Processing Unit (GPU)
+    meaning: High-performance processors on Google Cloud for machine learning, scientific computing and gen AI.
+    guides:
+      - "2.1"
+    source: "[Google page](https://cloud.google.com/gpu)"
+  - term: Pre-trained models
+    meaning: Models already trained that you can use as they are. Agent Platform provides them alongside infrastructure and tools.
+    guides:
+      - "2.1"
+    source: SG p.6
+  - term: Low-code and no-code tools
+    meaning: Build with gen AI with little or no programming, for example Apps Script and AppSheet.
+    guides:
+      - "2.1"
+    source: SG p.7
+  - term: Apps Script
+    meaning: A cloud-based JavaScript platform, powered by Google Drive, that integrates with and automates tasks across Google products. A low-code way to call the Gemini API.
+    guides:
+      - "2.1"
+    source: SG p.7, [Google page](https://developers.google.com/apps-script)
+  - term: AppSheet
+    meaning: Google's no-code platform for building desktop and mobile apps without writing code. A no-code way to build with gen AI.
+    guides:
+      - "2.1"
+    source: SG p.7, [Google page](https://about.appsheet.com/home/)
+  - term: Gemini app
+    meaning: Google's gen AI chatbot. Helps with writing, summarising, translating and creating images.
+    guides:
+      - "2.2"
+    source: SG p.5
+  - term: Google AI Pro
+    meaning: The paid Gemini app plan. Formerly called Gemini Advanced. Google's plan names are "Google AI Plus", "Google AI Pro" and "Google AI Ultra", the premium tier. Announced at I/O, May 2025.
+    guides:
+      - "2.2"
+    source: "[Google page](https://blog.google/products-and-platforms/products/gemini/gemini-app-updates-io-2025/), [Google page](https://gemini.google/subscriptions/)"
+    examNames:
+      - Gemini Advanced
+    renamed:
+      - from: Gemini Advanced
+        to: Google AI Pro
+  - term: Gemini Advanced
+    meaning: Now called Google AI Pro. Exam-guide name for the Gemini app with extra features and enterprise-grade protections for companies.
+    guides:
+      - "2.2"
+    source: SG p.5
+    examNames:
+      - Gemini Advanced
+    renamed:
+      - from: Gemini Advanced
+        to: Google AI Pro
+  - term: Gems
+    meaning: Personalised AI assistants inside Gemini, built from specific instructions you save. They streamline repeat work such as templates, prompts and guided interactions. Compare Agent.
+    guides:
+      - "2.2"
+    source: SG p.8
+  - term: Saved info in Gemini
+    meaning: Information you store in Gemini so the model uses it consistently in every chat. A way to streamline prompting.
+    guides: []
+    source: SG p.8
+  - term: Google Workspace with Gemini
+    meaning: "Gen AI in Workspace apps: draft emails in Gmail, generate images in Slides, summarise notes in Meet. Formerly called Gemini for Google Workspace."
+    guides:
+      - "2.2"
+    source: SG p.5, EG
+    examNames:
+      - Gemini for Google Workspace
+    renamed:
+      - from: Gemini for Google Workspace
+        to: Google Workspace with Gemini
+  - term: Gemini for Google Workspace
+    meaning: Now called Google Workspace with Gemini. Exam-guide name for gen AI in Workspace apps.
+    guides:
+      - "2.2"
+    source: EG, SG p.5
+    examNames:
+      - Gemini for Google Workspace
+    renamed:
+      - from: Gemini for Google Workspace
+        to: Google Workspace with Gemini
+  - term: Gemini for Google Cloud
+    meaning: AI assistant for Google Cloud. Writes and debugs code, manages and optimises cloud apps, analyses data in BigQuery, strengthens security posture. Its products include Gemini Code Assist and Gemini Cloud Assist. Google's docs overview is now titled "Google Cloud with Gemini".
+    guides: []
+    source: SG p.5, [Google page](https://docs.cloud.google.com/gemini/docs/overview)
+  - term: Gemini Notebook
+    meaning: "Upload your files and it acts as a research assistant: summarises key points, answers questions and generates ideas, grounded in your sources. Formerly called NotebookLM."
+    guides:
+      - "2.2"
+    source: SG p.5, p.11
+    examNames:
+      - Gemini Notebook
+    renamed:
+      - from: NotebookLM
+        to: Gemini Notebook
+  - term: NotebookLM
+    meaning: Now called Gemini Notebook. notebooklm.google.com now redirects to the Gemini Notebook site.
+    guides: []
+    source: "[Google page](https://notebook.google.com/)"
+    examNames:
+      - Gemini Notebook
+    renamed:
+      - from: NotebookLM
+        to: Gemini Notebook
+  - term: Gemini Enterprise
+    meaning: "Puts customised search and conversation agents, which understand data from your internal sources, into your organisation's internal websites or dashboards. Course 5 and Google's docs also call it the Gemini Enterprise app. Exam guide examples: Gemini Notebook API, multimodal search, custom agents."
+    guides:
+      - "2.2"
+    source: SG p.5, EG, [Google page](https://docs.cloud.google.com/gemini/enterprise/docs)
+  - term: Gemini Notebook API
+    meaning: "Part of Gemini Enterprise: create, list, share and delete notebooks from code instead of in the app (Preview on 19 Oct). Google's page: \"Create and manage notebooks (API)\", under Gemini Notebook Enterprise. Exam guide example for Gemini Enterprise."
+    guides:
+      - "2.2"
+    source: EG, [Google page](https://docs.cloud.google.com/gemini/enterprise/notebooklm-enterprise/docs/api-notebooks)
+  - term: Multimodal search
+    meaning: "Part of Gemini Enterprise: one search across the company's connected sources, such as Confluence, Jira, SharePoint and ServiceNow, that respects each employee's permissions. Google's page: \"a single, multimodal search interface offering permissions-aware access to enterprise information\". Exam guide example for Gemini Enterprise."
+    guides:
+      - "2.2"
+    source: EG, [Google page](https://docs.cloud.google.com/gemini/enterprise/docs)
+  - term: Gemini Enterprise Agent Platform
+    meaning: "Formerly called Vertex AI. Also called Agent Platform, and Google's product pages now also call it Gemini platform. Google Cloud's unified ML platform: build, train and deploy ML apps, use and tune models such as Gemini, and build custom agents."
+    guides:
+      - "2.4"
+      - "2.5"
+    source: SG p.5–6, EG, product page
+    examNames:
+      - Gemini Enterprise Agent Platform
+    renamed:
+      - from: Vertex AI
+        to: Gemini Enterprise Agent Platform
+  - term: Vertex AI
+    meaning: Now called Gemini Enterprise Agent Platform; Google's release notes date the change 22 Apr 2026. The old vertex-ai URL redirects to the new product page.
+    guides: []
+    source: Product page, release notes
+    examNames:
+      - Gemini Enterprise Agent Platform
+    renamed:
+      - from: Vertex AI
+        to: Gemini Enterprise Agent Platform
+  - term: Gemini platform
+    meaning: The name Google's product and comparison pages use for Gemini Enterprise Agent Platform. Google's docs, release notes and the exam guide still say Gemini Enterprise Agent Platform. Not a formal rename.
+    guides: []
+    source: "[Google page](https://cloud.google.com/ai/gemini)"
+  - term: Agent Search
+    meaning: Search and recommendation solutions for your business. Offers prebuilt RAG. Formerly called Vertex AI Search.
+    guides:
+      - "2.3"
+      - "2.4"
+      - "3.3"
+    source: SG p.5, EG, [Google page](https://cloud.google.com/products/gemini-enterprise-agent-platform/agent-search)
+    examNames:
+      - Agent Search
+    renamed:
+      - from: Vertex AI Search
+        to: Agent Search
+  - term: Google Search
+    meaning: Google's public web search. The exam guide lists it with Agent Search as one of Google Cloud's external search offerings. Agent Search searches your own data; Google Search searches the public web. Compare Grounding with Google Search, which connects a model to it.
+    guides:
+      - "2.3"
+    source: EG
+  - term: Prebuilt RAG
+    meaning: "Retrieval-augmented generation that comes ready-made with Agent Search: answers from your own data without building the retrieval yourself. The exam guide's \"prebuilt RAG with Agent Search\". Compare RAG APIs, for building your own."
+    guides:
+      - "2.4"
+      - "3.3"
+    source: EG
+  - term: Vertex AI Search
+    meaning: 'Now called Agent Search: "Agent Search on Gemini platform (formerly Vertex AI Search)".'
+    guides: []
+    source: "[Google page](https://cloud.google.com/products/gemini-enterprise-agent-platform/agent-search)"
+    examNames:
+      - Agent Search
+    renamed:
+      - from: Vertex AI Search
+        to: Agent Search
+  - term: Agent Conversation
+    meaning: "Conversational AI on Gemini Enterprise Agent Platform: natural-sounding chatbots and voicebots, powered by foundation models, for text and audio. A chatbot can be built from a website or a set of documents in a few clicks. Formerly called Vertex AI Conversation. Compare Customer Experience Agent Studio."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/vertex-ai-name-changes), [Google page](https://cloud.google.com/blog/products/ai-machine-learning/vertex-ai-search-and-conversation-is-now-generally-available)"
+    renamed:
+      - from: Vertex AI Conversation
+        to: Agent Conversation
+  - term: Vertex AI Conversation
+    meaning: "Now called Agent Conversation: Google's naming table says \"Agent Conversation on Gemini Enterprise Agent Platform\"."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/vertex-ai-name-changes)"
+    renamed:
+      - from: Vertex AI Conversation
+        to: Agent Conversation
+  - term: RAG APIs
+    meaning: Build your own RAG. Google Cloud's is RAG Engine (formerly Vertex AI RAG Engine), the Agent Platform component that facilitates retrieval-augmented generation. Compare prebuilt RAG with Agent Search.
+    guides:
+      - "2.4"
+      - "3.3"
+    source: "[Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/rag-engine/rag-overview)"
+  - term: Model Garden
+    meaning: Choose from existing Google, third-party or open-source models. Also stores and organises models in one place. Formerly called Vertex AI Model Garden.
+    guides:
+      - "2.4"
+    source: SG p.6, p.9
+  - term: Model Builder
+    meaning: "Train and use your own models: fully custom with an ML framework, or with Agent Platform AutoML."
+    guides: []
+    source: SG p.6
+  - term: Agent Platform AutoML
+    meaning: Create and train models with minimal technical knowledge and effort. Formerly called Vertex AI AutoML.
+    guides:
+      - "2.4"
+    source: SG p.6
+  - term: Google AI Studio
+    meaning: Free of charge, for quick AI prototyping with the Gemini API. Compare Agent Studio.
+    guides:
+      - "2.5"
+    source: SG p.5
+  - term: Gemini API
+    meaning: 'How applications call Gemini models from code. The study guide: "Use it with the Gemini API with Google AI Studio or Agent Studio". Compare the Gemini app, for chatting.'
+    guides: []
+    source: SG p.5, p.7
+  - term: Agent Runtime
+    meaning: "Formerly called Vertex AI Agent Engine. Google's page: \"a fully-managed, opinionated runtime that you can use to deploy, operate, and scale agentic applications\". Compare Agent Studio, for building and testing."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/runtime)"
+  - term: Agent Platform Memory Bank
+    meaning: "Formerly called Vertex AI Agent Engine Memory Bank. Google's page: it lets you \"dynamically generate long-term memories based on conversations between the user and your agent\". Compare Agent Platform Sessions, which holds one conversation's history."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/memory-bank)"
+  - term: Agent Platform Sessions
+    meaning: "Formerly called Vertex AI Agent Engine Sessions. Google's page: it maintains \"the history of interactions between a user and agents\" and \"provides definitive sources for long-term memory and conversation context.\" You use it through the Agent Development Kit (ADK) or the API. Memory Bank turns conversations into long-term memories."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/sessions)"
+  - term: Agent Platform Code Execution
+    meaning: "Formerly called Vertex AI Agent Engine Code Execution. Google's page: \"Code Execution lets your agent run code in a secure, isolated, and managed sandbox environment\", for tasks such as financial calculations and data science workflows."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/sandbox/code-execution-overview)"
+  - term: RAG Engine
+    meaning: "Formerly called Vertex AI RAG Engine. Google's page: \"a data framework for developing context-augmented large language model (LLM) applications\". It is Google Cloud's RAG APIs option: you build your own RAG. Compare Prebuilt RAG with Agent Search."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/rag-engine/rag-overview), release notes"
+  - term: Vector Search
+    meaning: "Formerly called Vertex AI Vector Search. Google's page: \"Run queries to get nearest neighbors using the k-nearest neighbors algorithm.\" Google's Agent Retrieval page calls it \"a powerful approximate nearest neighbor (ANN) index-as-a-service system\". Compare Agent Retrieval."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/vector-search/overview), [Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/vector-search-2/overview)"
+  - term: Agent Retrieval
+    meaning: "Formerly called Vector Search 2.0. Google's page: \"a self-tuning, fully managed, AI-native search engine\", a single storage and retrieval system for AI applications that removes the need for a separate data store. Compare Vector Search, an index-as-a-service."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/vector-search-2/overview)"
+  - term: Agent Platform Managed Training
+    meaning: "Formerly called Vertex AI Training. Google's page: \"a managed training service that helps you operationalize large scale model training\", running training code from any ML framework on Google Cloud infrastructure. Its jobs are also called serverless training."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/training/overview)"
+  - term: Managed Training Clusters
+    meaning: "Formerly called Vertex AI Training Clusters. Google's page: built \"to simplify and accelerate the largest and most complex AI/ML workloads\", addressing problems such as complex cluster configuration in large-scale training."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/training/training-clusters/overview)"
+  - term: Ray on Agent Platform
+    meaning: "Formerly called Ray on Vertex AI. Google's page: \"Scale AI and Python applications with Ray on Agent Platform. Take advantage of distributed computing, parallel processing, and MLOps integrations.\""
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/open-source/ray)"
+  - term: Neural Architecture Search
+    meaning: "Formerly called Vertex AI Neural Architecture Search. Google's page: \"Search for optimal neural architectures involving accuracy, latency, memory, a combination of these, or a custom metric.\""
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/training/neural-architecture-search/overview)"
+  - term: Agent Platform Batch Inference
+    meaning: "Formerly called Vertex AI Batch Inference. Google's page: \"Get batch inferences from a custom trained model\": run a model over a large set of inputs together, when no immediate reply is needed. Compare Agent Platform Online Inference."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/predictions/get-batch-predictions)"
+  - term: Agent Platform Online Inference
+    meaning: "Formerly called Vertex AI Online Inference. Google's page: \"Get online inferences from a custom trained model\": answers to individual requests, at low latency, from a model deployed to an endpoint."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/predictions/get-online-predictions)"
+  - term: Agent Platform Endpoints
+    meaning: "Formerly called Vertex AI Endpoints. Google's page: \"To deploy a model for online inference, you need an endpoint.\" Public endpoints are reachable over the internet; private ones use private networking."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/predictions/choose-endpoint-type)"
+  - term: Agent Platform Vision
+    meaning: "Formerly called Vertex AI Vision. Google's page: \"an AI-powered platform to ingest, analyze and store video data\", with a simplified user interface to build and deploy applications. Compare Cloud Vision API, for images."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/vision-ai/docs/overview)"
+  - term: Forecasting on Agent Platform
+    meaning: "Formerly called Vertex AI Forecasting, or Forecasting with AutoML. Google's page: the workflow \"for creating a forecast model and making predictions in Gemini Enterprise Agent Platform\"."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/tabular-data/forecasting/overview)"
+  - term: Agent Platform Workbench
+    meaning: "Formerly called Vertex AI Workbench. Google's page: \"a Jupyter notebook-based development environment for the entire data science workflow\". Compare Colab Enterprise."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/notebooks/workbench/introduction)"
+  - term: Colab Enterprise
+    meaning: "Formerly called Vertex AI Colab Enterprise. Google's page: \"a collaborative, managed notebook environment with the security and compliance capabilities of Google Cloud\"."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/colab/docs/introduction)"
+  - term: Agent Platform Model Evaluation
+    meaning: "Formerly called Vertex AI Model Evaluation. Google's page: evaluate model performance across specific use cases; \"After you train your model, review model evaluation metrics before you deploy your model.\" Compare Agent Platform Evals, for generative models."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/evaluation/introduction)"
+  - term: Agent Platform Evals
+    meaning: "Formerly called the Gen AI evaluation service on Vertex AI. Google's page: \"Measure generative model quality using test-driven evaluation and adaptive rubrics.\""
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/evaluation-overview)"
+  - term: Agent Platform Data Labeling
+    meaning: "Formerly called Data Labeling on Vertex AI. Google's page: import labeled or unlabeled data and add labels using the Google Cloud console."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/datasets/label-using-console)"
+  - term: Agent Platform Experiments
+    meaning: "Formerly called Vertex AI Experiments. Google's page: \"Find the best model for your problem by tracking and analyzing different model architectures, hyperparameters, and training environments.\""
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/experiments/intro-vertex-ai-experiments)"
+  - term: Firebase AI Logic
+    meaning: "Formerly called Vertex AI in Firebase; Google's naming table calls it Gemini Enterprise Agent Platform in Firebase. Google's page: client SDKs to \"call the Gemini API directly from your mobile or web app — rather than server-side\", with security options against unauthorized clients."
+    guides: []
+    source: "[Google page](https://firebase.google.com/docs/ai-logic)"
+  - term: Model as a Service (MaaS)
+    meaning: "Formerly called Vertex AI MaaS. Google's page: \"Leverage partner models for MaaS services in Gemini Enterprise Agent Platform\": use partner models as managed services, without hosting them. Google's naming table lists Claude, Llama and DeepSeek on Agent Platform."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/partner-models/use-partner-models)"
+  - term: Gemini Live API
+    meaning: "Formerly called Gemini Live API on Vertex AI. Google's page: it \"enables low-latency, real-time voice and video interactions with Gemini by processing continuous streams of audio, video, or text\"."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/live-api)"
+  - term: Agent Search for Industry
+    meaning: "Formerly called Vertex AI Search for Industry. Agent Search capabilities built for particular industries; Google's media page: \"Agent Search includes two capabilities specific for the media industry\", search and recommendations."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/generative-ai-app-builder/docs/about-media)"
+  - term: AI Commerce Search
+    meaning: "Formerly called Vertex AI Search for Commerce; now part of Gemini Enterprise for Customer Experience. Google's page: implement it \"for your ecommerce application\", using catalog and user event data to serve search results and recommendations on your site."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/gemini-enterprise-cx/ai-commerce-search/overview)"
+  - term: Recommendations AI
+    meaning: "Also called Recommendations from Agent Search; formerly Recommendations from Vertex AI Search. Google's page: \"Recommendations AI enables retailers and media companies to deliver highly personalized product recommendations at scale\"."
+    guides: []
+    source: "[Google page](https://cloud.google.com/use-cases/recommendations)"
+  - term: Reinforcement Learning on Agent Platform
+    meaning: "Formerly called RLHF or Reinforcement Learning on Vertex AI. Google's page: \"Adapt Gemini models with reinforcement learning fine-tuning by using user-defined reward functions to optimize for reasoning, instruction following, and other custom objectives.\" Pre-GA on 19 Oct."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/tuning/reinforcement-tuning)"
+  - term: Agent Platform on Google Distributed Cloud
+    meaning: "Formerly called Vertex AI on GDC. Google's page: Agent Platform's machine learning capabilities on Google Distributed Cloud (GDC) air-gapped, for applications that must stay cut off from the internet."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/distributed-cloud/hosted/docs/latest/gdcag/application/ao-user/vertex-ai-overview)"
+  - term: Agent Platform API
+    meaning: "Formerly called Vertex AI API. Google's page: \"The Agent Platform API lets you manage Agent Platform resources in Google Cloud\", usually through Google's client libraries. Compare the Gemini API, for calling models."
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/reference/rest)"
+  - term: Agent Studio
+    meaning: For building and deploying production-ready AI applications at scale with the Gemini API. Formerly called Vertex AI Studio. Compare Google AI Studio.
+    guides:
+      - "2.5"
+    source: SG p.5, release notes
+    examNames:
+      - Agent Studio
+    renamed:
+      - from: Vertex AI Studio
+        to: Agent Studio
+  - term: Vertex AI Studio
+    meaning: Now called Agent Studio.
+    guides: []
+    source: Release notes
+    examNames:
+      - Agent Studio
+    renamed:
+      - from: Vertex AI Studio
+        to: Agent Studio
+  - term: Gemini Enterprise for Customer Experience
+    meaning: Tools to engage customers effectively, which can be built on Contact Center as a Service. Formerly called Customer Engagement Suite.
+    guides:
+      - "2.3"
+    source: SG p.5, EG, product page
+    examNames:
+      - Customer Engagement Suite
+    renamed:
+      - from: Customer Engagement Suite
+        to: Gemini Enterprise for Customer Experience
+  - term: Customer Engagement Suite
+    meaning: Now called Gemini Enterprise for Customer Experience. Exam-guide name for Google's customer engagement tools; its old product URL now redirects to the renamed product's page.
+    guides:
+      - "2.3"
+    source: EG, product page
+    examNames:
+      - Customer Engagement Suite
+    renamed:
+      - from: Customer Engagement Suite
+        to: Gemini Enterprise for Customer Experience
+  - term: Contact Center as a Service (CCaaS)
+    meaning: Google's enterprise-grade contact centre solution, native to the cloud.
+    guides:
+      - "2.3"
+    source: SG p.5
+  - term: Customer Experience Agent Studio
+    meaning: CX agents that act as chatbots for your customers. Short name CX Agent Studio. Formerly called Conversational Agents.
+    guides:
+      - "2.3"
+    source: SG p.5, EG, [Google page](https://cloud.google.com/gemini-enterprise-cx/cx-agent-studio)
+    examNames:
+      - Conversational Agents
+    renamed:
+      - from: Conversational Agents
+        to: Customer Experience Agent Studio
+  - term: Conversational Agents
+    meaning: Now called Customer Experience Agent Studio. Exam-guide name for the customer-facing chatbots; the Dialogflow product page now redirects to CX Agent Studio.
+    guides:
+      - "2.3"
+    source: EG, SG p.5
+    examNames:
+      - Conversational Agents
+    renamed:
+      - from: Conversational Agents
+        to: Customer Experience Agent Studio
+  - term: Agent Assist
+    meaning: Supports your live human contact-centre agents.
+    guides:
+      - "2.3"
+    source: SG p.5
+  - term: Customer Experience Insights
+    meaning: Insights into all your communications with customers. Formerly called Conversational Insights.
+    guides:
+      - "2.3"
+    source: SG p.5, EG, product page
+    examNames:
+      - Conversational Insights
+    renamed:
+      - from: Conversational Insights
+        to: Customer Experience Insights
+  - term: Conversational Insights
+    meaning: Now called Customer Experience Insights. Exam-guide name for insights into customer communications.
+    guides:
+      - "2.3"
+    source: EG, SG p.5
+    examNames:
+      - Conversational Insights
+    renamed:
+      - from: Conversational Insights
+        to: Customer Experience Insights
+  - term: MLOps
+    meaning: An ML engineering culture and practice that aims at unifying ML system development (Dev) and operation (Ops). Agent Platform's MLOps tools help AI teams collaborate to monitor and improve their models.
+    guides: []
+    source: SG p.6, [Google page](https://docs.cloud.google.com/architecture/mlops-continuous-delivery-and-automation-pipelines-in-machine-learning)
+  - term: Agent
+    meaning: "An application that tries to reach a goal by observing the world and acting on it with its tools. Parts: reasoning loop, tools, model."
+    guides:
+      - "2.5"
+    source: SG p.6
+  - term: Model (agent component)
+    meaning: "The brains of an agent: algorithms that learn patterns from data and can make predictions or generate new content. One of an agent's three parts, with the reasoning loop and tools."
+    guides:
+      - "2.5"
+    source: SG p.6
+  - term: Tools (agent component)
+    meaning: The functionalities that let an agent interact with its environment, such as accessing and processing data or interacting with hardware. Extensions, functions, data stores and plugins are kinds of tool.
+    guides:
+      - "2.5"
+    source: SG p.6, p.5
+  - term: Agent instructions
+    meaning: The natural-language definition of a generative agent's goal and behaviour. Writing them is prompt engineering.
+    guides:
+      - "2.5"
+    source: SG p.6
+  - term: Reasoning loop
+    meaning: The agent's repeated cycle of observing, interpreting, reasoning and acting, often using prompt engineering.
+    guides:
+      - "2.5"
+    source: SG p.6
+  - term: Deterministic agent
+    meaning: Traditional agent built with predefined paths and actions.
+    guides: []
+    source: SG p.6
+  - term: Generative agent
+    meaning: Agent defined in natural language, using LLMs to give a real conversational feel.
+    guides: []
+    source: SG p.6
+  - term: Hybrid agent
+    meaning: Combines deterministic and generative capabilities.
+    guides: []
+    source: SG p.6
+  - term: Extensions
+    meaning: Agent tool that connects to external services through APIs. Part of the agent's design, not its prompt.
+    guides:
+      - "2.5"
+    source: SG p.5
+  - term: Functions
+    meaning: Agent tool that defines a specific action or task.
+    guides:
+      - "2.5"
+    source: SG p.5
+  - term: Data stores
+    meaning: Agent tool that gives access to information.
+    guides:
+      - "2.5"
+    source: SG p.5
+  - term: Plugins
+    meaning: Agent tool that adds new skills and integrations.
+    guides:
+      - "2.5"
+    source: SG p.5
+  - term: Speech-to-Text API
+    meaning: Converts speech into text and transcribes audio and video.
+    guides:
+      - "2.5"
+    source: SG p.7
+  - term: Text-to-Speech API
+    meaning: Converts text into natural-sounding speech. Used for voice interfaces and personalised communication.
+    guides:
+      - "2.5"
+    source: SG p.7
+  - term: Translation API
+    meaning: Translates text, documents, websites, audio and video files.
+    guides:
+      - "2.5"
+    source: SG p.7
+  - term: Document Translation API
+    meaning: Translates formatted documents and keeps the original layout.
+    guides:
+      - "2.5"
+    source: SG p.7
+  - term: Document AI API
+    meaning: Extracts data from varied formats, automates document processing and can summarise documents.
+    guides:
+      - "2.5"
+    source: SG p.7
+  - term: Cloud Vision API
+    meaning: "Analyses images: tags objects and text, identifies faces and landmarks. Used for content moderation and visual search."
+    guides:
+      - "2.5"
+    source: SG p.7
+  - term: Cloud Video Intelligence API
+    meaning: Analyses video and extracts meaningful information. Used for content recommendation, video search and media analysis.
+    guides:
+      - "2.5"
+    source: SG p.7
+  - term: Natural Language API
+    meaning: "Derives insights from unstructured text: sentiment, content classification and important entities."
+    guides:
+      - "2.5"
+    source: SG p.7
+  - term: Google Cloud API Library
+    meaning: The Google Cloud console page where you browse the available Google Cloud APIs, find the ones you need and enable them.
+    guides:
+      - "2.5"
+    source: "[Google page](https://docs.cloud.google.com/apis/docs/getting-started)"
+  - term: Cloud Storage
+    meaning: A managed service for storing unstructured data as objects. A common place for ML training data, models and checkpoints.
+    guides:
+      - "2.5"
+    source: "[Google page](https://cloud.google.com/storage)"
+  - term: Databases
+    meaning: Google Cloud's managed databases, such as Spanner, built with AI at the core. Agents use them as a tool to read and store data.
+    guides:
+      - "2.5"
+    source: "[Google page](https://cloud.google.com/products/databases)"
+  - term: Cloud Run
+    meaning: "A fully managed platform that runs your code on Google's scalable infrastructure: services, batch jobs, even hosted LLMs, with no infrastructure to manage. A way to build apps from agents."
+    guides:
+      - "2.5"
+    source: SG p.7, [Google page](https://cloud.google.com/run)
+  - term: Cloud Run functions
+    meaning: Event-driven functions that run on Cloud Run. A way to call the Gemini API from your apps. Formerly called Cloud Functions.
+    guides:
+      - "2.5"
+    source: SG p.7, [Google page](https://cloud.google.com/functions)
+    examNames:
+      - Cloud Functions
+    renamed:
+      - from: Cloud Functions
+        to: Cloud Run functions
+  - term: Cloud Functions
+    meaning: "Now called Cloud Run functions. Exam-guide name. Google's page: \"Cloud Functions is now Cloud Run functions\"."
+    guides:
+      - "2.5"
+    source: EG, [Google page](https://cloud.google.com/functions)
+    examNames:
+      - Cloud Functions
+    renamed:
+      - from: Cloud Functions
+        to: Cloud Run functions
+  - term: AI on the edge
+    meaning: Running AI on devices or servers close to where the action happens.
+    guides: []
+    source: SG p.6
+  - term: Lite Runtime (LiteRT)
+    meaning: Google's tool for deploying AI models on edge devices. Formerly called TensorFlow Lite.
+    guides: []
+    source: SG p.6
+    renamed:
+      - from: TensorFlow Lite
+        to: Lite Runtime (LiteRT)
+  - term: TensorFlow Lite
+    meaning: Now called LiteRT; Google's LiteRT docs carry a "Migrating from TensorFlow Lite" guide.
+    guides: []
+    source: "[Google page](https://developers.google.com/edge/litert)"
+    renamed:
+      - from: TensorFlow Lite
+        to: Lite Runtime (LiteRT)
+  - term: Gemini Nano
+    meaning: Google's most efficient, compact model, designed to run on devices.
+    guides: []
+    source: SG p.6
+  - term: Data dependency
+    meaning: Model performance relies heavily on data; biased or incomplete data affects the outputs.
+    guides:
+      - "3.1"
+    source: SG p.9
+  - term: Knowledge cutoff
+    meaning: Models are trained up to a cutoff date, so they may lack information about later events.
+    guides:
+      - "3.1"
+    source: SG p.9
+  - term: Bias
+    meaning: Models learn from large datasets that may contain biases; even subtle biases can be magnified in the outputs.
+    guides:
+      - "3.1"
+      - "4.3"
+    source: SG p.9
+  - term: Fairness
+    meaning: Assessing whether a model is fair. A key part of responsible development.
+    guides:
+      - "3.1"
+      - "4.3"
+    source: SG p.9
+  - term: Hallucination
+    meaning: Output that isn't accurate or isn't based on real information.
+    guides:
+      - "3.1"
+    source: SG p.9
+  - term: Edge cases
+    meaning: Rare, atypical scenarios that expose a model's weaknesses and cause unexpected results.
+    guides:
+      - "3.1"
+    source: SG p.9
+  - term: Grounding
+    meaning: Connecting the model's output to verifiable sources of information.
+    guides:
+      - "3.1"
+      - "3.3"
+    source: SG p.8
+  - term: Grounding with first-party enterprise data
+    meaning: "Grounding on your organisation's own data. The exam guide names first-party enterprise data. Google's grounding page lists the ways: Agent Search, RAG over your documents, and your Elasticsearch indexes."
+    guides:
+      - "3.3"
+    source: EG, [Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/grounding/overview)
+  - term: Grounding with third-party data
+    meaning: Grounding on data from outside providers rather than your own or the public web. Exam-guide term; the study guide does not define it.
+    guides:
+      - "3.3"
+    source: EG
+  - term: Grounding with world data
+    meaning: Grounding on world knowledge and up-to-date public information. Google's offering is Grounding with Google Search.
+    guides:
+      - "3.3"
+    source: "[Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/grounding/grounding-with-google-search)"
+  - term: Grounding with Google Maps
+    meaning: Grounds the model on Google Maps data for more accurate, location-aware answers. Another Google grounding offering; not in the exam guide.
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/grounding/overview)"
+  - term: Web Grounding for Enterprise
+    meaning: Grounding on a web index with extra compliance controls, for customers in highly regulated industries. Without those needs, use Grounding with Google Search. Not in the exam guide.
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/grounding/web-grounding-enterprise)"
+  - term: Grounding with Google Search
+    meaning: Connects the model to world knowledge, a wide range of topics or up-to-date information on the internet. Google Search is also one of Google's external search offerings.
+    guides:
+      - "2.3"
+      - "3.3"
+    source: "[Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/grounding/grounding-with-google-search)"
+  - term: Retrieval-augmented generation (RAG)
+    meaning: Retrieve relevant information with tools, add it to the prompt, then generate; the retrieval can repeat. A way to ground output.
+    guides:
+      - "3.1"
+      - "3.3"
+    source: SG p.8
+  - term: Fine-tuning
+    meaning: A second, task-specific training pass on a pre-trained model that refines its parameters. Changes the model itself.
+    guides:
+      - "1.1"
+      - "3.1"
+    source: MLG, SG p.9
+  - term: Human in the loop (HITL)
+    meaning: Human input and feedback built into ML workflows. Used for content moderation, sensitive fields such as healthcare and finance, high-risk decisions, and review before or after generation.
+    guides:
+      - "3.1"
+    source: SG p.9
+  - term: Zero-shot prompting
+    meaning: Asking the model to do a task with no examples.
+    guides:
+      - "3.2"
+    source: SG p.8
+  - term: One-shot prompting
+    meaning: Giving the model one example to learn from.
+    guides:
+      - "3.2"
+    source: SG p.8
+  - term: Few-shot prompting
+    meaning: Giving the model several examples to learn from.
+    guides:
+      - "3.2"
+    source: SG p.8
+  - term: Role prompting
+    meaning: Giving the model a persona to shape its style, tone and focus.
+    guides:
+      - "3.2"
+    source: SG p.8
+  - term: Prompt chaining
+    meaning: A back-and-forth conversation with the model in the same chat, so it keeps the context.
+    guides:
+      - "3.2"
+    source: SG p.8
+  - term: Chain-of-thought (CoT) prompting
+    meaning: Guiding the model through a problem with examples that show the intermediate reasoning steps. Compare ReAct, which also takes action.
+    guides:
+      - "3.2"
+    source: SG p.8
+  - term: ReAct prompting
+    meaning: "Reason and act: the model reasons about a user's query and takes action on it."
+    guides:
+      - "3.2"
+    source: SG p.8
+  - term: Metaprompting
+    meaning: Using prompts to make the model generate, modify or interpret other prompts.
+    guides: []
+    source: SG p.8
+  - term: Reusing prompts
+    meaning: Saving prompts as templates for repeated use. A way to streamline prompting, alongside prompt chaining, saved info and Gems.
+    guides: []
+    source: SG p.8
+  - term: Token count
+    meaning: "The number of tokens: meaningful chunks of text such as words and punctuation."
+    guides:
+      - "3.3"
+    source: SG p.8
+  - term: Temperature
+    meaning: Controls the randomness, or "creativity", of the model's word choices. Compare top-p.
+    guides:
+      - "3.3"
+    source: SG p.8
+  - term: Top-p (nucleus sampling)
+    meaning: The cumulative probability of the most likely tokens the model considers when generating. Another way to control randomness.
+    guides:
+      - "3.3"
+    source: SG p.8
+  - term: Safety settings
+    meaning: Filter potentially harmful or inappropriate content out of the model's output.
+    guides:
+      - "3.3"
+    source: SG p.8
+  - term: Output length
+    meaning: The maximum length of the generated text.
+    guides:
+      - "3.3"
+    source: SG p.8
+  - term: Agent Platform Model Registry
+    meaning: Keeps track of the different versions of a model (versioning). Formerly called Vertex AI Model Registry; the study guide says Model Registry.
+    guides:
+      - "3.1"
+    source: SG p.9, release notes
+    renamed:
+      - from: Model Registry
+        to: Agent Platform Model Registry
+  - term: Model Registry
+    meaning: Now called Agent Platform Model Registry. Study-guide name for the versioning tool.
+    guides:
+      - "3.1"
+    source: SG p.9
+    renamed:
+      - from: Model Registry
+        to: Agent Platform Model Registry
+  - term: Versioning
+    meaning: Keeping track of the different versions of a model, with Agent Platform Model Registry.
+    guides:
+      - "3.1"
+    source: SG p.9
+  - term: Automatic model upgrades
+    meaning: Google retires model versions on published dates and asks you to migrate to the latest stable model; plan for the model under your app to change.
+    guides:
+      - "3.1"
+    source: EG, [Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/model-versions)
+  - term: Security patches and updates
+    meaning: Keeping models and the systems around them patched and up to date as part of continuous monitoring. Exam-guide term; the study guide does not define it.
+    guides:
+      - "3.1"
+    source: EG
+  - term: Key performance indicators (KPIs)
+    meaning: "Clear metrics that track progress. For gen AI: model accuracy, operational efficiency, user engagement and financial impact."
+    guides:
+      - "3.1"
+      - "4.1"
+    source: "[Google page](https://cloud.google.com/transform/gen-ai-kpis-measuring-ai-success-deep-dive)"
+  - term: Performance tracking
+    meaning: Reviewing a model's metrics to check how it performs.
+    guides:
+      - "3.1"
+    source: SG p.9
+  - term: Drift monitoring
+    meaning: Watching for changes in a model's accuracy over time, with Model Monitoring on Agent Platform.
+    guides:
+      - "3.1"
+    source: SG p.9
+  - term: Model Monitoring on Agent Platform
+    meaning: Watches a model's accuracy over time and flags drift. Formerly called Vertex AI Model Monitoring; the study guide says Model Monitoring.
+    guides:
+      - "3.1"
+    source: SG p.9, release notes
+  - term: Agent Platform Feature Store
+    meaning: Manages the data features a model uses. Formerly called Vertex AI Feature Store.
+    guides:
+      - "3.1"
+    source: SG p.9
+  - term: Agent Platform Pipelines
+    meaning: Automates machine learning tasks. Formerly called Vertex AI Pipelines.
+    guides: []
+    source: SG p.9
+  - term: Gen AI strategy
+    meaning: Combine top-down (leaders set the vision and strategy) with bottom-up (employees find practical uses and give feedback).
+    guides:
+      - "4.1"
+    source: SG p.10
+  - term: Gen AI needs
+    meaning: "What to settle before a gen AI project: scale, customisation, user interaction, privacy, latency and connectivity. The business-requirement side of 4.1."
+    guides:
+      - "4.1"
+    source: SG p.10
+  - term: Gen AI resources
+    meaning: "What you have to work with: people (AI expertise), money (budget) and time (timelines). The constraint side of 4.1."
+    guides:
+      - "4.1"
+    source: SG p.10
+  - term: Steps to integrate gen AI
+    meaning: Establish a clear vision, prioritise use cases, invest in capabilities, manage change, measure value and champion responsible AI.
+    guides:
+      - "4.1"
+    source: SG p.10
+  - term: Establish a clear vision
+    meaning: "First step to integrate gen AI: agree what gen AI should achieve for the organisation."
+    guides:
+      - "4.1"
+    source: SG p.10
+  - term: Prioritize use cases
+    meaning: "Step to integrate gen AI: choose which possible uses to fund first."
+    guides:
+      - "4.1"
+    source: SG p.10
+  - term: Invest in capabilities
+    meaning: "Step to integrate gen AI: build the data, tools and skills the chosen use cases need."
+    guides:
+      - "4.1"
+    source: SG p.10
+  - term: Manage change
+    meaning: "Step to integrate gen AI: help people adapt as their work changes."
+    guides:
+      - "4.1"
+    source: SG p.10
+  - term: Measure value
+    meaning: "Step to integrate gen AI: show what the gen AI work has delivered."
+    guides:
+      - "4.1"
+    source: SG p.10
+  - term: Champion responsible AI
+    meaning: "Step to integrate gen AI: make sure the organisation's gen AI is ethical and safe from the start."
+    guides:
+      - "4.1"
+    source: SG p.10
+  - term: Strategic focus
+    meaning: Prioritise focused gen AI implementations with clear business value.
+    guides:
+      - "4.1"
+    source: SG p.10
+  - term: Exploration
+    meaning: Encourage experimentation and collaboration to discover valuable gen AI applications.
+    guides:
+      - "4.1"
+    source: SG p.10
+  - term: Resourcing
+    meaning: Invest in data strategy, use existing resources and develop AI talent.
+    guides:
+      - "4.1"
+    source: SG p.10
+  - term: Impact
+    meaning: Measure gen AI's impact on business goals and show tangible benefits, for example with KPIs.
+    guides:
+      - "4.1"
+    source: SG p.10
+  - term: Continuous improvement
+    meaning: Keep refining gen AI solutions based on feedback and data.
+    guides:
+      - "4.1"
+    source: SG p.10
+  - term: Secure AI
+    meaning: Protecting your AI applications from harm.
+    guides:
+      - "4.2"
+    source: SG p.10
+  - term: Secure AI Framework (SAIF)
+    meaning: Google's framework that helps organisations manage AI/ML model risks and ensure security.
+    guides:
+      - "4.2"
+    source: SG p.10
+  - term: Secure-by-design infrastructure
+    meaning: Google Cloud's infrastructure that helps support security across the AI/ML lifecycle.
+    guides:
+      - "4.2"
+    source: SG p.10
+  - term: Identity and Access Management (IAM)
+    meaning: Controls access to Google Cloud resources. You grant a principal (who) a role (what access) on a resource, through the resource's allow policy.
+    guides:
+      - "4.2"
+    source: SG p.10, IAM
+  - term: Least privilege
+    meaning: "Give each principal only the access it needs. Google's guidance: in production, do not grant basic roles, which carry thousands of permissions, unless there is no alternative."
+    guides:
+      - "4.2"
+    source: IAM security
+  - term: Security Command Center
+    meaning: Gives visibility of your security posture.
+    guides:
+      - "4.2"
+    source: SG p.10
+  - term: Workload monitoring tools
+    meaning: Help build and maintain secure AI systems.
+    guides:
+      - "4.2"
+    source: SG p.10
+  - term: Responsible AI
+    meaning: Making sure AI applications don't cause harm and are used ethically, from data preparation to ongoing monitoring.
+    guides:
+      - "4.3"
+    source: SG p.10
+  - term: Transparency
+    meaning: Making clear how a model works and when it doesn't. Google provides it through resources such as Explainable AI and Model Cards.
+    guides:
+      - "4.3"
+    source: "[Google page](https://cloud.google.com/responsible-ai)"
+  - term: Privacy
+    meaning: How sensitive the data is. Google's AI Principles commit to safeguarding user privacy and promoting privacy and security.
+    guides:
+      - "4.3"
+    source: SG p.10, [Google page](https://ai.google/principles/)
+  - term: Data anonymization
+    meaning: Removing identifying information from data so people cannot be identified. Google's docs call it de-identification; masking characters is one technique.
+    guides:
+      - "4.3"
+    source: "[Google page](https://docs.cloud.google.com/sensitive-data-protection/docs/deidentify-sensitive-data)"
+  - term: Pseudonymization
+    meaning: A de-identification technique that replaces sensitive values with cryptographically generated tokens. Two-way tokens can be reversed with the key; one-way tokens cannot.
+    guides:
+      - "4.3"
+    source: "[Google page](https://docs.cloud.google.com/sensitive-data-protection/docs/pseudonymization)"
+  - term: Accountability
+    meaning: Knowing when AI systems perform as intended and when they don't, with human oversight and human review of outputs.
+    guides:
+      - "4.3"
+    source: "[Google page](https://cloud.google.com/responsible-ai), SG p.9"
+  - term: Explainability
+    meaning: Understanding why a model made a decision, to build confidence and see when and why things go wrong. Google's Vertex Explainable AI tool is deprecated since 16 Mar 2026; the concept stays on the exam.
+    guides:
+      - "4.3"
+    source: "[Google page](https://docs.cloud.google.com/vertex-ai/docs/explainable-ai/overview)"

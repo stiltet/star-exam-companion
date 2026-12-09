@@ -36,6 +36,7 @@ test("the courses of a path come back in Google's order, numbered from one, and 
 test("the courses file names the path, the bundle folder and the courses", () => {
   const courses = pathCourses([{ type: "course", title: "Only made-up course", href: "/course_templates/5" }])
   assert.deepEqual(coursesFile("https://www.skills.google/paths/9", courses), {
+    source: "google",
     path: "https://www.skills.google/paths/9",
     bundleBase: BUNDLE_BASE,
     courses: [{ id: "1", template: "5", title: "Only made-up course", provider: "private" }],

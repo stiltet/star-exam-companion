@@ -61,23 +61,26 @@ const riseOnly = path.join(root, "exams", "rise-test")
 await cp(path.join(root, "exams", "agentic-architect"), riseOnly, { recursive: true })
 const riseMeta = JSON.parse(await readFile(path.join(riseOnly, "exam.json"), "utf8"))
 await writeFile(path.join(riseOnly, "exam.json"), JSON.stringify({ ...riseMeta, id: "rise-test", title: "Exam With A Rise Course" }, null, 2))
-const riseCourses = JSON.parse(await readFile(path.join(riseOnly, "courses.json"), "utf8"))
-await writeFile(path.join(riseOnly, "courses.json"), JSON.stringify({
+const riseCourses = JSON.parse(await readFile(path.join(riseOnly, "reading.json"), "utf8"))
+await writeFile(path.join(riseOnly, "reading.json"), JSON.stringify({
+  source: riseCourses.source,
   path: riseCourses.path,
   bundleBase: riseCourses.bundleBase,
   courses: [{ id: "1", template: "9001", title: "Synthetic Rise course", folder: "T-X/v1/EN", format: "rise" }],
 }, null, 2))
 const meta = JSON.parse(await readFile(path.join(bare, "exam.json"), "utf8"))
-await writeFile(path.join(bare, "exam.json"), JSON.stringify({ ...meta, id: "no-course-test", title: "Exam With No Course", reading: false }, null, 2))
-await rm(path.join(bare, "courses.json"))
+await writeFile(path.join(bare, "exam.json"), JSON.stringify({ ...meta, id: "no-course-test", title: "Exam With No Course" }, null, 2))
+await rm(path.join(bare, "reading.json"))
 // An exam that says it is unfinished: its glossary, scenes, study topics and questions are empty, with a notice. No shipped exam is in
 // that state any more, so the browser test of the unfinished notices serves this one.
 const unfinished = path.join(root, "exams", "unfinished-test")
 await cp(path.join(root, "exams", "agentic-architect"), unfinished, { recursive: true })
 const unfinishedMeta = JSON.parse(await readFile(path.join(unfinished, "exam.json"), "utf8"))
 const unfinishedNotice = "Unfinished: the glossary, the voice scenes, the study topics and the practice questions are not written yet, so only the course readings are available for this exam."
-await writeFile(path.join(unfinished, "exam.json"), JSON.stringify({ ...unfinishedMeta, id: "unfinished-test", title: "Exam Not Written Yet", notice: unfinishedNotice, homeNotice: unfinishedNotice, sectionOf: {}, notAsked: [] }, null, 2))
-await writeFile(path.join(unfinished, "glossary.md"), "# Glossary\n\nValidated against Google docs: 2026-01-01\n")
+await writeFile(path.join(unfinished, "exam.json"), JSON.stringify({ ...unfinishedMeta, id: "unfinished-test", title: "Exam Not Written Yet", notice: unfinishedNotice, homeNotice: unfinishedNotice, notAsked: [] }, null, 2))
+const unfinishedSections = JSON.parse(await readFile(path.join(unfinished, "sections.json"), "utf8"))
+await writeFile(path.join(unfinished, "sections.json"), JSON.stringify(unfinishedSections.map((section) => ({ ...section, studySections: [] })), null, 2))
+await writeFile(path.join(unfinished, "glossary.yaml"), "validated: 2026-01-01\nentries: []\n")
 await writeFile(path.join(unfinished, "terms.txt"), "# No terms yet.\n")
 await writeFile(path.join(unfinished, "scenes.json"), "[]\n")
 await writeFile(path.join(unfinished, "study.json"), JSON.stringify({ sections: [], questions: [] }))

@@ -1,18 +1,24 @@
 {
+  "schemaVersion": 2,
   "id": "generative-ai-leader",
   "title": "Generative AI Leader",
-  "certification": "Google Cloud Generative AI Leader",
   "description": "Google Cloud's certification for leaders who understand, evaluate and guide the adoption of generative AI on Google Cloud. It tests concepts and business decisions, not hands-on implementation.",
-  "keywords": ["Generative AI", "GCGAI Leader"],
-  "unnumberedLabel": "Study guide",
-  "examPage": "https://cloud.google.com/learn/certification/generative-ai-leader",
-  "examGuide": "https://services.google.com/fh/files/misc/generative_ai_leader_exam_guide_english.pdf",
-  "exam": {
-    "questions": 60,
-    "minutes": 90
+  "language": "en",
+  "kind": "certification",
+  "visibility": "public",
+  "officialSources": "The vendor's own certification pages, exam guide, study guide, course text and product documentation.",
+  "vendor": "google",
+  "certification": {
+    "name": "Google Cloud Generative AI Leader",
+    "examPage": "https://cloud.google.com/learn/certification/generative-ai-leader",
+    "examGuide": "https://services.google.com/fh/files/misc/generative_ai_leader_exam_guide_english.pdf",
+    "learningPath": "https://www.skills.google/paths/1951"
   },
-  "learningPath": "https://www.skills.google/paths/1951",
-  "reading": true,
+  "keywords": [
+    "Generative AI",
+    "GCGAI Leader"
+  ],
+  "unnumberedLabel": "Study guide",
   "links": [
     {
       "label": "INTRO TO GENAI SKILLS BOOST PATH",
@@ -30,11 +36,8 @@
   "notAsked": [
     "Gemini platform"
   ],
-  "sectionOf": {
-    "fundamentals": "1",
-    "ai-ml-fundamentals": "1",
-    "google-cloud-offerings": "2",
-    "improve-output": "3",
-    "business-strategies": "4"
+  "practice": {
+    "questions": 60,
+    "minutes": 90
   }
 }

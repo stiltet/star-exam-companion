@@ -1,0 +1,295 @@
+validated: 2026-12-02
+entries:
+  - term: Workflow Builder
+    meaning: An interactive no-code, low-code platform for creating, managing and turning on chat agents and workflows in the Gemini Enterprise web app. Formerly called Agent Designer.
+    guides:
+      - "1.1"
+    source: EG, [Google page](https://docs.cloud.google.com/gemini/enterprise/docs/workflow-builder)
+    examNames:
+      - Workflow Builder
+    renamed:
+      - from: Agent Designer
+        to: Workflow Builder
+  - term: Agent Designer
+    meaning: Now called Workflow Builder.
+    guides:
+      - "1.1"
+    source: EG, [Google page](https://codelabs.developers.google.com/next26/dev-keynote/gemini-enterprise)
+    examNames:
+      - Workflow Builder
+    renamed:
+      - from: Agent Designer
+        to: Workflow Builder
+  - term: Customer Experience Agent Studio (CX Agent Studio)
+    meaning: A low-code platform for building, evaluating and deploying multimodal conversational agents for customer experiences.
+    guides:
+      - "1.1"
+    source: EG, [Google page](https://cloud.google.com/gemini-enterprise-cx/cx-agent-studio)
+  - term: Agent Search
+    meaning: Lets developers use Google's foundation models and its search and recommendation expertise to build search and question-answering applications. Formerly called Vertex AI Search.
+    guides:
+      - "1.2"
+    source: EG, [Google page](https://docs.cloud.google.com/generative-ai-app-builder/docs)
+    examNames:
+      - Agent Search
+    renamed:
+      - from: Vertex AI Search
+        to: Agent Search
+  - term: Vertex AI Search
+    meaning: Now called Agent Search.
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/generative-ai-app-builder/docs)"
+    examNames:
+      - Agent Search
+    renamed:
+      - from: Vertex AI Search
+        to: Agent Search
+  - term: Gemini Enterprise
+    meaning: Google's enterprise offering in which Gemini answers questions, handles knowledge work, and writes and runs code in a single agent.
+    guides:
+      - "1.1"
+      - "1.2"
+    source: EG, [Google page](https://cloud.google.com/gemini-enterprise)
+  - term: Agents CLI
+    meaning: A command-line tool and skills package for building, evaluating and deploying AI agents on Google Cloud.
+    guides:
+      - "2.2"
+    source: EG, [Google page](https://google.github.io/agents-cli/guide/getting-started/)
+  - term: Antigravity
+    meaning: Google's agent-first platform for coding agents. It orchestrates subagents across environments and comes as an App, a CLI and an SDK.
+    guides:
+      - "2.1"
+      - "2.2"
+    source: EG, [Google page](https://antigravity.google/product)
+  - term: Claude Code
+    meaning: Anthropic's coding-agent harness, which can run Claude models on Google Cloud for tasks such as planning, coding and testing.
+    guides:
+      - "2.1"
+    source: EG, [Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/partner-models/claude/fable-5)
+  - term: Cloud Workstations
+    meaning: Managed, configurable development environments on Google Cloud, accessible through a browser, local editors or SSH.
+    guides:
+      - "2.1"
+    source: EG, [Google page](https://docs.cloud.google.com/workstations/docs/overview)
+  - term: Agent Development Kit (ADK)
+    meaning: An open-source, model-agnostic framework for building, debugging and deploying agents in code. It offers template workflows such as sequential, loop and parallel.
+    guides:
+      - "3.1"
+    source: EG, [Google page](https://adk.dev/)
+  - term: Skill Registry
+    meaning: A secure, private repository on Agent Platform that stores skills as self-contained packages.
+    guides: []
+    source: EG, [Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/skill-registry)
+  - term: Agent Platform Memory Bank
+    meaning: Generates long-term memories dynamically from conversations between a user and an agent, so the agent can recall them in later sessions. Formerly called Vertex AI Agent Engine Memory Bank.
+    guides:
+      - "3.1"
+    source: EG, [Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/release-notes)
+    examNames:
+      - Agent Platform Memory Bank
+    renamed:
+      - from: Vertex AI Agent Engine Memory Bank
+        to: Agent Platform Memory Bank
+  - term: Vertex AI Agent Engine Memory Bank
+    meaning: Now called Agent Platform Memory Bank.
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/release-notes)"
+    examNames:
+      - Agent Platform Memory Bank
+    renamed:
+      - from: Vertex AI Agent Engine Memory Bank
+        to: Agent Platform Memory Bank
+  - term: Agent Platform Sessions
+    meaning: Stores the individual interactions between users and agents, so a conversation keeps its history. Memory Bank draws its long-term memories from stored sessions.
+    guides:
+      - "3.1"
+    source: "[Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/sessions)"
+  - term: Vector Search
+    meaning: Google's vector search engine, an AI-native engine for storing, searching and managing data for AI applications.
+    guides:
+      - "3.2"
+    source: EG, [Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/overview)
+  - term: Vector Search 1.0
+    meaning: The original index-based Vector Search service, from which data can be migrated to Agent Retrieval collections.
+    guides:
+      - "3.2"
+    source: EG, [Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/vector-search-2/migration-from-vs-1_0)
+  - term: RAG Engine
+    meaning: "A component of Agent Platform that facilitates retrieval-augmented generation: it connects private enterprise data to LLMs to improve answer accuracy and reduce hallucinations."
+    guides:
+      - "3.2"
+    source: EG, [Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/rag-engine/rag-overview)
+  - term: Model Garden
+    meaning: A catalogue of Google's frontier models such as Gemini, plus third-party and open-source models.
+    guides: []
+    source: EG, [Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/overview)
+  - term: Agent Runtime
+    meaning: A high-performance, scalable runtime environment for deploying, operating and scaling agents. Formerly called Agent Engine.
+    guides:
+      - "3.3"
+      - "4.2"
+    source: EG, [Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/release-notes)
+    examNames:
+      - Agent Runtime
+    renamed:
+      - from: Agent Engine
+        to: Agent Runtime
+  - term: Agent Engine
+    meaning: Now called Agent Runtime.
+    guides: []
+    source: EG, [Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/release-notes)
+    examNames:
+      - Agent Runtime
+    renamed:
+      - from: Agent Engine
+        to: Agent Runtime
+  - term: Gemini LLMs
+    meaning: Google's Gemini models, which handle complex coding and multimodal reasoning.
+    guides: []
+    source: EG, [Google page](https://ai.google.dev/gemini-api/docs)
+  - term: Model Context Protocol (MCP)
+    meaning: An open-source standard for connecting AI applications to external systems such as data sources, tools and workflows.
+    guides:
+      - "2.1"
+      - "3.3"
+    source: EG, [Google page](https://modelcontextprotocol.io/docs/getting-started/intro)
+  - term: MCP servers
+    meaning: Programs that expose a service's capabilities, such as APIs or databases, to AI applications through MCP; they can run locally or remotely.
+    guides:
+      - "2.1"
+      - "3.2"
+    source: EG, [Google page](https://docs.cloud.google.com/mcp/overview)
+  - term: Google Cloud MCP Servers
+    meaning: Remote servers that expose Google Cloud service capabilities to AI applications through MCP, with access controlled by Google Cloud.
+    guides:
+      - "3.2"
+    source: EG, [Google page](https://docs.cloud.google.com/mcp/overview)
+  - term: Agent2Agent (A2A)
+    meaning: An open protocol for communication and interoperability between opaque agentic applications, so that different agents can work together.
+    guides:
+      - "3.3"
+    source: EG, [Google page](https://a2a-protocol.org/latest/)
+  - term: Agent Retrieval
+    meaning: "A fully managed, AI-native search engine that evolves Vector Search into storage and retrieval: you work with Collections of Data Objects instead of indexes. Formerly called Vector Search 2.0."
+    guides:
+      - "3.2"
+    source: EG, [Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/vector-search-2/overview)
+    examNames:
+      - Agent Retrieval
+    renamed:
+      - from: Vector Search 2.0
+        to: Agent Retrieval
+  - term: Vector Search 2.0
+    meaning: Now called Agent Retrieval.
+    guides: []
+    source: "[Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/vector-search-2/overview)"
+    examNames:
+      - Agent Retrieval
+    renamed:
+      - from: Vector Search 2.0
+        to: Agent Retrieval
+  - term: BigQuery
+    meaning: A fully managed, AI-ready data platform for managing and analysing data, with a serverless architecture that uses SQL and Python.
+    guides: []
+    source: EG, [Google page](https://cloud.google.com/bigquery/docs/introduction)
+  - term: Cloud SQL
+    meaning: A fully managed relational database service for MySQL, PostgreSQL and SQL Server.
+    guides: []
+    source: EG, [Google page](https://cloud.google.com/sql/docs/introduction)
+  - term: Cloud Storage
+    meaning: A scalable, managed object storage service for storing and retrieving any amount of data at any time.
+    guides: []
+    source: EG, [Google page](https://cloud.google.com/storage/docs/introduction)
+  - term: Firestore
+    meaning: A fully managed, scalable, serverless document database.
+    guides: []
+    source: EG, [Google page](https://cloud.google.com/firestore/docs/overview)
+  - term: Memorystore for Redis
+    meaning: A fully managed service powered by the Redis in-memory data store, for application caches with sub-millisecond data access.
+    guides: []
+    source: EG, [Google page](https://cloud.google.com/memorystore/docs/redis/memorystore-for-redis-overview)
+  - term: Agent evaluation
+    meaning: Systematically assessing agent quality, with tools such as multi-turn autoraters and online evaluation of live traffic.
+    guides:
+      - "4.1"
+    source: EG, [Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/optimize/evaluation/agent-evaluation)
+  - term: ADK evaluation tooling (evalset)
+    meaning: ADK's evaluation tools compare agent responses and tool-use trajectories with reference cases; an evalset can contain multiple sessions.
+    guides:
+      - "4.1"
+    source: EG, [Google page](https://adk.dev/evaluate/)
+  - term: Agent Platform Gen AI evaluation service
+    meaning: A managed evaluation service for generative AI models and agents, using methods such as adaptive rubrics and computation-based metrics.
+    guides:
+      - "4.1"
+    source: EG, [Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/evaluation-overview)
+  - term: Cloud Run
+    meaning: A fully managed application platform for running your code, function or container on Google's scalable infrastructure.
+    guides:
+      - "4.2"
+    source: EG, [Google page](https://cloud.google.com/run/docs/overview/what-is-cloud-run)
+  - term: Google Kubernetes Engine (GKE)
+    meaning: A managed Kubernetes service for deploying containerised applications on Google Cloud.
+    guides:
+      - "2.1"
+      - "4.2"
+    source: EG, [Google page](https://cloud.google.com/kubernetes-engine/docs/concepts/kubernetes-engine-overview)
+  - term: Google Cloud Observability
+    meaning: Google's integrated monitoring, logging and tracing services for applications and systems; the guide names Cloud Logging and Cloud Trace.
+    guides:
+      - "4.2"
+    source: EG, [Google page](https://cloud.google.com/products/observability)
+  - term: Cloud Logging
+    meaning: A real-time log-management system with storage, search, analysis and monitoring support. It collects log data from Google Cloud resources automatically.
+    guides:
+      - "4.2"
+    source: EG, [Google page](https://cloud.google.com/logging/docs/overview)
+  - term: Cloud Trace
+    meaning: A distributed tracing system that tracks request latency and helps troubleshoot performance bottlenecks across services and generative AI applications.
+    guides:
+      - "4.2"
+    source: EG, [Google page](https://cloud.google.com/trace/docs/overview)
+  - term: Agent Identity
+    meaning: Gives each agent a fully managed, unique identity, so access to resources can be controlled and audited per agent.
+    guides:
+      - "5.1"
+    source: EG, [Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/overview)
+  - term: Agent Gateway
+    meaning: "The governance and security enforcement layer for agents: a central policy enforcement point for agent tool calls, authentication and security policies. It is the networking component of Agent Platform."
+    guides:
+      - "5.1"
+    source: EG, [Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/govern/gateways/agent-gateway-overview)
+  - term: Client-to-Agent
+    meaning: "An Agent Gateway mode for inbound traffic: it secures communications between clients and the agents or MCP tools they reach."
+    guides:
+      - "5.1"
+    source: "[Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/govern/gateways/agent-gateway-overview)"
+  - term: Agent-to-Anywhere
+    meaning: "An Agent Gateway mode for outbound traffic: it governs requests that agents send to external tools and services."
+    guides:
+      - "5.1"
+    source: "[Google page](https://docs.cloud.google.com/gemini-enterprise-agent-platform/govern/gateways/agent-gateway-overview)"
+  - term: Agent Registry
+    meaning: A centralized catalog for discovering, tracking and managing agents, tools and MCP servers across the organization.
+    guides:
+      - "5.1"
+    source: EG, [Google page](https://docs.cloud.google.com/agent-registry/overview)
+  - term: Model Armor
+    meaning: A Google Cloud service that screens prompts and model responses for harmful content, prompt injection and jailbreaks, sensitive data and malicious links.
+    guides:
+      - "5.1"
+    source: EG, [Google page](https://docs.cloud.google.com/model-armor/overview)
+  - term: Auth Manager
+    meaning: A centralised credentials vault and authentication broker that simplifies an agent's outbound tool authentication, covering 3-legged OAuth, 2-legged OAuth and API keys.
+    guides:
+      - "5.1"
+    source: EG, [Google page](https://docs.cloud.google.com/iam/docs/auth-manager-overview)
+  - term: OAuth 2.0
+    meaning: An authorisation protocol that lets an application obtain scoped access tokens for APIs, including access granted with user consent.
+    guides:
+      - "5.1"
+    source: EG, [Google page](https://developers.google.com/identity/protocols/oauth2)
+  - term: Sensitive Data Protection
+    meaning: Helps you discover, classify and de-identify sensitive data inside and outside Google Cloud.
+    guides: []
+    source: EG, [Google page](https://cloud.google.com/sensitive-data-protection/docs/sensitive-data-protection-overview)

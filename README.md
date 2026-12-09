@@ -243,7 +243,7 @@ that way clears the way, and a lock left by a dead process is taken over. A lear
 
 To add a new exam, use the `/add-exam <exam name>` skill ([`skills/add-exam/SKILL.md`](skills/add-exam/SKILL.md)). It lists the
 exam's Google Skills learning path in Google's order with `pnpm reading:path <address>` (which prints the courses, or with
-`--json` the whole `courses.json`), creates the exam, runs the crawl for it, and then writes the glossary, voice scenes, study
+`--json` the whole `reading.json`), creates the exam, runs the crawl for it, and then writes the glossary, voice scenes, study
 topics and practice questions from official Google sources, one stage at a time, each ending with `node --test`. Anything with no
 official source is left out and named as unfinished, never invented.
 

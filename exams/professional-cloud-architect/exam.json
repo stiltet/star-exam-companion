@@ -1,29 +1,28 @@
 {
+  "schemaVersion": 2,
   "id": "professional-cloud-architect",
   "title": "Professional Cloud Architect",
-  "certification": "Google Cloud Professional Cloud Architect",
   "description": "Google Cloud's certification for architects who design, develop and manage robust, secure, scalable, efficient, cost-effective and highly available solutions that drive business objectives. 50 to 60 multiple-choice and multiple-select questions in 2 hours.",
-  "unnumberedLabel": "Tools in scope",
-  "examPage": "https://cloud.google.com/learn/certification/cloud-architect",
-  "examGuide": "https://services.google.com/fh/files/misc/professional_cloud_architect_exam_guide_english.pdf",
-  "exam": {
-    "questions": 60,
-    "minutes": 120
+  "language": "en",
+  "kind": "certification",
+  "visibility": "public",
+  "officialSources": "The vendor's own certification pages, exam guide, study guide, course text and product documentation.",
+  "vendor": "google",
+  "certification": {
+    "name": "Google Cloud Professional Cloud Architect",
+    "examPage": "https://cloud.google.com/learn/certification/cloud-architect",
+    "examGuide": "https://services.google.com/fh/files/misc/professional_cloud_architect_exam_guide_english.pdf",
+    "learningPath": "https://www.skills.google/paths/12"
   },
-  "learningPath": "https://www.skills.google/paths/12",
-  "reading": true,
+  "unnumberedLabel": "Tools in scope",
   "links": [
     {
       "label": "LEARNING PATH",
       "href": "https://www.skills.google/paths/12"
     }
   ],
-  "sectionOf": {
-    "designing-planning": "1",
-    "managing-provisioning": "2",
-    "security-compliance": "3",
-    "technical-business-processes": "4",
-    "managing-implementation": "5",
-    "operations-excellence": "6"
+  "practice": {
+    "questions": 60,
+    "minutes": 120
   }
 }
