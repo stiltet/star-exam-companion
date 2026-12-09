@@ -62,17 +62,16 @@ export function examFromFiles(files: FileSet, id: string, dir: string): Exam {
   const sectionOf: Record<string, string> = {}
   for (const section of sectionsJson) for (const studyId of section.studySections) sectionOf[studyId] = section.id
 
-  const cert = json.certification ?? {}
-  const asText = (value: unknown) => (typeof value === "string" ? value : "")
+  const cert = json.certification
   const meta: ExamMeta = {
     id: json.id,
     title: json.title,
-    certification: asText(cert.name) || json.title,
+    certification: cert?.name ?? json.title,
     description: json.description,
     unnumberedLabel: json.unnumberedLabel,
-    examPage: asText(cert.examPage),
-    examGuide: asText(cert.examGuide),
-    learningPath: asText(cert.learningPath),
+    examPage: cert?.examPage ?? "",
+    examGuide: cert?.examGuide ?? "",
+    learningPath: cert?.learningPath ?? "",
     links: json.links,
     exam: json.practice,
     reading: reading !== undefined,

@@ -31,8 +31,9 @@ export const examJsonSchema = z.strictObject({
   // What counts as official for this exam's subject (docs: rule 2). The exam's glossary entries and items cite sources of this kind.
   officialSources: text,
   vendor: slug.optional(),
-  // Checked against the named vendor's own schema by the vendor (vendors/<id>/certification.ts); the generic loader only carries it.
-  certification: z.record(z.string(), z.unknown()).optional(),
+  // The certification the exam prepares for. The generic loader checks the name and the three pages, which the app shows as links; a
+  // vendor may add its own fields, checked by the vendor (vendors/<id>/certification.ts).
+  certification: z.looseObject({ name: text, examPage: https, examGuide: https, learningPath: https }).optional(),
   keywords: z.array(text).optional(),
   // The Glossary and Flashcards group for a term the exam guide does not number, such as "Study guide".
   unnumberedLabel: text,

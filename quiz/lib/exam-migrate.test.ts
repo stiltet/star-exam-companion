@@ -149,6 +149,8 @@ test("a v2 file that breaks the schema is refused with the file and the place na
   assert.throws(bad((copy) => { (copy["exam.json"] as Record<string, unknown>).visibility = "secret" }), /exam\.json visibility/)
   assert.throws(bad((copy) => { (copy["exam.json"] as Record<string, unknown>).id = "other" }), /id is "other", the folder is "broken-src"/)
   assert.throws(bad((copy) => { (copy["exam.json"] as Record<string, unknown>).surprise = 1 }), /exam\.json/)
+  assert.throws(bad((copy) => { ((copy["exam.json"] as { certification: Record<string, unknown> }).certification).examPage = "javascript:alert(1)" }), /exam\.json certification\.examPage: must be an https address/)
+  assert.throws(bad((copy) => { delete ((copy["exam.json"] as { certification: Record<string, unknown> }).certification).name }), /exam\.json certification\.name/)
   assert.throws(bad((copy) => { ((copy["study.json"] as { questions: { correctIndex: number }[] }).questions[0] as { correctIndex: number }).correctIndex = 9 }), /study\.json questions\.0: correctIndex is past the last option/)
   assert.throws(bad((copy) => { ((copy["scenes.json"] as { distractors: string[] }[])[0] as { distractors: string[] }).distractors = ["one", "two"] }), /scenes\.json 0\.distractors/)
   assert.throws(bad((copy) => { copy["glossary.yaml"] = "entries:\n  - term: Alpha\n    meaning: ''\n    source: SG\n" }), /glossary\.yaml entries\.0\.meaning/)
