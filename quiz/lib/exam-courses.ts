@@ -16,10 +16,7 @@ export function coursesFrom(value: unknown, id: string): Course[] {
   if (!data || !isText(coursePath) || !isText(bundleBase) || !Array.isArray(list) || list.length === 0) {
     throw new Error(`Exam ${id}: courses.json needs path, bundleBase and a list of courses`)
   }
-  // The Mac fetches the text from bundleBase: only Google's public course bucket, and a path on Google Skills.
-  if (!bundleBase.startsWith("https://storage.googleapis.com/") || !coursePath.startsWith("https://www.skills.google/")) {
-    throw new Error(`Exam ${id}: courses.json bundleBase must be on https://storage.googleapis.com/ and path on https://www.skills.google/`)
-  }
+  // Which hosts bundleBase and path may be on is the vendor's rule (checkReading in the registry), since it differs from vendor to vendor.
   const seen = new Set<string>()
   return list.map((entry: Partial<Course>) => {
     const provider = entry.provider ?? "google"

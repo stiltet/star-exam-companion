@@ -6,6 +6,7 @@ import test, { after } from "node:test"
 import { examId, listExams, loadExam, examDir, setActiveExam } from "./exam.ts"
 import { itemsFromGlossary } from "./round.ts"
 import { testRoot } from "./test-exam.ts"
+import { checkReading } from "../vendors/registry.ts"
 
 // The exam validator: every folder under exams/ must meet the same rules, so an exam added by
 // anyone is checked the moment it lands. docs/exams.md lists them.
@@ -189,14 +190,11 @@ function examWith(change: (files: { meta: Record<string, unknown>; courses: Reco
   return root
 }
 
-test("an exam's links and course bundles must be https and on Google's own hosts", () => {
+test("an exam's links must be https, and its courses well formed", () => {
   const bad: [string, (files: { meta: Record<string, unknown>; courses: Record<string, unknown> }) => void, RegExp][] = [
     ["a javascript: exam page", (f) => { (f.meta.certification as Record<string, unknown>).examPage = "javascript:alert(1)" }, /exam\.json certification\.examPage/],
     ["an http learning path", (f) => { (f.meta.certification as Record<string, unknown>).learningPath = "http://www.skills.google/paths/1" }, /exam\.json certification\.learningPath/],
     ["an http footer link", (f) => { f.meta.links = [{ label: "X", href: "http://example.com" }] }, /exam\.json links\.0\.href/],
-    ["a bundle base on a LAN host", (f) => { f.courses.bundleBase = "https://10.0.0.1/x" }, /bundleBase must be on/],
-    ["a bundle base on another host", (f) => { f.courses.bundleBase = "https://evil.example/cls-html5-courses" }, /bundleBase must be on/],
-    ["a path on another host", (f) => { f.courses.path = "https://evil.example/paths/1" }, /path on/],
     ["a course folder that climbs out", (f) => { Object.assign((f.courses.courses as object[])[0]!, { provider: "google", folder: "../../x" }) }, /may not contain/],
     ["a course format that is not rise", (f) => { Object.assign((f.courses.courses as object[])[0]!, { provider: "google", folder: "T-X/1", format: "scorm" }) }, /can only be "rise"/],
     ["an unknown reading provider", (f) => { (f.courses.courses as { provider?: string }[])[0]!.provider = "remote" }, /provider.*can only be/],
@@ -204,6 +202,21 @@ test("an exam's links and course bundles must be https and on Google's own hosts
   ]
   for (const [name, change, message] of bad) assert.throws(() => loadExam(examWith(change), "agentic-architect"), message, name)
   assert.doesNotThrow(() => loadExam(examWith(() => undefined), "agentic-architect"), "the unchanged copy loads")
+})
+
+test("a reading file's hosts are checked by the vendor it names, with the same cases the loader used to refuse", () => {
+  const readingOf = (change: (files: { meta: Record<string, unknown>; courses: Record<string, unknown> }) => void): unknown => {
+    const root = examWith(change)
+    return JSON.parse(readFileSync(path.join(root, "exams/agentic-architect/reading.json"), "utf8"))
+  }
+  const bad: [string, (files: { meta: Record<string, unknown>; courses: Record<string, unknown> }) => void, RegExp][] = [
+    ["a bundle base on a LAN host", (f) => { f.courses.bundleBase = "https://10.0.0.1/x" }, /bundleBase must be on/],
+    ["a bundle base on another host", (f) => { f.courses.bundleBase = "https://evil.example/cls-html5-courses" }, /bundleBase must be on/],
+    ["a path on another host", (f) => { f.courses.path = "https://evil.example/paths/1" }, /path on/],
+  ]
+  for (const [name, change, message] of bad) assert.throws(() => checkReading(readingOf(change), "agentic-architect"), message, name)
+  assert.doesNotThrow(() => checkReading(readingOf(() => undefined), "agentic-architect"), "the unchanged copy passes")
+  assert.throws(() => checkReading({ source: "nobody", path: "https://example.com/", bundleBase: "https://example.com/", courses: [{}] }, "sample"), /no vendor reads/)
 })
 
 test("a private reading store or record inside an exam is refused", () => {
@@ -264,7 +277,7 @@ test("a chosen exam that no longer reads is ignored, so Progress still opens and
 
 test("a chosen exam whose reading.json no longer loads is ignored too, not only one whose exam.json is broken", () => {
   const before = { file: process.env.QUIZ_EXAM_SETTING_FILE, exam: process.env.QUIZ_EXAM }
-  const root = examWith((files) => { files.courses.bundleBase = "http://127.0.0.1:1/x" })
+  const root = examWith((files) => { files.courses.courses = [] })
   const file = path.join(root, "active-exam.json")
   writeFileSync(file, '{"exam":"agentic-architect"}')
   process.env.QUIZ_EXAM_SETTING_FILE = file

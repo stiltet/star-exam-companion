@@ -1,4 +1,5 @@
 import { courseCache, FAILED_MS, RETRY_MS } from "../../../lib/course-cache.ts"
+import { courseHostsProblem } from "./hosts.ts"
 import { bundleUrl, coursePageUrl, readingIds, riseUrl } from "./urls.ts"
 import { PARTS, type Bundle } from "../../../lib/reading-source.ts"
 import type { Course } from "../../../lib/reading-view.ts"
@@ -46,7 +47,12 @@ function key(course: Course): string {
   return `${course.template}:${course.folder}`
 }
 
-const cache = courseCache({ key, bundle: bundleOf, ids })
+// Nothing is fetched from a bucket that is not Google's, whatever the exam's file says.
+function problem(course: Course): string | null {
+  return courseHostsProblem(course.bundleBase, course.path)
+}
+
+const cache = courseCache({ key, bundle: bundleOf, ids, problem })
 
 export const courseBundle = cache.courseBundle
 export const clearCourseCache = cache.clear

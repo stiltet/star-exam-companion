@@ -28,7 +28,7 @@ const bundle: Bundle = {
 }
 
 // A source that counts what it was asked, and fails on demand.
-function made(options: { fail?: () => boolean; ids?: string[] } = {}) {
+function made(options: { fail?: () => boolean; ids?: string[]; problem?: (course: Course) => string | null } = {}) {
   const asked = { bundle: 0, ids: 0 }
   const source: CourseSource = {
     key: (entry) => entry.id,
@@ -41,6 +41,7 @@ function made(options: { fail?: () => boolean; ids?: string[] } = {}) {
       asked.ids++
       return options.ids ?? ["1"]
     },
+    ...(options.problem ? { problem: options.problem } : {}),
   }
   return { asked, cache: courseCache(source) }
 }
@@ -104,7 +105,12 @@ test("a course whose ids were empty is asked for them again after RETRY_MS", asy
   assert.equal(asked.ids, 2)
 })
 
-test("clear forgets what was kept", async () => {
+test("a course the source refuses is never fetched, and clear forgets what was kept", async () => {
+  const refused = made({ problem: () => "the address is not the vendor's" })
+  const result = await refused.cache.courseBundle(course("one"))
+  assert.deepEqual(result, { ok: false, error: "Course one: the address is not the vendor's" })
+  assert.deepEqual(refused.asked, { bundle: 0, ids: 0 })
+
   const { asked, cache } = made()
   await cache.courseBundle(course("one"))
   cache.clear()

@@ -21,6 +21,8 @@ export type CourseSource = {
   bundle(course: Course): Promise<Bundle>
   // Empty when the vendor's page cannot be read: each review button then goes to the course instead and says so.
   ids(course: Course): Promise<string[]>
+  // Why a course must not be fetched at all (an address that is not the vendor's), or null. Checked before anything is fetched.
+  problem?(course: Course): string | null
 }
 
 function loaded(entry: Entry): Loaded {
@@ -35,6 +37,8 @@ export function courseCache(source: CourseSource): { courseBundle(course: Course
 
   async function load(course: Course, kept: Entry | undefined): Promise<Loaded> {
     try {
+      const problem = source.problem?.(course) ?? null
+      if (problem) throw new Error(`Course ${course.id}: ${problem}`)
       const [found, bundle] = await Promise.all([source.ids(course), source.bundle(course)])
       const now = Date.now()
       const entry: Entry = { at: now, bundle, pages: pageList(bundle), ids: found, idsAt: now }
