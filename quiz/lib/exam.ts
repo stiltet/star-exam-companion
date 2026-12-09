@@ -218,7 +218,11 @@ function checkMeta(value: unknown, id: string): ExamMeta {
 
 // courses.json: { path, bundleBase, courses: [{ id, template, title, provider?, folder?, format? }] }.
 function readCourses(file: string, id: string): Course[] {
-  const data = readJson(file) as { path?: unknown; bundleBase?: unknown; courses?: unknown } | null
+  return coursesFrom(readJson(file), id)
+}
+
+export function coursesFrom(value: unknown, id: string): Course[] {
+  const data = value as { path?: unknown; bundleBase?: unknown; courses?: unknown } | null
   const list = data?.courses
   const coursePath = data?.path
   const bundleBase = data?.bundleBase
@@ -268,7 +272,11 @@ function readCourses(file: string, id: string): Course[] {
 
 // courses.json may also hold `noReading`: [{ id, template, title, why }], the path's courses that have no text to read.
 function readNoReading(file: string, id: string): NoReading[] {
-  const data = readJson(file) as { noReading?: unknown; courses?: { id?: unknown }[] } | null
+  return noReadingFrom(readJson(file), id)
+}
+
+export function noReadingFrom(value: unknown, id: string): NoReading[] {
+  const data = value as { noReading?: unknown; courses?: { id?: unknown }[] } | null
   const list = data?.noReading
   if (list === undefined) return []
   if (!Array.isArray(list)) throw new Error(`Exam ${id}: noReading in courses.json must be a list`)
