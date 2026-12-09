@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import test, { after } from "node:test"
@@ -175,4 +175,41 @@ test("a v2 exam with no weights splits the exam equally, and a missing file is n
   writeFileSync(path.join(dir, "sources.json"), "{ not json")
   assert.throws(() => readExamV2(dir, id), /sources\.json is not valid JSON/)
   assert.equal(readFileSync(path.join(dir, "terms.txt"), "utf8"), files["terms.txt"])
+})
+
+test("a v2 exam is refused when its section weights do not add up to 100, two section ids are the same number, or an explanation count does not match the wrong options", () => {
+  const files = v2Files("rules")
+  const id = "rules-src"
+  const bad = (change: (copy: FileSet) => void) => {
+    const copy = structuredClone(files)
+    change(copy)
+    return () => examFromFiles(copy, id, scratch)
+  }
+  assert.doesNotThrow(bad(() => undefined))
+  assert.throws(bad((copy) => { for (const section of copy["sections.json"] as { weight?: number }[]) section.weight = 30 }), /sections\.json: the weights add up to 60, not 100/)
+  assert.throws(bad((copy) => { (copy["sections.json"] as { id: string }[])[0]!.id = "01" }), /sections\.json 0\.id/)
+  assert.throws(bad((copy) => { ((copy["study.json"] as { questions: { whyOthersWrong: string[] }[] }).questions[0] as { whyOthersWrong: string[] }).whyOthersWrong = [] }), /study\.json questions\.0: whyOthersWrong must explain each wrong option once/)
+})
+
+test("a migration that stops half way leaves no exam.json, so the folder is still format 1 and can be migrated again", () => {
+  const files = v2Files("halfway")
+  const dir = path.join(scratch, "halfway-root", "exams", "halfway-src")
+  // A folder where terms.txt must go makes the write stop after the files before it.
+  mkdirSync(path.join(dir, "terms.txt"), { recursive: true })
+  assert.throws(() => writeFileSet(files, dir))
+  assert.equal(existsSync(path.join(dir, "exam.json")), false)
+})
+
+test("a v2 exam is listed only under the folder its exam.json names, and a private exam inside exams/ is neither listed nor loaded", () => {
+  const files = v2Files("listed")
+  const root = path.join(scratch, "listed-root")
+  writeFileSet(files, path.join(root, "exams", "listed-src"))
+  writeFileSet(files, path.join(root, "exams", "other-folder"))
+  const priv = structuredClone(files)
+  ;(priv["exam.json"] as Record<string, unknown>).id = "private-src"
+  ;(priv["exam.json"] as Record<string, unknown>).visibility = "private"
+  writeFileSet(priv, path.join(root, "exams", "private-src"))
+  assert.deepEqual(listExams(root).map((exam) => exam.id), ["listed-src"])
+  assert.throws(() => loadExam(root, "other-folder"), /exam\.json id is "listed-src", the folder is "other-folder"/)
+  assert.throws(() => loadExam(root, "private-src"), /private/)
 })

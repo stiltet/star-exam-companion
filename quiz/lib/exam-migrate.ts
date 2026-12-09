@@ -136,7 +136,9 @@ export function migrateV1(dir: string, id: string): FileSet {
 export function writeFileSet(files: FileSet, dir: string): void {
   mkdirSync(dir, { recursive: true })
   const put = (name: string, value: unknown) => writeFileSync(path.join(dir, name), typeof value === "string" ? value : `${JSON.stringify(value, null, 2)}\n`)
-  for (const [name, value] of Object.entries(files)) put(name, value)
+  // exam.json last: it is the file that says the folder is format 2, so a write that stops half way leaves a folder a second run can still migrate.
+  for (const [name, value] of Object.entries(files)) if (name !== "exam.json") put(name, value)
+  if ("exam.json" in files) put("exam.json", files["exam.json"])
 }
 
 // True when the folder is in format v1: it has an exam.json that names no schemaVersion.

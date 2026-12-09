@@ -49,7 +49,8 @@ export type ExamJson = z.infer<typeof examJsonSchema>
 
 // sections.json: the exam's sections, each with the study sections (study.json) that belong to it.
 export const sectionsSchema = z
-  .array(z.strictObject({ id: z.string().regex(/^\d+$/, "a section id is a number until typed sections land"), title: text, weight: z.number().positive().optional(), studySections: z.array(text).default([]) }))
+  // No leading zero: "01" and "1" would become the same number and share one row of progress.
+  .array(z.strictObject({ id: z.string().regex(/^(?:0|[1-9]\d*)$/, "a section id is a number without a leading zero, until typed sections land"), title: text, weight: z.number().positive().optional(), studySections: z.array(text).default([]) }))
   .min(1)
   .refine((sections) => new Set(sections.map((section) => section.id)).size === sections.length, "a section id repeats")
 export type SectionsJson = z.infer<typeof sectionsSchema>
@@ -121,7 +122,8 @@ export const studySchema = z.strictObject({
         officialDoc: text.optional(),
         difficulty: z.enum(["easy", "medium", "hard"]),
       })
-      .refine((question) => question.correctIndex < question.options.length, "correctIndex is past the last option"),
+      .refine((question) => question.correctIndex < question.options.length, "correctIndex is past the last option")
+      .refine((question) => question.whyOthersWrong.length === question.options.length - 1, "whyOthersWrong must explain each wrong option once"),
   ),
 })
 

@@ -58,6 +58,9 @@ export function examFromFiles(files: FileSet, id: string, dir: string): Exam {
 
   const weighted = sectionsJson.filter((section) => section.weight !== undefined).length
   if (weighted !== 0 && weighted !== sectionsJson.length) throw new Error(`Exam ${id}: sections.json: give every section a weight or none`)
+  // The weights are percentages of the exam: the section labels and the Test exam's mix of questions read them as such.
+  const total = sectionsJson.reduce((sum, section) => sum + (section.weight ?? 0), 0)
+  if (weighted !== 0 && Math.abs(total - 100) > 0.001) throw new Error(`Exam ${id}: sections.json: the weights add up to ${total}, not 100`)
   const sections: ExamSection[] = sectionsJson.map((section) => ({ id: Number(section.id), title: section.title, weight: section.weight ?? 100 / sectionsJson.length }))
   const sectionOf: Record<string, string> = {}
   for (const section of sectionsJson) for (const studyId of section.studySections) sectionOf[studyId] = section.id

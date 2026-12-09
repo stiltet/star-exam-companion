@@ -126,6 +126,8 @@ export function listExams(root: string = repoRoot()): { id: string; title: strin
       const json = readJson(path.join(root, "exams", entry.name, "exam.json"))
       if (isV2(json)) {
         const meta = examJsonSchema.parse(json)
+        // The folder is the id that loadExam reads it under, and a private exam inside exams/ would be committed and published.
+        if (meta.id !== entry.name || meta.visibility === "private") continue
         found.push({ id: meta.id, title: meta.title })
         continue
       }
@@ -322,7 +324,10 @@ export function loadExam(root: string, id: string = examId(root)): Exam {
 
 function readExam(dir: string, id: string): Exam {
   const metaData = readJson(requireExamFile(dir, "exam.json"))
-  if (isV2(metaData)) return readExamV2(dir, id)
+  if (isV2(metaData)) {
+    if ((metaData as { visibility?: unknown }).visibility === "private") throw new Error(`Exam ${id} says visibility "private" but is in exams/, which is committed and published: keep a private exam outside the repository`)
+    return readExamV2(dir, id)
+  }
   const scenes = readJson(requireExamFile(dir, "scenes.json"))
   const study = readJson(requireExamFile(dir, "study.json")) as Partial<Study> | null
   const meta = checkMeta(metaData, id)
