@@ -2,12 +2,12 @@ import { SiteHeader } from "@/components/site-header"
 import { SiteFooter } from "@/components/site-footer"
 import { LocalOnlyPanel } from "@/components/local-only-panel"
 import { Text } from "@/components/atoms/text"
-import { activePack } from "@/lib/pack"
+import { activeExam } from "@/lib/exam"
 
 // The online demo's Read Aloud page. scripts/build-pages.sh copies this over quiz/app/read in a
 // temporary build copy, and drops the course and night-reading routes; the real pages are untouched.
 export default function ReadPage() {
-  const { meta } = activePack()
+  const { meta } = activeExam()
   return (
     <div className="min-h-screen flex flex-col">
       <SiteHeader />

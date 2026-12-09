@@ -3,10 +3,10 @@ import type { Dirent } from "node:fs"
 import { chmod, lstat, mkdir, readFile, readdir, realpath, rename, rm, stat, writeFile } from "node:fs/promises"
 import { homedir } from "node:os"
 import path from "node:path"
-import { repoRoot } from "./pack.ts"
+import { repoRoot } from "./exam.ts"
 import { PRIVATE_PAGE_ID } from "./page-id.ts"
 
-const PACK_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+const EXAM_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const COURSE_ID = /^\d+$/
 const PAGE_ID = PRIVATE_PAGE_ID
 const MAX_TITLE_CHARS = 500
@@ -143,10 +143,10 @@ export async function assertPrivateReadingOutsideRepo(repositoryRoot: string): P
   await assertOutsideRepository(configuredRoot(), repositoryRoot)
 }
 
-function courseDirectory(root: string, packId: string, courseId: string): string {
-  if (!PACK_ID.test(packId)) throw new Error("The private reading pack id is invalid.")
+function courseDirectory(root: string, examId: string, courseId: string): string {
+  if (!EXAM_ID.test(examId)) throw new Error("The private reading exam id is invalid.")
   if (!COURSE_ID.test(courseId)) throw new Error("The private reading course id is invalid.")
-  return path.join(root, packId, courseId)
+  return path.join(root, examId, courseId)
 }
 
 function recordFile(directory: string, pageId: string): string {
@@ -191,10 +191,10 @@ async function forgetDeletedCourses(): Promise<void> {
   }
 }
 
-export async function readPrivateReadings(packId: string, courseId: string): Promise<PrivateReadingRecord[]> {
+export async function readPrivateReadings(examId: string, courseId: string): Promise<PrivateReadingRecord[]> {
   await forgetDeletedCourses()
   const root = await checkedRoot()
-  const directory = courseDirectory(root, packId, courseId)
+  const directory = courseDirectory(root, examId, courseId)
   let entries: Dirent[]
   try {
     entries = await readdir(directory, { withFileTypes: true })
@@ -259,21 +259,21 @@ export async function allPrivateReadings(): Promise<PrivateReadingRecord[]> {
     return entries.filter((entry) => entry.isDirectory() && pattern.test(entry.name)).map((entry) => entry.name)
   }
   const records: PrivateReadingRecord[] = []
-  for (const pack of await directories(root, PACK_ID)) {
-    for (const course of await directories(path.join(root, pack), COURSE_ID)) {
-      records.push(...await readPrivateReadings(pack, course))
+  for (const exam of await directories(root, EXAM_ID)) {
+    for (const course of await directories(path.join(root, exam), COURSE_ID)) {
+      records.push(...await readPrivateReadings(exam, course))
     }
   }
   return records
 }
 
 export async function savePrivateReading(
-  packId: string,
+  examId: string,
   courseId: string,
   input: { pageId: string; title: string; text: string },
 ): Promise<PrivateReadingRecord> {
   const root = await checkedRoot()
-  const directory = courseDirectory(root, packId, courseId)
+  const directory = courseDirectory(root, examId, courseId)
   const file = recordFile(directory, input.pageId)
   if (!isPrivateReadingInput(input)) {
     throw new Error("The private reading needs a title and text within the allowed size.")
@@ -282,7 +282,7 @@ export async function savePrivateReading(
   if (!isWithin(physicalRoot, physicalDirectory)) {
     throw new Error("The private reading directory points outside QUIZ_PRIVATE_DIR.")
   }
-  for (const part of [root, path.join(root, packId), directory]) {
+  for (const part of [root, path.join(root, examId), directory]) {
     await mkdir(part, { recursive: true, mode: 0o700 })
     await chmod(part, 0o700)
   }
@@ -321,9 +321,9 @@ export async function savePrivateReading(
 }
 
 // Removes one saved page, for a lesson Google no longer lists. True when a copy was there. The same folder checks as a save apply.
-export async function deletePrivateReading(packId: string, courseId: string, pageId: string): Promise<boolean> {
+export async function deletePrivateReading(examId: string, courseId: string, pageId: string): Promise<boolean> {
   const root = await checkedRoot()
-  const directory = courseDirectory(root, packId, courseId)
+  const directory = courseDirectory(root, examId, courseId)
   const file = recordFile(directory, pageId)
   const [physicalDirectory, physicalRoot] = await Promise.all([physicalPath(directory), physicalPath(root)])
   if (!isWithin(physicalRoot, physicalDirectory)) throw new Error("The private reading directory points outside QUIZ_PRIVATE_DIR.")

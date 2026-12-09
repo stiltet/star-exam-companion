@@ -2,9 +2,9 @@ import assert from "node:assert/strict"
 import test, { afterEach } from "node:test"
 import { pageList, reading } from "./reading.ts"
 import { courseBundle, privateBundle } from "./reading-provider.ts"
-import { clearCourseCache } from "./course-text.ts"
-import { loadPack } from "./pack.ts"
-import { testRoot } from "./test-pack.ts"
+import { clearCourseCache } from "../vendors/google/reading/course-text.ts"
+import { loadExam } from "./exam.ts"
+import { testRoot } from "./test-exam.ts"
 
 const realFetch = globalThis.fetch
 
@@ -13,7 +13,7 @@ afterEach(() => {
   clearCourseCache()
 })
 
-test("the Google provider keeps the synthetic reading output of the public pack", async () => {
+test("the Google provider keeps the synthetic reading output of the public exam", async () => {
   const data = {
     contentObjects: [{ _id: "p", _type: "page", _sortOrder: 0, title: "Synthetic page" }],
     articles: [{ _id: "a", _parentId: "p", _sortOrder: 0 }],
@@ -28,9 +28,9 @@ test("the Google provider keeps the synthetic reading output of the public pack"
   }) as typeof fetch
 
   const results = []
-  // The Agentic Architect pack has no public course any more: all its courses are captured from Google Skills by the crawl.
+  // The Agentic Architect exam has no public course any more: all its courses are captured from Google Skills by the crawl.
   for (const id of ["generative-ai-leader"]) {
-    const course = loadPack(testRoot, id).courses.find((entry) => entry.format !== "rise")
+    const course = loadExam(testRoot, id).courses.find((entry) => entry.format !== "rise")
     assert.ok(course, `${id} has a bundle-backed course`)
     clearCourseCache()
     const loaded = await courseBundle(course)
@@ -58,7 +58,7 @@ test("a private video lesson is its title and a video stop, and no transcript", 
   const { tmpdir } = await import("node:os")
   const path = await import("node:path")
   const { savePrivateReading, privateReadingRoot } = await import("./private-reading.ts")
-  const { manifestFile, writeManifest } = await import("./reading-crawl.ts")
+  const { manifestFile, writeManifest } = await import("../vendors/google/reading/reading-crawl.ts")
   const base = await mkdtemp(path.join(tmpdir(), "video-provider-"))
   const before = process.env.QUIZ_PRIVATE_DIR
   process.env.QUIZ_PRIVATE_DIR = path.join(base, "private")
@@ -76,7 +76,7 @@ test("a private video lesson is its title and a video stop, and no transcript", 
       { title: "A made-up video", href: "/course_templates/9/video/22", pageId: "22", kind: "video", hash: "y" },
     ],
   })
-  const course = { ...loadPack(testRoot, "agentic-architect").courses[0]!, id: "1", packId: "video-test", provider: "private" as const }
+  const course = { ...loadExam(testRoot, "agentic-architect").courses[0]!, id: "1", examId: "video-test", provider: "private" as const }
   const loaded = await courseBundle(course)
   assert.equal(loaded.ok, true)
   if (!loaded.ok) return
@@ -92,7 +92,7 @@ async function orderSetup(t: import("node:test").TestContext, manifestOrder: str
   const { tmpdir } = await import("node:os")
   const path = await import("node:path")
   const { savePrivateReading, privateReadingRoot } = await import("./private-reading.ts")
-  const { manifestFile, writeManifest, LISTING_VERSION } = await import("./reading-crawl.ts")
+  const { manifestFile, writeManifest, LISTING_VERSION } = await import("../vendors/google/reading/reading-crawl.ts")
   const base = await mkdtemp(path.join(tmpdir(), "order-provider-"))
   const before = process.env.QUIZ_PRIVATE_DIR
   process.env.QUIZ_PRIVATE_DIR = path.join(base, "private")
@@ -113,7 +113,7 @@ async function orderSetup(t: import("node:test").TestContext, manifestOrder: str
       lessons: manifestOrder.map((id) => ({ title: `Made-up lesson ${id}`, href: `/course_templates/9/html_bundles/${id}`, pageId: id, hash: "x" })),
     })
   }
-  return { ...loadPack(testRoot, "agentic-architect").courses[0]!, id: "1", packId: "order-test", provider: "private" as const }
+  return { ...loadExam(testRoot, "agentic-architect").courses[0]!, id: "1", examId: "order-test", provider: "private" as const }
 }
 
 test("private lessons follow the manifest order, whatever order they were saved in", async (t) => {

@@ -27,17 +27,17 @@ export const BASE_PATH = process.env.QUIZ_BASE_PATH ?? ""
 // The exams the demo was built for, so a reader can move between them: the site is plain files, so each
 // exam is its own build, the default one at the root and every other at <root>/<exam id>/.
 // scripts/build-pages.sh sets these; elsewhere they are empty.
-export type DemoPack = { id: string; title: string; href: string; current: boolean }
+export type DemoExam = { id: string; title: string; href: string; current: boolean }
 
-export function demoPacks(packs: string, root: string, fallback: string, current: string): DemoPack[] {
-  return packs.split(";").filter(Boolean).map((entry) => {
+export function demoExams(exams: string, root: string, fallback: string, current: string): DemoExam[] {
+  return exams.split(";").filter(Boolean).map((entry) => {
     const [id = "", ...title] = entry.split("=")
     return { id, title: title.join("=") || id, href: id === fallback ? `${root}/` : `${root}/${id}/`, current: id === current }
   })
 }
 
-export const DEMO_PACKS: DemoPack[] = demoPacks(
-  process.env.NEXT_PUBLIC_DEMO_PACKS ?? "",
+export const DEMO_EXAMS: DemoExam[] = demoExams(
+  process.env.NEXT_PUBLIC_DEMO_EXAMS ?? "",
   process.env.NEXT_PUBLIC_DEMO_ROOT ?? "",
   process.env.NEXT_PUBLIC_DEMO_DEFAULT ?? "",
   process.env.NEXT_PUBLIC_DEMO_CURRENT ?? "",

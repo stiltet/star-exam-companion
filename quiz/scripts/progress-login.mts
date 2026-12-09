@@ -5,7 +5,7 @@
 // Skills home page, never on a lesson, because progress:fetch refuses to start while the window is open.
 import { spawn } from "node:child_process"
 import { chromium } from "@playwright/test"
-import { CHROME_BUSY_HELP, clearRestorableSession, ensurePrivateFolder, profileInUse } from "../lib/progress-session.ts"
+import { CHROME_BUSY_HELP, clearRestorableSession, ensurePrivateFolder, profileInUse } from "../vendors/google/progress/progress-session.ts"
 import { SITE } from "./reading-browser.mts"
 import { progressProfileFolder, wrongProfileReason } from "./progress-browser.mts"
 

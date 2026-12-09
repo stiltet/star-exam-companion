@@ -8,7 +8,7 @@ import { loadPlay, readScores } from "./load.ts"
 import { practiceItems, writtenPool } from "./questions.ts"
 import { postScores } from "./scores-route.ts"
 import type { Answer } from "./score.ts"
-import { testBank, testPack, whileServing } from "./test-pack.ts"
+import { testBank, testExam, whileServing } from "./test-exam.ts"
 
 // A test reads the default exam, whatever exam this machine has chosen on the Progress page.
 process.env.QUIZ_EXAM_SETTING_FILE = "/nonexistent/active-exam.json"

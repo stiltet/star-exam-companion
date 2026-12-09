@@ -13,7 +13,7 @@ export async function getSnapshot(request: Request): Promise<Response> {
   if (browserOrigin(request) === REFUSED_ORIGIN) return Response.json({ ok: false }, { status: 400, headers: NO_STORE })
   const play = loadPlay()
   if (!play.ok) return Response.json({ ok: false, row: play.row, error: play.error }, { status: 409, headers: NO_STORE })
-  const wrong = wrongExam(request, play.pack.meta.id)
+  const wrong = wrongExam(request, play.exam.meta.id)
   if (wrong) return wrong
   const snapshot: Snapshot = {
     items: play.items,

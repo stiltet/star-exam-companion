@@ -7,9 +7,10 @@ import { ReadAloud } from "@/components/read-aloud"
 import { PageNav } from "@/components/page-nav"
 import { ActionLink } from "@/components/atoms/button"
 import { courseBundle } from "@/lib/reading-provider"
-import { knowledgeCheckLink } from "@/lib/knowledge-check"
-import { activePack } from "@/lib/pack"
-import { courseById, nextReading, previousLesson, reading, reviewUrl } from "@/lib/reading"
+import { knowledgeCheckLink } from "@/vendors/registry"
+import { activeExam } from "@/lib/exam"
+import { courseById, nextReading, previousLesson, reading } from "@/lib/reading"
+import { reviewUrl } from "@/vendors/registry"
 
 export const dynamic = "force-dynamic"
 
@@ -17,10 +18,10 @@ type Props = { params: Promise<{ course: string; page: string }> }
 
 export default async function ReadingPage({ params }: Props) {
   const { course: courseId, page: pageId } = await params
-  const pack = activePack()
-  const courses = pack.courses
+  const exam = activeExam()
+  const courses = exam.courses
   // The order /read lists: courses with text, then the ones without.
-  const ordered = [...courses, ...pack.noReading]
+  const ordered = [...courses, ...exam.noReading]
   const course = courseById(courses, courseId)
   if (!course) notFound()
   const loaded = await courseBundle(course)

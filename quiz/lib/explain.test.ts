@@ -5,12 +5,12 @@ import { explanationParts, explanationShown } from "./score.ts"
 import { words } from "./spoken-word.ts"
 import { itemsFromGlossary, reasonFrom, sourceText } from "./round.ts"
 import { parseGlossary } from "./sources.ts"
-import { testBank, testPack } from "./test-pack.ts"
+import { testBank, testExam } from "./test-exam.ts"
 
 function realItems() {
-  const parsed = parseGlossary(testPack.glossaryText)
+  const parsed = testExam.glossary
   if (!parsed.ok) throw new Error(`glossary row ${parsed.row}: ${parsed.error}`)
-  return itemsFromGlossary(parsed.glossary, testPack.scenes)
+  return itemsFromGlossary(parsed.glossary, testExam.scenes)
 }
 
 test("every question carries why its answer is right, from glossary.md, with its source", () => {

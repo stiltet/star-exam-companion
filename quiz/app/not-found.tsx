@@ -1,7 +1,7 @@
 import { PageShell } from "@/components/organisms/page-shell"
 import Link from "next/link"
 import { ActionLink } from "@/components/atoms/button"
-import { activePack } from "@/lib/pack"
+import { activeExam } from "@/lib/exam"
 import { sitePages } from "@/lib/pages"
 
 export default function NotFound() {
@@ -18,7 +18,7 @@ export default function NotFound() {
           <div className="border-2 border-foreground p-6 mb-6 text-left">
             <h3 className="font-bold mb-4">Available pages</h3>
             <ul className="space-y-2 text-sm">
-              {sitePages(activePack().meta).map((page) => (
+              {sitePages(activeExam().meta).map((page) => (
                 <li key={page.href}>→ <Link href={page.href} className="underline">{page.menu}</Link> — {page.blurb}</li>
               ))}
             </ul>

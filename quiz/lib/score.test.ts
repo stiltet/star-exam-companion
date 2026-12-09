@@ -6,13 +6,13 @@ import { readFileSync } from "node:fs"
 import { itemsFromGlossary } from "./round.ts"
 import { parseGlossary } from "./sources.ts"
 import { practiceItems, writtenPool } from "./questions.ts"
-import { testBank, testPack } from "./test-pack.ts"
+import { testBank, testExam } from "./test-exam.ts"
 
 const origin = "http://localhost"
 const now = Date.parse("2026-10-01T12:00:00.000Z")
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`
 const answer = (n: number, extra: Record<string, unknown> = {}) => ({ id: id(n), at: "2026-10-01T11:00:00.000Z", mode: "round", asked: ["a"], missed: [], ...extra })
-// The first exam's length and courses, as its pack.json and courses.json give them.
+// The first exam's length and courses, as its exam.json and courses.json give them.
 const DEFAULT_EXAM_LENGTH = { questions: 60, minutes: 90 }
 const known = { bankIds: new Set(["a", "b"]), termNames: new Set(["Grounding"]), examLength: DEFAULT_EXAM_LENGTH, courseIds: ["1", "2", "3", "4", "5"] }
 const batch = (answers: unknown[]) => ({ origin, contentType: "application/json", body: { answers }, allowedOrigin: origin, ...known, now })
@@ -101,24 +101,24 @@ test("a reading read is saved as its course and page, never as missed", () => {
   assert.equal(check(answer(1, { mode: "reading", asked: ["a"] })), false)
 })
 
-test("a pack with no course accepts no reading, instead of matching any course", () => {
+test("an exam with no course accepts no reading, instead of matching any course", () => {
   const noCourses = { ...known, courseIds: [] }
   assert.equal(acceptAnswer(answer(1, { mode: "reading", asked: ["2/6899cc1b05fa90817c63cc5e"] }), noCourses, now) !== null, false)
   assert.equal(acceptAnswer(answer(1, { mode: "reading", asked: ["/6899cc1b05fa90817c63cc5e"] }), noCourses, now) !== null, false)
 })
 
 test("the server accepts all 241 voice and 111 written questions in the modes that offer them", () => {
-  const parsed = parseGlossary(testPack.glossaryText)
+  const parsed = testExam.glossary
   assert.ok(parsed.ok)
   if (!parsed.ok) return
-  const items = itemsFromGlossary(parsed.glossary, testPack.scenes)
+  const items = itemsFromGlossary(parsed.glossary, testExam.scenes)
   const bank = practiceItems(items, writtenPool(testBank))
   const pools = {
     bankIds: new Set(bank.map((item) => item.id)),
     roundIds: new Set(items.map((item) => item.id)),
     termNames: new Set(parsed.glossary.terms.map((term) => term.term)),
-    examLength: testPack.meta.exam,
-    courseIds: testPack.courses.map((course) => course.id),
+    examLength: testExam.meta.exam,
+    courseIds: testExam.courses.map((course) => course.id),
   }
   assert.equal(bank.length - items.length, 111)
   for (const item of bank) {

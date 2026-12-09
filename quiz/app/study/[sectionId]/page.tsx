@@ -1,5 +1,5 @@
 import { PageShell } from "@/components/organisms/page-shell"
-import { activePack } from "@/lib/pack"
+import { activeExam } from "@/lib/exam"
 import { sectionLabel } from "@/lib/progress"
 import { StepNav } from "@/components/step-nav"
 import Link from "next/link"
@@ -11,7 +11,7 @@ type Props = {
 
 // Every section is known at build time, so the online demo can export its pages.
 export function generateStaticParams() {
-  const params = activePack().study.sections.map((section) => ({ sectionId: section.id }))
+  const params = activeExam().study.sections.map((section) => ({ sectionId: section.id }))
   // An unfinished exam has no sections, and a static export needs at least one route: the placeholder is answered with "not found".
   return params.length > 0 ? params : [{ sectionId: "none" }]
 }
@@ -19,13 +19,13 @@ export function generateStaticParams() {
 export default async function SectionPage({ params }: Props) {
   const { sectionId } = await params
 
-  const section = activePack().study.sections.find((s) => s.id === sectionId)
+  const section = activeExam().study.sections.find((s) => s.id === sectionId)
   if (!section) notFound()
 
-  const sectionIndex = activePack().study.sections.findIndex((s) => s.id === sectionId)
+  const sectionIndex = activeExam().study.sections.findIndex((s) => s.id === sectionId)
   const label = sectionLabel(sectionIndex + 1, section.weight)
-  const prevSection = sectionIndex > 0 ? activePack().study.sections[sectionIndex - 1] : null
-  const nextSection = sectionIndex < activePack().study.sections.length - 1 ? activePack().study.sections[sectionIndex + 1] : null
+  const prevSection = sectionIndex > 0 ? activeExam().study.sections[sectionIndex - 1] : null
+  const nextSection = sectionIndex < activeExam().study.sections.length - 1 ? activeExam().study.sections[sectionIndex + 1] : null
 
   return (
     <PageShell breadcrumb={[{ label: "STUDY", href: "/study" }, { label: label.toUpperCase() }]}>

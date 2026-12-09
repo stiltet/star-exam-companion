@@ -1,4 +1,4 @@
-// The shapes of a pack's study.json. The content lives in exams/<id>/study.json (see pack.ts).
+// The shapes of an exam's study.json. The content lives in exams/<id>/study.json (see exam.ts).
 
 export type StudyQA = { question: string; answer: string; officialSource: string }
 

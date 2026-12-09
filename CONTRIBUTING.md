@@ -5,7 +5,7 @@ data-only **exam** under [`exams/`](exams/).
 
 ## Add a new exam
 
-1. Read [`docs/exam-packs.md`](docs/exam-packs.md): the folder, the shape of each file, the rules and
+1. Read [`docs/exams.md`](docs/exams.md): the folder, the shape of each file, the rules and
    the pull-request steps.
 2. Copy a finished exam, fill it in from Google's own exam guide and documentation, and run
    `node --test` until it passes.

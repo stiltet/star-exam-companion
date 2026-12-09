@@ -8,7 +8,7 @@ import { BUILD_LOG, CLIPS_DIR, UNKNOWN_VOICE, VOICE_FILE, UNSTABLE_VOICE, voiceF
 import { joinWavs, nightParts, wavFromPcm, type NightBuildState, type NightPart } from "./night.ts"
 import { renderSpeech } from "./say.ts"
 import { savePrivateReading } from "./private-reading.ts"
-import { LISTING_VERSION, manifestFile, textHash, writeManifest, type Manifest, type ManifestLesson } from "./reading-crawl.ts"
+import { LISTING_VERSION, manifestFile, textHash, writeManifest, type Manifest, type ManifestLesson } from "../vendors/google/reading/reading-crawl.ts"
 import { crawlCompleteFor } from "./reading-provider.ts"
 
 // A test reads the default exam, whatever exam this machine has chosen on the Progress page.
@@ -430,12 +430,12 @@ test("a crawl is complete only when the manifest and the saved readings agree on
   const before = process.env.QUIZ_PRIVATE_DIR
   const root = path.join(scratch, "private")
   process.env.QUIZ_PRIVATE_DIR = root
-  const courses = [{ id: "1", packId: "night-test", provider: "private" as const }]
+  const courses = [{ id: "1", examId: "night-test", provider: "private" as const }]
   const lesson = (pageId: string, text: string | null): ManifestLesson => ({ title: `Lesson ${pageId}`, href: `/course_templates/1/documents/${pageId}`, pageId, hash: text === null ? null : textHash(text) })
   const manifest = (lessons: ManifestLesson[], over: Partial<Manifest> = {}) =>
     writeManifest(manifestFile(root, "night-test", "1"), { checkedAt: "2026-11-16T00:00:00.000Z", listing: LISTING_VERSION, complete: true, ...over, lessons })
   try {
-    assert.equal(await crawlCompleteFor([{ id: "1", packId: "night-test", provider: "google" }]), true, "a public course needs no crawl")
+    assert.equal(await crawlCompleteFor([{ id: "1", examId: "night-test", provider: "google" }]), true, "a public course needs no crawl")
     assert.equal(await crawlCompleteFor(courses), false, "no manifest yet")
     await savePrivateReading("night-test", "1", { pageId: "11", title: "One", text: "Text one." })
     await savePrivateReading("night-test", "1", { pageId: "12", title: "Two", text: "Text two." })

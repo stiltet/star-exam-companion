@@ -90,7 +90,7 @@ The app is built to be accessible and neuro-friendly, so that anyone can study w
 - Everything about one exam lives in its folder, `exams/<id>/`. Questions are
   built from the exam's glossary, scenes and section weights, read at run time. One install serves
   one exam: set `QUIZ_EXAM` to its exam name. Adding an exam is adding a folder; see
-  [`docs/exam-packs.md`](docs/exam-packs.md).
+  [`docs/exams.md`](docs/exams.md).
 - Read Aloud parses official course HTML on the server and sends plain text to the device; its HTML parser is not shipped to browsers.
 - Answers are saved **on the device first** and then sent to the server, which appends them to
   `quiz/scores-<exam>.jsonl` on your machine. Your answers are sent nowhere else.
@@ -192,10 +192,10 @@ account is the one you asked for", when another account is signed in, when the s
 unset: `READING_SITE` and `READING_FRAME_HOSTS` decide which hosts the signed-in session is sent to.
 
 **Reading your own progress (read-only).** `pnpm progress:fetch` reads the percent bar and done tick of every course and lab on the Google
-Skills learning path of every exam on the server, then opens each course's own page and reads every unit and the quiz in it (the `learningPath` address in each exam's `pack.json`), and writes one private JSON file
+Skills learning path of every exam on the server, then opens each course's own page and reads every unit and the quiz in it (the `learningPath` address in each exam's `exam.json`), and writes one private JSON file
 per exam outside the repository, `<exam id>.json` in `PROGRESS_OUT_DIR` (default `star-exam-companion/progress` in your application-data
 folder): `{ "fetchedAt", "exam", "path", "account": "real", "activities": [ { "name", "kind": "course" | "lab", "percent", "done", "units": [ { "name", "kind", "done", "score" (a completed quiz only) } ] } ] }`.
-`pnpm progress:fetch <exam>` limits it to one exam; an exam whose pack names no learning path is skipped and named. It uses no AI
+`pnpm progress:fetch <exam>` limits it to one exam; an exam whose `exam.json` names no learning path is skipped and named. It uses no AI
 prints the signed-in address in the console and never writes it to a file. It has a Chrome for Testing profile of its own, `progress-profile` (`PROGRESS_PROFILE_DIR`), and its
 own debugging port, 9333 (`PROGRESS_CDP_PORT`), so it never shares a browser or an account with `reading:crawl`, which uses the
 secondary account above. It always starts its own headless Chrome and never attaches to a running one.
@@ -215,7 +215,7 @@ What it does, and what it never does:
   in a tab, a popup or a frame. A frame may still load a page of another site (the path page's own widgets), and the path page's own
   background requests are the site's and are not filtered; the repo owner accepts that limit.
 - It marks Read Aloud pages as read for you: a page that is only a video (its text is just its title) is saved as read, with the time of
-  the run, when its unit on Google Skills is done. The course is matched by its Google Skills template id from the exam's pack, the page by
+  the run, when its unit on Google Skills is done. The course is matched by its Google Skills template id from the exam's courses list, the page by
   its title. A repeated title is paired by position (the second page of that name is the second unit of that name); when the name appears a different number of times as pages and as units, or the order of a private copy is not proven against Google's, those pages are left unmarked and said so on the console. A quiz or a lab is never the unit of a reading page.
   A page already read keeps its own time, a page with text is never marked, and nothing is ever unmarked (to undo a mark, remove its line from
   `scores-<exam id>.jsonl` by hand). To read each course's text the command also uses Google's public course files from this machine, with no
@@ -239,7 +239,7 @@ this section. The commands share only the site address setting with the crawl (`
 repository checkout, also through a link, is refused. Only one `progress:fetch` runs at a time: a lock file next to the profile folder
 holds the run, and a second fetch says so and stops (`progress:login` refuses while a Chrome holds the profile). If a fetch is killed
 outright (`kill -9`) its headless Chrome keeps running and the next run refuses with the `pkill -f progress-profile` hint; stopping it
-that way clears the way, and a lock left by a dead process is taken over. A learning path address in an exam's pack must be on the Skills site itself.
+that way clears the way, and a lock left by a dead process is taken over. A learning path address in an exam's `exam.json` must be on the Skills site itself.
 
 To add a new exam, use the `/add-exam <exam name>` skill ([`skills/add-exam/SKILL.md`](skills/add-exam/SKILL.md)). It lists the
 exam's Google Skills learning path in Google's order with `pnpm reading:path <address>` (which prints the courses, or with
@@ -277,7 +277,7 @@ Good to know about private readings:
   capture is compared when its whole text is at least 40 characters long, and each of its lines that is at
   least 40 characters long is compared too. A capture whose whole text and every line are shorter than that,
   such as the single word "Continue", is not compared and cannot block the build. A line that is only part of a
-  public name the packs already say (a course title, or a glossary term, which every scene's answer and options is) is not compared either.
+  public name the exams already say (a course title, or a glossary term, which every scene's answer and options is) is not compared either.
 - **If a copy is lost.** The store is not in the repository or its backups. Recover by capturing the page
   again from Google Skills while signed in.
 - **Offline voice.** When the Mac cannot be reached, Read Aloud uses an English voice installed on the
@@ -316,7 +316,7 @@ put `QUIZ_EXAM=EXAM` in `quiz/.env.local`, then build and restart. Your answers 
 each exam, so switching never mixes them.
 
 Missing your exam? An exam is a folder of data, with no code to change: see
-[`docs/exam-packs.md`](docs/exam-packs.md) and [Contributing and support](#contributing-and-support).
+[`docs/exams.md`](docs/exams.md) and [Contributing and support](#contributing-and-support).
 
 ## Configuration
 
@@ -510,7 +510,7 @@ start.
 | Stop and remove | `launchctl bootout gui/$UID/com.star-exam-companion`, then delete the plist | `systemctl --user disable --now star-exam-companion`, then delete the unit file |
 
 To go back to an earlier version, check it out with git, install, build and restart. Your answers in
-`quiz/scores-<exam>.jsonl` are not touched by any of this; copy that file before you re-clone. An install that studied before exams were named had its scores file renamed on the first run of this version, so read [Running an exam](docs/exam-packs.md#running-an-exam) before going back. The
+`quiz/scores-<exam>.jsonl` are not touched by any of this; copy that file before you re-clone. An install that studied before exams were named had its scores file renamed on the first run of this version, so read [Running an exam](docs/exams.md#running-an-exam) before going back. The
 certificate lasts 825 days; see [Renewing or removing it](docs/https.md#renewing-or-removing-it) in
 the guide. If `ADDRESS` ever changes, repeat steps 2 and 3 and trust the new certificate.
 
@@ -556,7 +556,7 @@ node --test
 pnpm build
 ```
 
-`node --test` runs every unit test; `pnpm build` also type-checks the app. The tests of the crawl command are split into ten files (`quiz/lib/reading-crawl-run-*.test.ts`) that share their set-up in `quiz/lib/crawl-run-helpers.ts`, so they run at the same time.
+`node --test` runs every unit test; `pnpm build` also type-checks the app. The tests of the crawl command are split into ten files (`quiz/vendors/google/reading/reading-crawl-run-*.test.ts`) that share their set-up in `quiz/vendors/google/reading/crawl-run-helpers.ts`, so they run at the same time.
 
 Install the browser test engines once after installing dependencies:
 
@@ -622,7 +622,7 @@ Once, in the repository settings, set **Pages > Source** to **GitHub Actions**.
 - **Bugs and ideas:** open a [GitHub issue](https://github.com/stiltet/star-exam-companion/issues).
 - **Changes:** fork the repository, keep each pull request to one change, and include tests.
 - **A new exam:** it is a folder of data, with no code to change. Follow
-  [Add an exam with a pull request](docs/exam-packs.md#add-an-exam-with-a-pull-request), and
+  [Add an exam with a pull request](docs/exams.md#add-an-exam-with-a-pull-request), and
   read [`CONTRIBUTING.md`](CONTRIBUTING.md) first.
 - **Content corrections:** every glossary row names its source; point to the official page that
   shows the correct wording.

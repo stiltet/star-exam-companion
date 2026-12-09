@@ -17,7 +17,7 @@ which uses another account. An agent never runs the sign-in step: it opens a win
 1. **Sign in, once.** The learner runs `pnpm progress:login`, presses Sign in, then Sign in with Google, chooses their account, and
    closes the window on the Google Skills home page, never on a lesson. Nobody types a password for them.
 2. **Fetch.** An agent runs `pnpm progress:fetch <exam>` for the current exam only, never with no argument: the current exam's id is the
-   `exam` value in `quiz/active-exam.json`. Without an argument the command covers every exam whose `pack.json` names a learning path, which
+   `exam` value in `quiz/active-exam.json`. Without an argument the command covers every exam whose `exam.json` names a learning path, which
    is for the learner to run by hand.
    It runs headless. Close the login window first: an open window holds the profile.
 3. **Read the result.** Each run prints one block per exam: a line with the number of activities and how many are done, then each course with its units and quiz under it, and writes

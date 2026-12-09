@@ -1,5 +1,5 @@
 import { PageShell } from "@/components/organisms/page-shell"
-import { activePack } from "@/lib/pack"
+import { activeExam } from "@/lib/exam"
 import { writtenQuestions } from "@/lib/questions"
 import { sectionLabel } from "@/lib/progress"
 import { StepNav } from "@/components/step-nav"
@@ -12,7 +12,7 @@ type Props = {
 
 // Every topic is known at build time, so the online demo can export its pages.
 export function generateStaticParams() {
-  const params = activePack().study.sections.flatMap((section) => section.topics.map((topic) => ({ sectionId: section.id, topicId: topic.id })))
+  const params = activeExam().study.sections.flatMap((section) => section.topics.map((topic) => ({ sectionId: section.id, topicId: topic.id })))
   // An unfinished exam has no topics, and a static export needs at least one route: the placeholder is answered with "not found".
   return params.length > 0 ? params : [{ sectionId: "none", topicId: "none" }]
 }
@@ -20,10 +20,10 @@ export function generateStaticParams() {
 export default async function TopicPage({ params }: Props) {
   const { sectionId, topicId } = await params
 
-  const section = activePack().study.sections.find((s) => s.id === sectionId)
+  const section = activeExam().study.sections.find((s) => s.id === sectionId)
   if (!section) notFound()
 
-  const sectionIndex = activePack().study.sections.findIndex((s) => s.id === sectionId)
+  const sectionIndex = activeExam().study.sections.findIndex((s) => s.id === sectionId)
   const label = sectionLabel(sectionIndex + 1, section.weight)
   const topic = section.topics.find((t) => t.id === topicId)
   if (!topic) notFound()
@@ -32,7 +32,7 @@ export default async function TopicPage({ params }: Props) {
   const prevTopic = topicIndex > 0 ? section.topics[topicIndex - 1] : null
   const nextTopic = topicIndex < section.topics.length - 1 ? section.topics[topicIndex + 1] : null
 
-  const relatedQuestions = writtenQuestions(activePack().study.questions).filter((q) => q.topicId === topicId)
+  const relatedQuestions = writtenQuestions(activeExam().study.questions).filter((q) => q.topicId === topicId)
 
   return (
     <PageShell breadcrumb={[{ label: "STUDY", href: "/study" }, { label: label.toUpperCase(), href: `/study/${sectionId}` }, { label: topic.title.toUpperCase() }]}>

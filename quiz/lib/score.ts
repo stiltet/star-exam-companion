@@ -11,7 +11,7 @@ export type Mode = (typeof MODES)[number]
 export type Answer = { id: string; at: string; mode: Mode; asked: string[]; missed: string[]; seconds?: number; answers?: Record<string, number>; flagged?: string[]; retake?: true }
 
 export const MAX_BATCH = 500
-// The Practice exam's length comes from the exam (pack.json "exam"), as the real exam's does.
+// The Practice exam's length comes from the exam (exam.json "exam"), as the real exam's does.
 export type ExamLength = { questions: number; minutes: number }
 export const examSeconds = (length: ExamLength): number => length.minutes * 60
 // An answer is at most this far ahead of the Mac's clock, or this far behind it.

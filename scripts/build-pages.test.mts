@@ -155,7 +155,7 @@ test(
     for (const page of ['voice', 'read', 'progress']) {
       assert.match(readFileSync(path.join(out, page, 'index.html'), 'utf8'), /runs on your computer/, page);
     }
-    // The demo cannot read private copies, so its Read page for the second exam says Unfinished, rendered, not just pack metadata.
+    // The demo cannot read private copies, so its Read page for the second exam says Unfinished, rendered, not just exam metadata.
     const staticRead = readFileSync(path.join(out, 'agentic-architect', 'read', 'index.html'), 'utf8');
     assert.match(staticRead, /role="status"[^>]*>Unfinished: Read Aloud reads the eight courses of the learning path from private copies/);
     assert.match(staticRead, /runs on your computer/);
@@ -184,13 +184,13 @@ test(
       }
     }
 
-    // Every other exam is its own copy of the demo under <base>/<pack id>/, and each copy links them all.
+    // Every other exam is its own copy of the demo under <base>/<exam id>/, and each copy links them all.
     const other = path.join(out, 'agentic-architect');
     assert.ok(existsSync(path.join(other, 'index.html')), 'the second exam has its own demo');
     const otherHome = readFileSync(path.join(other, 'index.html'), 'utf8');
     assert.match(otherHome, /PROFESSIONAL AGENTIC ARCHITECT/);
     assert.match(otherHome, /href="\/demo-test\/agentic-architect\/favicon\.png"/, 'the second exam carries its own base path');
-    // components/demo-exams.tsx uses components/atoms/page-link.tsx for each pack choice.
+    // components/demo-exams.tsx uses components/atoms/page-link.tsx for each exam choice.
     for (const page of [home, otherHome]) {
       assert.match(page, /href="\/demo-test\/"[^>]*>Generative AI Leader</, 'the default exam is linked at the root');
       assert.match(page, /href="\/demo-test\/agentic-architect\/"[^>]*>Professional Agentic Architect</, 'the other exam is linked under its name');
@@ -208,7 +208,7 @@ test(
     assert.equal(defaultExam, appDefault[1], 'the demo builds the exam the app serves by default at the root');
     // Every exam under exams/ is exported under its own folder with its own base path, and the default exam's home links it.
     const examIds = readdirSync(path.join(root, 'exams'), { withFileTypes: true })
-      .filter((entry) => entry.isDirectory() && existsSync(path.join(root, 'exams', entry.name, 'pack.json')))
+      .filter((entry) => entry.isDirectory() && existsSync(path.join(root, 'exams', entry.name, 'exam.json')))
       .map((entry) => entry.name);
     assert.ok(examIds.length >= 3, 'the demo has at least its three exams');
     for (const id of examIds.filter((name) => name !== defaultExam)) {

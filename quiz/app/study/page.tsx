@@ -1,6 +1,6 @@
 import { PageShell } from "@/components/organisms/page-shell"
 import { UnfinishedNotice } from "@/components/unfinished-notice"
-import { activePack } from "@/lib/pack"
+import { activeExam } from "@/lib/exam"
 import { sectionLabel } from "@/lib/progress"
 import Link from "next/link"
 
@@ -15,7 +15,7 @@ export default function StudyPage() {
         </p>
 
         <div className="space-y-6">
-          {activePack().study.sections.map((section, index) => (
+          {activeExam().study.sections.map((section, index) => (
             <section key={section.id} className="border-2 border-foreground">
               <div className="p-4 border-b-2 border-foreground bg-foreground text-background">
                 <h2 className="font-bold">{sectionLabel(index + 1, section.weight)}</h2>

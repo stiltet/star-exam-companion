@@ -3,7 +3,7 @@ export type Course = {
   id: string
   template: string
   title: string
-  packId: string
+  examId: string
   provider: "google" | "private"
   folder?: string
   format?: "rise"

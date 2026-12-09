@@ -1,7 +1,7 @@
 import { appendFileSync } from "node:fs"
 import path from "node:path"
 import { format } from "node:util"
-import { settingFile } from "./pack.ts"
+import { settingFile } from "./exam.ts"
 
 // A record of every exam switch, so "when did the quiz change exam?" has an answer. One line each, appended to
 // exam-switches.log next to the file that holds the chosen exam (git ignores it, like the choice itself).

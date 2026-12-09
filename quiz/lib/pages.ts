@@ -23,11 +23,11 @@ const ALL_PAGES: readonly SitePage[] = [
   { href: "/progress", menu: "PROGRESS", title: "Progress", blurb: "Track completion and weak areas" },
 ]
 
-// The pages of the exam this install serves: every exam shows every page, a pack with no course to read
+// The pages of the exam this install serves: every exam shows every page, an exam with no course to read
 // included (its Read Aloud page says so), and the Test exam's blurb gives that exam's length.
-export function sitePages(pack: { exam: { questions: number; minutes: number } }): readonly SitePage[] {
+export function sitePages(exam: { exam: { questions: number; minutes: number } }): readonly SitePage[] {
   return ALL_PAGES.map((page) =>
-    page.href === "/exam" ? { ...page, blurb: `Timed test exam (${pack.exam.minutes} min, ${pack.exam.questions} questions)` } : page,
+    page.href === "/exam" ? { ...page, blurb: `Timed test exam (${exam.exam.minutes} min, ${exam.exam.questions} questions)` } : page,
   )
 }
 

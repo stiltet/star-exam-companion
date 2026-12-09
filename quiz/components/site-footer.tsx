@@ -1,11 +1,11 @@
 import { Fragment } from "react"
 import { BuildStamp } from "@/components/build-stamp"
 import { ThemeToggle } from "@/components/theme-toggle"
-import { activePack } from "@/lib/pack"
+import { activeExam } from "@/lib/exam"
 import { BASE_PATH } from "@/lib/static-demo"
 // flush drops the top margin, for a page whose last line should sit just above the footer.
 export function SiteFooter({ flush = false }: { flush?: boolean } = {}) {
-  const { meta } = activePack()
+  const { meta } = activeExam()
   return (
     <footer className={`border-t-2 border-foreground ${flush ? "" : "sm:mt-16"}`}>
       {/* footer-bottom: in the installed app, room to keep the last line clear of the floating Back button. */}

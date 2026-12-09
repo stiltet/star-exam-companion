@@ -10,7 +10,7 @@ import { PullToRefresh } from "@/components/pull-to-refresh"
 import { NavProgress } from "@/components/nav-progress"
 import { PageGate } from "@/components/page-gate"
 import "./globals.css"
-import { activePack } from "@/lib/pack"
+import { activeExam } from "@/lib/exam"
 import { OutboxSender } from "@/components/outbox"
 import { OfflineShell } from "@/components/offline"
 import { SnapshotPrefetch } from "@/components/snapshot"
@@ -28,11 +28,11 @@ const base = BASE_PATH
 // Read for each request: the exam can be switched while the quiz runs.
 export async function generateMetadata(): Promise<Metadata> {
   if (!STATIC_DEMO) await connection()
-  const pack = activePack().meta
+  const exam = activeExam().meta
   return {
     title: APP_NAME,
-    description: `Open-source exam preparation for the ${pack.certification} certification. Brutalist. Minimal. Exam Focused.`,
-    keywords: ["Google Cloud", ...(pack.keywords ?? []), "Certification", "Exam Prep", pack.title],
+    description: `Open-source exam preparation for the ${exam.certification} certification. Brutalist. Minimal. Exam Focused.`,
+    keywords: ["Google Cloud", ...(exam.keywords ?? []), "Certification", "Exam Prep", exam.title],
     icons: {
       icon: `${base}/favicon.png`,
       shortcut: `${base}/favicon.png`,
@@ -60,10 +60,10 @@ export default async function RootLayout({
 }) {
   // Per request, so a switch of exam shows at once; the online demo is built once and has one exam.
   if (!STATIC_DEMO) await connection()
-  const pack = activePack().meta
+  const exam = activeExam().meta
   return (
     // next-themes sets the theme class on <html> before React loads, so the server's copy differs.
-    <html lang="en" suppressHydrationWarning data-exam={pack.id}>
+    <html lang="en" suppressHydrationWarning data-exam={exam.id}>
       <body>
         <script dangerouslySetInnerHTML={{ __html: RESUME_SCRIPT }} />
         <div className="resume-cover"><LoadingBox kind="cover" /></div>

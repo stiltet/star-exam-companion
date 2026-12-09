@@ -5,7 +5,7 @@ import path from "node:path"
 import test, { after } from "node:test"
 import { fileURLToPath } from "node:url"
 import { getSnapshot } from "./snapshot-route.ts"
-import { whileServing } from "./test-pack.ts"
+import { whileServing } from "./test-exam.ts"
 
 // A test reads the default exam, whatever exam this machine has chosen on the Progress page.
 process.env.QUIZ_EXAM_SETTING_FILE = "/nonexistent/active-exam.json"

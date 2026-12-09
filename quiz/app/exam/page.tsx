@@ -26,7 +26,7 @@ export default async function ExamPage() {
     <PageShell>
       <>
         <UnfinishedNotice need="questions" />
-        <ExamClient questions={questions} sections={sections} length={play.pack.meta.exam} />
+        <ExamClient questions={questions} sections={sections} length={play.exam.meta.exam} />
       </>
     </PageShell>
   )

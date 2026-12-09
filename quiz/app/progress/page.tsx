@@ -1,18 +1,18 @@
 import { PageShell } from "@/components/organisms/page-shell"
-import { activePack, listPacks } from "@/lib/pack"
+import { activeExam, listExams } from "@/lib/exam"
 import { writtenPool } from "@/lib/questions"
 import { ProgressClient } from "@/components/progress-client"
 
 // Static: the scores are read on the device, from the Mac's copy and the answers not yet sent.
 export default function ProgressPage() {
-  const pack = activePack()
+  const exam = activeExam()
   const stats = {
-    exam: { id: pack.meta.id, title: pack.meta.title },
-    courses: pack.courses.map((course) => ({ id: course.id, title: course.title })),
-    exams: listPacks(),
-    written: writtenPool({ questions: pack.study.questions, sectionOf: pack.meta.sectionOf }),
-    sectionOf: pack.meta.sectionOf,
-    sections: pack.study.sections.map((s) => ({
+    exam: { id: exam.meta.id, title: exam.meta.title },
+    courses: exam.courses.map((course) => ({ id: course.id, title: course.title })),
+    exams: listExams(),
+    written: writtenPool({ questions: exam.study.questions, sectionOf: exam.meta.sectionOf }),
+    sectionOf: exam.meta.sectionOf,
+    sections: exam.study.sections.map((s) => ({
       id: s.id,
       title: s.title,
       weight: s.weight,

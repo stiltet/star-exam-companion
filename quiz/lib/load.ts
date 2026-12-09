@@ -1,10 +1,9 @@
 import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, statSync } from "node:fs"
 import path from "node:path"
-import { chronological, parseScoreLines, parseSections, parseWeights } from "./learn.ts"
-import { DEFAULT_EXAM, examId, loadPack, packDir, repoRoot } from "./pack.ts"
+import { chronological, parseScoreLines } from "./learn.ts"
+import { DEFAULT_EXAM, examId, loadExam, examDir, repoRoot } from "./exam.ts"
 import { BACKUP_DIR } from "./reset.ts"
 import { itemsFromGlossary } from "./round.ts"
-import { parseGlossary } from "./sources.ts"
 import { voiceIndex } from "./speak.ts"
 
 // Each exam keeps its own scores file, named after it, so two exams never mix answers and a copied
@@ -67,19 +66,19 @@ export function readScores(file: string) {
 
 export function loadPlay() {
   const root = repoRoot()
-  const pack = loadPack(root)
-  const parsed = parseGlossary(pack.glossaryText)
+  const exam = loadExam(root)
+  const parsed = exam.glossary
   if (!parsed.ok) return parsed
   migrateLegacyScores(root)
   const { lines, skipped } = readScores(scoresFile(root))
   return {
     ok: true as const,
-    pack,
-    bank: { questions: pack.study.questions, sectionOf: pack.meta.sectionOf },
+    exam,
+    bank: { questions: exam.study.questions, sectionOf: exam.meta.sectionOf },
     glossary: parsed.glossary,
-    items: itemsFromGlossary(parsed.glossary, pack.scenes),
-    weights: parseWeights(pack.sectionsText),
-    sections: parseSections(pack.sectionsText),
+    items: itemsFromGlossary(parsed.glossary, exam.scenes),
+    weights: Object.fromEntries(exam.sections.map((section) => [section.id, section.weight])) as Record<number, number>,
+    sections: exam.sections,
     lines: chronological(lines),
     skippedLines: skipped,
     root,
@@ -93,16 +92,16 @@ let voiceCache: { stamp: string; index: Map<string, string> } | null = null
 export function loadVoiceIndex(): Map<string, string> | null {
   try {
     const id = examId(repoRoot())
-    const dir = packDir(repoRoot(), id)
+    const dir = examDir(repoRoot(), id)
     const glossary = path.join(dir, "glossary.md")
     const scenes = path.join(dir, "scenes.json")
     // An exam file missing mid-checkout is a 404 for the clip, not a crash.
     if (!existsSync(glossary) || !existsSync(scenes)) return null
     const stamp = `${dir}:${statSync(glossary).mtimeMs}:${statSync(scenes).mtimeMs}`
     if (voiceCache?.stamp === stamp) return voiceCache.index
-    const parsed = parseGlossary(readFileSync(glossary, "utf8"))
-    if (!parsed.ok) return null
-    voiceCache = { stamp, index: voiceIndex(itemsFromGlossary(parsed.glossary, loadPack(repoRoot(), id).scenes)) }
+    const exam = loadExam(repoRoot(), id)
+    if (!exam.glossary.ok) return null
+    voiceCache = { stamp, index: voiceIndex(itemsFromGlossary(exam.glossary.glossary, exam.scenes)) }
     return voiceCache.index
   } catch {
     // An exam file that does not read is a 404 for the clip, not a crash; the exam test names what is wrong.

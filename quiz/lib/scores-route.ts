@@ -13,7 +13,7 @@ export async function postScores(request: Request): Promise<Response> {
   const body = await readJsonBody(request, MAX_BATCH_BYTES)
   const play = loadPlay()
   if (!play.ok) return Response.json({ ok: false }, { status: 400 })
-  const wrong = wrongExam(request, play.pack.meta.id)
+  const wrong = wrongExam(request, play.exam.meta.id)
   if (wrong) return wrong
   const decision = acceptBatch({
     origin: request.headers.get("origin"),
@@ -23,13 +23,13 @@ export async function postScores(request: Request): Promise<Response> {
     bankIds: new Set(practiceItems(play.items, writtenPool(play.bank)).map((item) => item.id)),
     roundIds: new Set(play.items.map((item) => item.id)),
     termNames: new Set(play.glossary.terms.map((term) => term.term)),
-    examLength: play.pack.meta.exam,
-    courseIds: play.pack.courses.map((course) => course.id),
+    examLength: play.exam.meta.exam,
+    courseIds: play.exam.courses.map((course) => course.id),
     now: Date.now(),
   })
   if (!decision.ok) return Response.json({ ok: false }, { status: 400 })
   // No await between read and append: concurrent requests cannot both store one ID.
-  const file = scoresFile(play.root, play.pack.meta.id)
+  const file = scoresFile(play.root, play.exam.meta.id)
   const result = storeAnswers(readScores(file).lines, decision.answers)
   if (result.lines.length > 0) appendFileSync(file, result.lines.map((line) => `${JSON.stringify(line)}\n`).join(""))
   // Scores stay local: quiz/scores-<exam>.jsonl is gitignored.

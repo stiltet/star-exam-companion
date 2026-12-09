@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url"
 import { loadCourseParts, nightDirFor, scriptKey } from "../lib/night-build.ts"
 import { chapterList, manifestRecord } from "../lib/night.ts"
 
-// Seed only the external speech output; the server still loads each pack and runs its real Night routes.
+// Seed only the external speech output; the server still loads each exam and runs its real Night routes.
 export async function seedNight() {
   const silence = fileURLToPath(new URL("./silence.m4a", import.meta.url))
   for (const exam of ["generative-ai-leader", "agentic-architect"]) {
