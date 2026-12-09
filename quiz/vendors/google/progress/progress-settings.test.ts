@@ -62,7 +62,7 @@ test("progress-browser: the settings replace the defaults, and a shared profile 
 
 test("progress-browser guards against the crawl's real defaults: the folder name and the port are still the ones reading-browser uses", () => {
   // The guard copies two facts from the crawl's file. If the crawl changes either, this fails and the guard is updated with it.
-  const crawl = readFileSync(new URL("../scripts/reading-browser.mts", import.meta.url), "utf8")
+  const crawl = readFileSync(new URL("../../../scripts/reading-browser.mts", import.meta.url), "utf8")
   assert.match(crawl, /return path\.join\(base, "star-exam-companion", "cft-profile"\)/)
   assert.match(crawl, /export const ENDPOINT = process\.env\.READING_CDP_URL \|\| "http:\/\/127\.0\.0\.1:9222"/)
   assert.match(crawl, /export const SITE = process\.env\.READING_SITE \|\| "https:\/\/www\.skills\.google"/)

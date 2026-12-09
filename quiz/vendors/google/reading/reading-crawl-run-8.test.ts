@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { rm } from "node:fs/promises"
 import test from "node:test"
-import { browserMissing } from "./browser-test.ts"
+import { browserMissing } from "../../../lib/browser-test.ts"
 import { GONE, KEEP, NEW_LESSON, ONE, after, before, browserClosed, noLessonText, runCrawl, saved, scratch } from "./crawl-run-helpers.ts"
 import { startFakeSite } from "./fake-lesson-site.ts"
 

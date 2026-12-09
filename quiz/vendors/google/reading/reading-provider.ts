@@ -1,10 +1,10 @@
 import { cleanLessonText, splitKnowledgeCheck } from "./lesson-text.ts"
 import { courseBundle as loadGoogleCourse } from "./course-text.ts"
-import type { Loaded } from "./reading-source.ts"
-import type { Course } from "./reading-view.ts"
-import { pageList } from "./reading.ts"
-import type { Bundle } from "./reading-source.ts"
-import { PrivateRecordError, privateReadingRoot, readPrivateReadings } from "./private-reading.ts"
+import type { Loaded } from "../../../lib/reading-source.ts"
+import type { Course } from "../../../lib/reading-view.ts"
+import { pageList } from "../../../lib/reading.ts"
+import type { Bundle } from "../../../lib/reading-source.ts"
+import { PrivateRecordError, privateReadingRoot, readPrivateReadings } from "../../../lib/private-reading.ts"
 import { manifestFile, manifestProblem, readManifest, textHash } from "./reading-crawl.ts"
 
 export interface ReadingProvider {

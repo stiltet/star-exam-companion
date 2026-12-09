@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { rm } from "node:fs/promises"
 import test, { after as afterAll } from "node:test"
-import { browserMissing } from "./browser-test.ts"
+import { browserMissing } from "../../../lib/browser-test.ts"
 import { DOCUMENT, INTRO, PDF, REPEAT_ONE, REPEAT_TWO, SETTLED, after, browserClosed, noLessonText, runCrawl, saved, scratch } from "./crawl-run-helpers.ts"
 import { startFakeSite, type FakeCard, type FakeSite } from "./fake-lesson-site.ts"
 

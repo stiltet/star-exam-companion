@@ -23,7 +23,7 @@ import {
   type CourseResult,
   type Manifest,
 } from "./reading-crawl.ts"
-import { PRIVATE_PAGE_ID } from "./page-id.ts"
+import { PRIVATE_PAGE_ID } from "../../../lib/page-id.ts"
 
 // Every title, address and text below is made up.
 const lessons = [

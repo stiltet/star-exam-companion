@@ -4,7 +4,7 @@
 // and no lesson text: only titles and counts. `reading:crawl` runs this itself at the end of every run that was not stopped, so it is
 // needed on its own only to check or tidy without crawling. --dry-run lists what would go and removes nothing.
 import { listExams, loadExam, repoRoot } from "../lib/exam.ts"
-import { pruneCourse } from "../lib/reading-prune.ts"
+import { pruneCourse } from "../vendors/google/reading/reading-prune.ts"
 
 const args = process.argv.slice(2)
 const target = args.find((arg) => !arg.startsWith("--")) ?? "all"

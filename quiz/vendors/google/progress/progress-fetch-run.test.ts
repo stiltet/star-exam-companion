@@ -8,8 +8,8 @@ import { tmpdir } from "node:os"
 import path from "node:path"
 import test from "node:test"
 import { chromium } from "@playwright/test"
-import { browserTest } from "./browser-test.ts"
-import { testRoot } from "./test-exam.ts"
+import { browserTest } from "../../../lib/browser-test.ts"
+import { testRoot } from "../../../lib/test-exam.ts"
 
 // These tests run the real command, `node scripts/progress-fetch.mts`, against a small local site with made-up cards and a scratch
 // profile and output folder. No real Google page, account or progress is involved. The address in the page is an invented one.

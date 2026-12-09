@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { chromium } from "@playwright/test"
-import { browserTest as test } from "./browser-test.ts"
+import { browserTest as test } from "../../../lib/browser-test.ts"
 import { expandLessonInPage } from "./lesson-expand.ts"
 import { cleanLessonText } from "./lesson-text.ts"
 

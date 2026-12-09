@@ -1,7 +1,7 @@
-import { pageList } from "./reading.ts"
-import { bundleUrl, coursePageUrl, readingIds, riseUrl } from "../vendors/google/reading/urls.ts"
-import { PARTS, type Bundle, type Loaded } from "./reading-source.ts"
-import type { Course, PageSummary } from "./reading-view.ts"
+import { pageList } from "../../../lib/reading.ts"
+import { bundleUrl, coursePageUrl, readingIds, riseUrl } from "./urls.ts"
+import { PARTS, type Bundle, type Loaded } from "../../../lib/reading-source.ts"
+import type { Course, PageSummary } from "../../../lib/reading-view.ts"
 import { decodeRise, riseBundle } from "./rise.ts"
 
 // Each course's bundle, read from Google at most once a day per running quiz. The text is

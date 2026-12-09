@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { pageList, reading } from "./reading.ts"
+import { pageList, reading } from "../../../lib/reading.ts"
 import { decodeRise, riseBundle } from "./rise.ts"
 
 // A small Rise course in the shape Google publishes, one of each block that carries reading text.

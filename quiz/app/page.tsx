@@ -1,7 +1,7 @@
 import { PageShell } from "@/components/organisms/page-shell"
 import { ActionLink } from "@/components/atoms/button"
 import { Heading, HeroTitle } from "@/components/atoms/heading"
-import { GoogleCloudLogo } from "@/components/atoms/google-cloud-logo"
+import { GoogleCloudLogo } from "@/vendors/google/branding/google-cloud-logo"
 import { Text } from "@/components/atoms/text"
 import { activeExam } from "@/lib/exam"
 import { sitePages } from "@/lib/pages"

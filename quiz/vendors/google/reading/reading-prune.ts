@@ -1,5 +1,5 @@
-import { describeError } from "./debug-log.ts"
-import { deletePrivateReading, privateReadingRoot, readPrivateReadings, type PrivateReadingRecord } from "./private-reading.ts"
+import { describeError } from "../../../lib/debug-log.ts"
+import { deletePrivateReading, privateReadingRoot, readPrivateReadings, type PrivateReadingRecord } from "../../../lib/private-reading.ts"
 import { manifestFile, manifestProblem, readManifest, type Manifest } from "./reading-crawl.ts"
 
 // A saved copy is stale when the manifest of a finished crawl no longer lists its page. The crawl keeps the id of a copy it matched by

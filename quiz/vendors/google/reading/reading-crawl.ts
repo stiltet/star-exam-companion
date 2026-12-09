@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto"
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises"
 import path from "node:path"
-import { PRIVATE_PAGE_ID } from "./page-id.ts"
+import { PRIVATE_PAGE_ID } from "../../../lib/page-id.ts"
 
 // The logic behind `pnpm reading:crawl`, without a browser: what counts as a lesson, the manifest kept for each course, the
 // comparison with the last run, the verdict and the progress line. The command (scripts/reading-crawl.mts) holds the browser.

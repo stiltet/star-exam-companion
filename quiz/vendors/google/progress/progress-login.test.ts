@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync 
 import { tmpdir } from "node:os"
 import path from "node:path"
 import test from "node:test"
-import { testRoot } from "./test-exam.ts"
+import { testRoot } from "../../../lib/test-exam.ts"
 
 // progress-login opens a window, so a test only runs its refusal, which happens before any browser starts.
 

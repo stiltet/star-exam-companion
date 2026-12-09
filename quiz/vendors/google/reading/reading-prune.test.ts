@@ -4,10 +4,10 @@ import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import test, { afterEach } from "node:test"
-import { deletePrivateReading, privateReadingRoot, readPrivateReadings, savePrivateReading } from "./private-reading.ts"
+import { deletePrivateReading, privateReadingRoot, readPrivateReadings, savePrivateReading } from "../../../lib/private-reading.ts"
 import { LISTING_VERSION, manifestFile, writeManifest, type Manifest } from "./reading-crawl.ts"
 import { pruneCourse, pruneFinishedCourses, staleRecords } from "./reading-prune.ts"
-import { testRoot } from "./test-exam.ts"
+import { testRoot } from "../../../lib/test-exam.ts"
 
 const before = process.env.QUIZ_PRIVATE_DIR
 let scratch = ""

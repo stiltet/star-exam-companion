@@ -5,7 +5,7 @@ import { Text } from "@/components/atoms/text"
 import { Heading } from "@/components/atoms/heading"
 import { CourseCard } from "@/components/reading-progress"
 import { FinishReadingNote } from "@/components/finish-reading-note"
-import { courseBundle } from "@/lib/reading-provider"
+import { courseBundle } from "@/vendors/google/reading/reading-provider"
 import { readingCompletion } from "@/lib/reading-completion"
 import { activeExam } from "@/lib/exam"
 

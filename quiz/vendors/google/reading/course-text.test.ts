@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import test, { afterEach, beforeEach } from "node:test"
 import { clearCourseCache, courseBundle, FAILED_MS, RETRY_MS } from "./course-text.ts"
-import { testExam } from "./test-exam.ts"
+import { testExam } from "../../../lib/test-exam.ts"
 
 const COURSES = testExam.courses
 

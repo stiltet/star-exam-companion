@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { readFile, readdir, rm } from "node:fs/promises"
 import path from "node:path"
 import test, { after as afterAll } from "node:test"
-import { browserMissing } from "./browser-test.ts"
+import { browserMissing } from "../../../lib/browser-test.ts"
 import { DOCUMENT, INTRO, PDF, REPEAT_ONE, REPEAT_TWO, SETTLED, after, before, browserClosed, runCrawl, saved, scratch } from "./crawl-run-helpers.ts"
 import { startFakeSite, type FakeCard, type FakeSite } from "./fake-lesson-site.ts"
 

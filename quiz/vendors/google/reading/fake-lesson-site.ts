@@ -1,6 +1,6 @@
 import { createServer, type ServerResponse } from "node:http"
 import type { AddressInfo } from "node:net"
-import { makePdf } from "./test-pdf.ts"
+import { makePdf } from "../../../lib/test-pdf.ts"
 
 // A small local site that looks, to the reading crawl, like the course pages of Google Skills: a course page that lists lesson
 // cards, lesson pages that embed the reading in a frame, and the frames. Every title and text is made up by the test.

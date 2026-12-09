@@ -8,11 +8,11 @@
 import { type Frame, type Page } from "@playwright/test"
 import { listExams, loadExam, repoRoot, type Exam } from "../lib/exam.ts"
 import { describeError, maskAddress } from "../lib/debug-log.ts"
-import { expandLessonInPage } from "../lib/lesson-expand.ts"
-import { cleanLessonText } from "../lib/lesson-text.ts"
+import { expandLessonInPage } from "../vendors/google/reading/lesson-expand.ts"
+import { cleanLessonText } from "../vendors/google/reading/lesson-text.ts"
 import { looksLikePdf, pdfText } from "../lib/pdf-text.ts"
 import { privateReadingRoot, readPrivateReadings, savePrivateReading } from "../lib/private-reading.ts"
-import { pruneFinishedCourses } from "../lib/reading-prune.ts"
+import { pruneFinishedCourses } from "../vendors/google/reading/reading-prune.ts"
 import {
   LISTING_VERSION,
   compareLessons,
@@ -32,7 +32,7 @@ import {
   type Manifest,
   type ManifestLesson,
   type ProgressState,
-} from "../lib/reading-crawl.ts"
+} from "../vendors/google/reading/reading-crawl.ts"
 import { debug, log, logPath, startLog } from "./reading-log.mts"
 import { NO_BROWSER_MESSAGE, SITE, acceptOfferedSignIn, isLessonHost, openBrowser, signedInAs, sleep } from "./reading-browser.mts"
 

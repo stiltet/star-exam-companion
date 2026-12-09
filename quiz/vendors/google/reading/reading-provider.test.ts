@@ -1,10 +1,10 @@
 import assert from "node:assert/strict"
 import test, { afterEach } from "node:test"
-import { pageList, reading } from "./reading.ts"
+import { pageList, reading } from "../../../lib/reading.ts"
 import { courseBundle, privateBundle } from "./reading-provider.ts"
 import { clearCourseCache } from "./course-text.ts"
-import { loadExam } from "./exam.ts"
-import { testRoot } from "./test-exam.ts"
+import { loadExam } from "../../../lib/exam.ts"
+import { testRoot } from "../../../lib/test-exam.ts"
 
 const realFetch = globalThis.fetch
 
@@ -57,7 +57,7 @@ test("a private video lesson is its title and a video stop, and no transcript", 
   const { mkdtemp, rm } = await import("node:fs/promises")
   const { tmpdir } = await import("node:os")
   const path = await import("node:path")
-  const { savePrivateReading, privateReadingRoot } = await import("./private-reading.ts")
+  const { savePrivateReading, privateReadingRoot } = await import("../../../lib/private-reading.ts")
   const { manifestFile, writeManifest } = await import("./reading-crawl.ts")
   const base = await mkdtemp(path.join(tmpdir(), "video-provider-"))
   const before = process.env.QUIZ_PRIVATE_DIR
@@ -91,7 +91,7 @@ async function orderSetup(t: import("node:test").TestContext, manifestOrder: str
   const { mkdtemp, rm } = await import("node:fs/promises")
   const { tmpdir } = await import("node:os")
   const path = await import("node:path")
-  const { savePrivateReading, privateReadingRoot } = await import("./private-reading.ts")
+  const { savePrivateReading, privateReadingRoot } = await import("../../../lib/private-reading.ts")
   const { manifestFile, writeManifest, LISTING_VERSION } = await import("./reading-crawl.ts")
   const base = await mkdtemp(path.join(tmpdir(), "order-provider-"))
   const before = process.env.QUIZ_PRIVATE_DIR

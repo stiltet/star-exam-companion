@@ -3,17 +3,17 @@
 // debugging port, so neither command can reach the other's Chrome. The fetch always starts its own Chrome and never attaches to one.
 import { spawn, type ChildProcess } from "node:child_process"
 import { chromium, type Browser, type BrowserContext, type Page } from "@playwright/test"
-import { isRefusedNavigation } from "../lib/progress-guard.ts"
-import { CHROME_BUSY_HELP, acquireRunLock, clearRestorableSession, ensurePrivateFolder, lockHolderPid, portListenerPids } from "../lib/progress-session.ts"
-import { progressPort, progressProfileFolder } from "../lib/progress-settings.ts"
+import { isRefusedNavigation } from "../vendors/google/progress/progress-guard.ts"
+import { CHROME_BUSY_HELP, acquireRunLock, clearRestorableSession, ensurePrivateFolder, lockHolderPid, portListenerPids } from "../vendors/google/progress/progress-session.ts"
+import { progressPort, progressProfileFolder } from "../vendors/google/progress/progress-settings.ts"
 import { SITE, sleep } from "./reading-browser.mts"
 
-export { crawlProfileFolder, insideCheckout, progressCardsWaitMs, progressOutFolder, progressPort, progressProfileFolder, wrongProfileReason } from "../lib/progress-settings.ts"
+export { crawlProfileFolder, insideCheckout, progressCardsWaitMs, progressOutFolder, progressPort, progressProfileFolder, wrongProfileReason } from "../vendors/google/progress/progress-settings.ts"
 
 export type ProgressBrowser = {
   context: BrowserContext
   page: Page
-  // Navigations the guard refused (see lib/progress-guard.ts), as host and path.
+  // Navigations the guard refused (see vendors/google/progress/progress-guard.ts), as host and path.
   blocked: string[]
   // The pages the guard lets the tab open next, as exact addresses (pathnames). The account page is always allowed. A call replaces the
   // earlier list, so an exam's pages are never open while the next exam is read.

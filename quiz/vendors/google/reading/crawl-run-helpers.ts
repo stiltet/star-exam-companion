@@ -5,8 +5,8 @@ import { createServer } from "node:net"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { startFakeSite, type FakeCard, type FakeSite } from "./fake-lesson-site.ts"
-import { readPrivateReadings } from "./private-reading.ts"
-import { testRoot } from "./test-exam.ts"
+import { readPrivateReadings } from "../../../lib/private-reading.ts"
+import { testRoot } from "../../../lib/test-exam.ts"
 
 // These tests run the real command, `node scripts/reading-crawl.mts`, against a fake lesson site that serves made-up lessons, with a
 // scratch exam, a scratch private store and a scratch browser profile. No real Google page and no real lesson text is involved.

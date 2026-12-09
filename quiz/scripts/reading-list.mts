@@ -4,7 +4,7 @@
 // `reading:crawl` kept. It needs no browser and reads no lesson text: only titles, counts and addresses.
 import { listExams, loadExam, repoRoot } from "../lib/exam.ts"
 import { privateReadingRoot, readPrivateReadings } from "../lib/private-reading.ts"
-import { manifestFile, readManifest } from "../lib/reading-crawl.ts"
+import { manifestFile, readManifest } from "../vendors/google/reading/reading-crawl.ts"
 
 const exam = process.argv.slice(2).find((arg) => !arg.startsWith("--"))
 const root = repoRoot()

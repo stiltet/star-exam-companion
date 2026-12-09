@@ -7,7 +7,7 @@ import type { ScoreLine } from "./learn.ts"
 import type { Reading } from "./reading-view.ts"
 import { pagesRead, readAnswer, readAt, readLabel } from "./read-marks.ts"
 import { isVideoOnly, planVideoMarks, toCourseReading, videoPagesToMark } from "../vendors/google/progress/read-marks-plan.ts"
-import { saveVideoMarks } from "./read-marks-save.ts"
+import { saveVideoMarks } from "../vendors/google/progress/read-marks-save.ts"
 
 const reading = (over: Partial<Reading>): Reading => ({ title: "T", paragraphs: [{ text: "T", heading: true }], review: false, reviewAt: [], videoAt: [1], ...over })
 

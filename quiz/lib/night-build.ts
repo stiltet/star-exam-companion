@@ -9,7 +9,7 @@ import { appendFile, chmod, mkdir, mkdtemp, open, readdir, readFile, rename, rm,
 import { homedir, tmpdir } from "node:os"
 import path from "node:path"
 import { Readable } from "node:stream"
-import { courseBundle, crawlCompleteFor } from "./reading-provider.ts"
+import { courseBundle, crawlCompleteFor } from "../vendors/google/reading/reading-provider.ts"
 import {
   byteRange, chapterList, manifestRecord, nightParts, parseManifest, pcmDuration, pcmOf, sayTimeoutMs, wavFromPcm,
   type NightBuildState, type NightPart, type NightSource,

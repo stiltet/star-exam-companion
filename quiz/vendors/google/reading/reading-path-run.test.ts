@@ -4,10 +4,10 @@ import { mkdtemp, rm } from "node:fs/promises"
 import { createServer } from "node:net"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { browserTest as test } from "./browser-test.ts"
+import { browserTest as test } from "../../../lib/browser-test.ts"
 import { startFakeSite, type FakeSite } from "./fake-lesson-site.ts"
 import { BUNDLE_BASE } from "./reading-path.ts"
-import { testRoot } from "./test-exam.ts"
+import { testRoot } from "../../../lib/test-exam.ts"
 
 // These tests run the real command, `node scripts/reading-path.mts`, against a fake learning-path page with made-up courses, with a
 // scratch browser profile. No real Google page is involved.
