@@ -7,7 +7,7 @@ import { itemsFromGlossary } from "./round.ts"
 import { parseGlossary } from "./sources.ts"
 import { testBank, testExam } from "./test-exam.ts"
 
-const parsed = parseGlossary(testExam.glossaryText)
+const parsed = testExam.glossary
 if (!parsed.ok) throw new Error(`glossary row ${parsed.row}: ${parsed.error}`)
 const glossary = parsed.glossary
 const items = itemsFromGlossary(glossary, testExam.scenes)

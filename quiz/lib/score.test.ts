@@ -108,7 +108,7 @@ test("an exam with no course accepts no reading, instead of matching any course"
 })
 
 test("the server accepts all 241 voice and 111 written questions in the modes that offer them", () => {
-  const parsed = parseGlossary(testExam.glossaryText)
+  const parsed = testExam.glossary
   assert.ok(parsed.ok)
   if (!parsed.ok) return
   const items = itemsFromGlossary(parsed.glossary, testExam.scenes)

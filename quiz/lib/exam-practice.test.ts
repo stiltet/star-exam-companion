@@ -14,7 +14,7 @@ const exams = readdirSync(path.join(testRoot, "exams"), { withFileTypes: true })
 for (const examId of exams) {
   test(`${examId}: every scene reaches Practice with its constraint, one distinct reason per wrong option and a web address as its document`, () => {
     const exam = loadExam(testRoot, examId)
-    const parsed = parseGlossary(exam.glossaryText)
+    const parsed = exam.glossary
     assert.ok(parsed.ok, "the glossary parses")
     if (!parsed.ok) return
     const items = itemsFromGlossary(parsed.glossary, exam.scenes)

@@ -1,11 +1,12 @@
+import { parseGlossary } from "./sources.ts"
 import assert from "node:assert/strict"
 import test from "node:test"
 import { testExam } from "./test-exam.ts"
 import { isMissing } from "./unfinished.ts"
 
 // The shipped Generative AI Leader exam is the finished one; variants of it stand in for an unfinished exam.
-const finished = { study: testExam.study, scenes: testExam.scenes, glossaryText: testExam.glossaryText }
-const empty = { study: { sections: [], questions: [] }, scenes: [], glossaryText: testExam.glossaryText }
+const finished = { study: testExam.study, scenes: testExam.scenes, glossary: testExam.glossary }
+const empty = { study: { sections: [], questions: [] }, scenes: [], glossary: testExam.glossary }
 
 test("a finished exam is missing nothing", () => {
   for (const need of ["questions", "study", "glossary", "scenes"] as const) assert.equal(isMissing(need, finished), false, need)
@@ -28,7 +29,7 @@ test("written questions with no scenes are enough for the questions, and the voi
 })
 
 test("scenes whose terms the glossary lacks do not count, as the lists drop them, so questions are missing", () => {
-  const orphans = { study: { sections: finished.study.sections, questions: [] }, scenes: finished.scenes, glossaryText: "# A glossary with no rows\n" }
+  const orphans = { study: { sections: finished.study.sections, questions: [] }, scenes: finished.scenes, glossary: parseGlossary("# A glossary with no rows\n") }
   assert.equal(isMissing("questions", orphans), true)
   assert.equal(isMissing("scenes", orphans), true)
 })

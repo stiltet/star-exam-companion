@@ -8,7 +8,7 @@ import { parseGlossary } from "./sources.ts"
 import { testBank, testExam } from "./test-exam.ts"
 
 function realItems() {
-  const parsed = parseGlossary(testExam.glossaryText)
+  const parsed = testExam.glossary
   if (!parsed.ok) throw new Error(`glossary row ${parsed.row}: ${parsed.error}`)
   return itemsFromGlossary(parsed.glossary, testExam.scenes)
 }

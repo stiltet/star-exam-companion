@@ -3,7 +3,6 @@ import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, syml
 import { tmpdir } from "node:os"
 import path from "node:path"
 import test, { after } from "node:test"
-import { parseSections } from "./learn.ts"
 import { examId, listExams, loadExam, examDir, setActiveExam } from "./exam.ts"
 import { itemsFromGlossary } from "./round.ts"
 import { parseGlossary } from "./sources.ts"
@@ -35,7 +34,7 @@ for (const id of ids) {
     const exam = loadExam(testRoot, id)
     assert.equal(exam.meta.id, id)
 
-    const parsed = parseGlossary(exam.glossaryText)
+    const parsed = exam.glossary
     assert.equal(parsed.ok, true, `${id}/glossary.md does not parse`)
     if (!parsed.ok) return
     const glossary = parsed.glossary
@@ -43,7 +42,7 @@ for (const id of ids) {
     if (!exam.meta.notice) assert.ok(glossary.terms.length > 0, "the glossary has no rows")
     for (const term of glossary.terms) assert.ok(term.source.trim() !== "", `${id}/glossary.md: "${term.term}" names no source`)
 
-    const sections = parseSections(exam.sectionsText)
+    const sections = exam.sections
     assert.ok(sections.length > 0, `${id}/sections.md: no "Section N (title, ~X%)" lines`)
     assert.equal(sections.reduce((total, section) => total + section.weight, 0), 100, `${id}/sections.md: weights must add up to 100`)
     assert.equal(new Set(sections.map((section) => section.id)).size, sections.length, `${id}/sections.md: a section number repeats`)

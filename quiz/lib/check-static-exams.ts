@@ -3,7 +3,6 @@ import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { allPrivateReadings, assertPrivateReadingOutsideRepo, privateReadingRoot } from "./private-reading.ts"
 import { listExams, loadExam } from "./exam.ts"
-import { parseGlossary } from "./sources.ts"
 
 function normalizeText(text: string): string {
   return text.replace(/\s+/g, " ").trim()
@@ -94,8 +93,7 @@ async function checkStaticExams(root: string): Promise<void> {
     const addresses = [exam.meta.examPage, exam.meta.examGuide, exam.meta.learningPath, ...(exam.meta.links ?? []).map((link) => link.href)]
     // The names of the glossary's terms are Google's own product and principle titles (owner, 2 Dec), and a captured lesson can repeat one, or
     // the start of one, as a heading. Every scene's answer and options is a glossary term (the exam test enforces it), so they are covered too.
-    const parsed = parseGlossary(exam.glossaryText)
-    const termNames = parsed.ok ? parsed.glossary.terms.map((term) => term.term) : []
+    const termNames = exam.glossary.ok ? exam.glossary.glossary.terms.map((term) => term.term) : []
     return [...addresses.filter((address): address is string => typeof address === "string"), ...exam.courses.map((course) => course.title), ...exam.noReading.flatMap((course) => [course.title, course.why]), ...termNames]
   }).join("\n"))
   const records = await allPrivateReadings()

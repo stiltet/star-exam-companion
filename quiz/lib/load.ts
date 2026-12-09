@@ -1,10 +1,9 @@
 import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, statSync } from "node:fs"
 import path from "node:path"
-import { chronological, parseScoreLines, parseSections, parseWeights } from "./learn.ts"
+import { chronological, parseScoreLines } from "./learn.ts"
 import { DEFAULT_EXAM, examId, loadExam, examDir, repoRoot } from "./exam.ts"
 import { BACKUP_DIR } from "./reset.ts"
 import { itemsFromGlossary } from "./round.ts"
-import { parseGlossary } from "./sources.ts"
 import { voiceIndex } from "./speak.ts"
 
 // Each exam keeps its own scores file, named after it, so two exams never mix answers and a copied
@@ -68,7 +67,7 @@ export function readScores(file: string) {
 export function loadPlay() {
   const root = repoRoot()
   const exam = loadExam(root)
-  const parsed = parseGlossary(exam.glossaryText)
+  const parsed = exam.glossary
   if (!parsed.ok) return parsed
   migrateLegacyScores(root)
   const { lines, skipped } = readScores(scoresFile(root))
@@ -78,8 +77,8 @@ export function loadPlay() {
     bank: { questions: exam.study.questions, sectionOf: exam.meta.sectionOf },
     glossary: parsed.glossary,
     items: itemsFromGlossary(parsed.glossary, exam.scenes),
-    weights: parseWeights(exam.sectionsText),
-    sections: parseSections(exam.sectionsText),
+    weights: Object.fromEntries(exam.sections.map((section) => [section.id, section.weight])) as Record<number, number>,
+    sections: exam.sections,
     lines: chronological(lines),
     skippedLines: skipped,
     root,
@@ -100,9 +99,9 @@ export function loadVoiceIndex(): Map<string, string> | null {
     if (!existsSync(glossary) || !existsSync(scenes)) return null
     const stamp = `${dir}:${statSync(glossary).mtimeMs}:${statSync(scenes).mtimeMs}`
     if (voiceCache?.stamp === stamp) return voiceCache.index
-    const parsed = parseGlossary(readFileSync(glossary, "utf8"))
-    if (!parsed.ok) return null
-    voiceCache = { stamp, index: voiceIndex(itemsFromGlossary(parsed.glossary, loadExam(repoRoot(), id).scenes)) }
+    const exam = loadExam(repoRoot(), id)
+    if (!exam.glossary.ok) return null
+    voiceCache = { stamp, index: voiceIndex(itemsFromGlossary(exam.glossary.glossary, exam.scenes)) }
     return voiceCache.index
   } catch {
     // An exam file that does not read is a 404 for the clip, not a crash; the exam test names what is wrong.

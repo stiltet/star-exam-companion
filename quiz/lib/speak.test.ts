@@ -8,7 +8,7 @@ import { parseGlossary } from "./sources.ts"
 import { testBank, testExam } from "./test-exam.ts"
 
 test("every line the Voice Quiz can say has a key, and only those lines do", () => {
-  const parsed = parseGlossary(testExam.glossaryText)
+  const parsed = testExam.glossary
   if (!parsed.ok) throw new Error(`glossary row ${parsed.row}: ${parsed.error}`)
   const items = itemsFromGlossary(parsed.glossary, testExam.scenes)
   const keys = voiceKeys(items)

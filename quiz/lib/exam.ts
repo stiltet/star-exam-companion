@@ -2,9 +2,10 @@ import { randomUUID } from "node:crypto"
 import { existsSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs"
 import path from "node:path"
 import type { Question, StudySection } from "./exam-data.ts"
+import { parseSections } from "./learn.ts"
 import type { Course } from "./reading-view.ts"
 import { DEFAULT_EXAM } from "./scope.ts"
-import { parseGlossary } from "./sources.ts"
+import { parseGlossary, type ParseResult } from "./sources.ts"
 
 // An exam is the folder exams/<id>/ at the repo root: everything that makes this the quiz
 // for one exam. The app code holds no exam content. docs/exams.md describes the format.
@@ -58,13 +59,18 @@ export type ExamMeta = {
   sectionOf: Record<string, string>
 }
 
+// One section of the exam guide: its number, title and share of the exam, in percent.
+export type ExamSection = { id: number; title: string; weight: number }
+
 export type Study = { sections: StudySection[]; questions: Question[] }
 
 export type Exam = {
   meta: ExamMeta
   dir: string
-  glossaryText: string
-  sectionsText: string
+  // The glossary and the sections, read from the exam's files when it loads. A glossary row that cannot be read is
+  // reported here, so the pages say so instead of the whole exam failing.
+  glossary: ParseResult
+  sections: ExamSection[]
   terms: string[]
   scenes: Scene[]
   study: Study
@@ -90,7 +96,7 @@ function isExamFolder(root: string, id: string): boolean {
 // does is ignored, so the Progress page, where the exam is switched, still opens and the exam can be changed back.
 function examReads(root: string, id: string): boolean {
   try {
-    return parseGlossary(loadExam(root, id).glossaryText).ok
+    return loadExam(root, id).glossary.ok
   } catch {
     // Any file of the exam that does not load means the exam cannot be served: the choice is ignored, not reported,
     // so the page that switches the exam still opens. The exam test names what is wrong with an exam.
@@ -380,8 +386,8 @@ function readExam(dir: string, id: string): Exam {
   return {
     meta,
     dir,
-    glossaryText: readFileSync(requireExamFile(dir, "glossary.md"), "utf8"),
-    sectionsText: readFileSync(requireExamFile(dir, "sections.md"), "utf8"),
+    glossary: parseGlossary(readFileSync(requireExamFile(dir, "glossary.md"), "utf8")),
+    sections: parseSections(readFileSync(requireExamFile(dir, "sections.md"), "utf8")),
     terms,
     scenes: scenes as Scene[],
     study: { sections: study.sections, questions: study.questions },

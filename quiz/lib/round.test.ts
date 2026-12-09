@@ -124,8 +124,7 @@ test("voice progress keeps the latest answer for each question", () => {
 })
 
 test("voice quiz asks one written decision per scene, each with its own scene, in all four sections", () => {
-  const glossaryFile = testExam.glossaryText
-  const parsed = parseGlossary(glossaryFile)
+  const parsed = testExam.glossary
   assert.equal(parsed.ok, true)
   if (!parsed.ok) return
   const items = itemsFromGlossary(parsed.glossary, testExam.scenes)
@@ -147,7 +146,7 @@ test("every voice question belongs to one of the five learning-path courses", ()
   const courses = new Set<string>(testExam.courses.map((course) => course.id))
   for (const scene of testExam.scenes) assert.equal(courses.has(scene.course ?? ""), true, scene.id)
   for (const course of courses) assert.equal(testExam.scenes.some((scene) => scene.course === course), true, course)
-  const parsed = parseGlossary(testExam.glossaryText)
+  const parsed = testExam.glossary
   assert.equal(parsed.ok, true)
   if (!parsed.ok) return
   const items = itemsFromGlossary(parsed.glossary, testExam.scenes)
@@ -162,7 +161,7 @@ test("every voice question belongs to one of the five learning-path courses", ()
 const NOT_ASKED = testExam.meta.notAsked ?? []
 
 test("every glossary row is the answer to at least one voice scene", () => {
-  const parsed = parseGlossary(testExam.glossaryText)
+  const parsed = testExam.glossary
   assert.equal(parsed.ok, true)
   if (!parsed.ok) return
   const glossary = parsed.glossary
@@ -186,7 +185,7 @@ test("no voice scene names its own answer", () => {
 })
 
 test("a round asks every question and changes order when the shuffle changes", () => {
-  const parsed = parseGlossary(testExam.glossaryText)
+  const parsed = testExam.glossary
   assert.equal(parsed.ok, true)
   if (!parsed.ok) return
   const items = itemsFromGlossary(parsed.glossary, testExam.scenes)
@@ -201,7 +200,7 @@ test("a round asks every question and changes order when the shuffle changes", (
 })
 
 test("a renamed product leads with the exam-guide name, the other name as also called", () => {
-  const parsed = parseGlossary(testExam.glossaryText)
+  const parsed = testExam.glossary
   assert.equal(parsed.ok, true)
   if (!parsed.ok) return
   const glossary = parsed.glossary
@@ -241,7 +240,7 @@ test("a renamed product leads with the exam-guide name, the other name as also c
 })
 
 test("a round leaves out questions already answered right", () => {
-  const parsed = parseGlossary(testExam.glossaryText)
+  const parsed = testExam.glossary
   assert.equal(parsed.ok, true)
   if (!parsed.ok) return
   const items = itemsFromGlossary(parsed.glossary, testExam.scenes)
