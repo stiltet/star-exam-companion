@@ -21,14 +21,14 @@ export function SiteFooter({ flush = false }: { flush?: boolean } = {}) {
             <a href="https://github.com/stiltet/star-exam-companion/issues" target="_blank" rel="noopener noreferrer">
               REPORT AN ISSUE
             </a>
-            <span>|</span>
-            <a
-              href={meta.examPage}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              OFFICIAL EXAM INFO
-            </a>
+            {meta.examPage && (
+              <>
+                <span>|</span>
+                <a href={meta.examPage} target="_blank" rel="noopener noreferrer">
+                  OFFICIAL EXAM INFO
+                </a>
+              </>
+            )}
             {meta.links.map((link) => (
               <Fragment key={link.href}>
                 <span>|</span>

@@ -48,14 +48,15 @@ export type ExamMeta = {
   keywords?: string[]
   // The Glossary and Flashcards group for a term the exam guide does not number, such as "Study guide".
   unnumberedLabel: string
-  examPage: string
-  examGuide: string
+  // The exam's official pages, when it names them: an exam with no certification has none.
+  examPage?: string
+  examGuide?: string
   // Extra footer links the exam has: its learning path, sample questions.
   links: { label: string; href: string }[]
   // Glossary terms no scene asks, such as a second name for a product that is not a rename.
   notAsked?: string[]
-  // Google's official learning path for the exam: the home page's OFFICIAL LEARNING PATH button.
-  learningPath: string
+  // The exam's official learning path, when it has one: the home page's OFFICIAL LEARNING PATH button.
+  learningPath?: string
   // The Practice exam's length, as the real exam's.
   exam: { questions: number; minutes: number }
   // Whether the exam has an official course to read aloud (the /read pages).

@@ -27,8 +27,8 @@ export default async function ReadPage() {
         <Heading variant="page" placement="sr-only">Read Aloud</Heading>
         {!exam.meta.reading && (
           <>
-            <Text variant="muted" placement="mb-6">Read Aloud has no course for {exam.meta.title} yet: this exam has no readable course text in the quiz. The official learning path is on {learningSite}.</Text>
-            <ActionLink variant="filled" href={exam.meta.learningPath} newTab>OFFICIAL LEARNING PATH</ActionLink>
+            <Text variant="muted" placement="mb-6">Read Aloud has no course for {exam.meta.title} yet: this exam has no readable course text in the quiz.{exam.meta.learningPath ? ` The official learning path is on ${learningSite}.` : ""}</Text>
+            {exam.meta.learningPath && <ActionLink variant="filled" href={exam.meta.learningPath} newTab>OFFICIAL LEARNING PATH</ActionLink>}
           </>
         )}
         {completion.notice && <Text variant="notice" role="status" placement="mb-6">{completion.notice}</Text>}
