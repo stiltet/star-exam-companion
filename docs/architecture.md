@@ -11,7 +11,7 @@ shape Release 1 builds. Nothing here is built until its slice is approved.
 | Layer | Holds | May import |
 |---|---|---|
 | core | Exam model, item types, scoring, scheduling, the capability table, validation. Pure functions | Nothing else here. No vendor, React, Node I/O or message catalogue |
-| ports | Interfaces: `ReadingSource`, `ProgressSource`, `SpeechProvider`, `ScoreStore`, `Importer`, `CertificationInfo`, `Branding` | core types |
+| ports | Interfaces: `ReadingSource`, `ProgressSource`, `SpeechProvider`, `ScoreStore`, `Importer`, `CertificationInfo`, `Branding`. Target: in Release 1 only `lib/reading-source.ts` (the shared reading shapes) and the manifest types in `lib/vendor.ts` exist, and the layer test has no `ports` layer yet | core types |
 | adapters | Generic implementations: `markdown`, `html-url`, `pdf-text`, `web-speech`, `mac-say`, `sqlite`, `idb`, the CSV, Anki, Quizlet and Markdown importers | ports, core |
 | vendors | One folder per vendor, implementing ports (section 2) | ports, core |
 | registry | Maps a name in `exam.json` or `reading.json` to an adapter or a vendor. The only place they are listed | adapters, vendors |
@@ -29,9 +29,9 @@ vendor boundary and the exam format need, and the import test starts by classify
 
 | Target layer | Today's files (examples) |
 |---|---|
-| core | `learn.ts`, `round.ts`, `score.ts`, `questions.ts`, `exam-data.ts`, `outbox.ts` (the pure parts), `page-id.ts` |
-| adapters | `pdf-text.ts`, `private-reading.ts`, `say.ts`, `night.ts`, `night-build.ts` |
-| vendors/google | `reading.ts`, `rise.ts`, `course-text.ts`, `lesson-text.ts`, `lesson-expand.ts`, `knowledge-check.ts`, `course-error.ts`, `reading-crawl.ts`, `crawl-run-helpers.ts`, `reading-completion.ts`, `reading-path.ts`, `reading-prune.ts`, `fake-lesson-site.ts`, `progress*.ts`, `read-marks*.ts` |
+| core | `learn.ts`, `round.ts`, `score.ts`, `questions.ts`, `exam-data.ts`, `sources.ts`, `capabilities.ts`, `page-id.ts`. `outbox.ts` stays generic `lib` until its pure parts are split out of the scope and storage code it imports |
+| adapters | `pdf-text.ts`, `private-reading.ts`, `reading-provider.ts`, `say.ts`, `night.ts`, `night-build.ts` |
+| vendors/google | `rise.ts`, `course-text.ts` (only where a course's files live and how they are read), `lesson-text.ts`, `lesson-expand.ts`, `knowledge-check.ts`, `reading-crawl.ts`, `crawl-run-helpers.ts`, `reading-path.ts`, `reading-prune.ts`, `fake-lesson-site.ts`, the progress fetch and `read-marks*.ts`. The generic reader (`reading.ts`, `reading-view.ts`, `reading-completion.ts`, `course-error.ts`), the course cache (`course-cache.ts`) and the provider that picks a course's text source (`reading-provider.ts`, an adapter) stay in `lib` (owner decision R1.4, option A) |
 | registry | a new `registry.ts` (R1.4) |
 
 A file whose layer is unclear is named in the R1.4 slice plan, with the owner deciding it. The R1.4 slice plan lists every
@@ -60,8 +60,8 @@ docs/vendors.md                        how to add a vendor: a checklist
 - Commands stay exam-agnostic. `pnpm reading:crawl [exam]` and `pnpm progress:fetch [exam]` dispatch to the exam's vendor.
   For a vendor without that port the command says so, names the generic route and never fails silently. The matching page
   feature stays visible and says what it is waiting for (owner rule: never remove, hide or gate a feature).
-- **The guard** is a unit test. It fails when a name or host in a vendor's manifest (for Google: `skills.google`,
-  `cloudskillsboost`, `googleapis`, the logo component) appears outside that vendor's folder, `exams/` or `docs/vendors.md`.
+- **The guard** is a unit test. It fails when a name or host in a vendor's manifest (for Google: its learning-site and
+  course-bucket hosts and its logo component, all listed in `quiz/vendors/google/vendor.ts`) appears outside that vendor's folder, `exams/` or `docs/vendors.md`.
   The list belongs to the vendor, so a new vendor brings its own. It marks where vendor code belongs. It is not an
   exception that lets a check pass (decision Q28).
 - **Proof the seam is real:** tests use the Google vendor and one made-up vendor, as they use two made-up exams.
@@ -75,15 +75,15 @@ identity from the shared pages.
 
 | Item | Where it is today | Destination |
 |---|---|---|
-| The Google Cloud logo | `components/atoms/google-cloud-logo.tsx` | `vendors/google/branding/`, shown through `ExamMark` |
+| The Google Cloud logo | `components/atoms/google-cloud-logo.tsx` | **Moved (R1.4)** to `vendors/google/branding/`, reached through `vendors/registry-ui.tsx`; shown through `ExamMark` from R1.6 |
 | Google wording on pages and metadata | `app/layout.tsx`, `app/page.tsx`, `app/about/page.tsx`, `app/manifest.ts`, `components/site-footer.tsx`, `components/demo-banner.tsx` | made generic: read from `exam.json` (title, description, language); the Google part comes from the vendor's branding |
-| `certification`, `examPage`, `examGuide`, `learningPath` fields | `PackMeta` in `lib/pack.ts` | one optional `certification` block in `exam.json`, validated by `vendors/google/certification.ts`; the generic `links` stay generic |
+| `certification`, `examPage`, `examGuide`, `learningPath` fields | `ExamMeta` in `lib/exam.ts` | one optional `certification` block in `exam.json`, validated by `vendors/google/certification.ts`; the generic `links` stay generic |
 | Fallback source table | `lib/sources.ts` | `exams/<id>/sources.json`; the glossary parser stays generic (core) |
-| Skills bundle reader | `lib/reading.ts`, `rise.ts`, `course-text.ts`, `lesson-text.ts`, `lesson-expand.ts`, `knowledge-check.ts`, `course-error.ts` | `vendors/google/reading/`, behind `ReadingSource` |
-| Crawler and its helpers | `lib/reading-crawl.ts`, `crawl-run-helpers.ts`, `reading-path.ts`, `reading-prune.ts`, `reading-completion.ts`, `fake-lesson-site.ts`, `scripts/reading-*.mts` | `vendors/google/reading/`; the scripts dispatch through the registry |
-| Progress fetch and read marks | `lib/progress*.ts`, `read-marks*.ts`, `scripts/progress-*.mts` | `vendors/google/progress/`, behind `ProgressSource` |
+| Skills bundle reader | `lib/rise.ts`, `course-text.ts`, `lesson-text.ts`, `lesson-expand.ts`, `knowledge-check.ts`, `reading-provider.ts` | **Split (R1.4)**: `rise.ts`, `lesson-text.ts`, `lesson-expand.ts`, `knowledge-check.ts` and the Google fetching and parsing of `course-text.ts` moved to `vendors/google/reading/`. The generic reader (`lib/reading.ts`, `reading-view.ts`, `reading-completion.ts`, `course-error.ts`), the course cache (`lib/course-cache.ts`: a day in memory, retry and failure memory, given a source's key, bundle fetch and ids) and the provider (`lib/reading-provider.ts`: public bundle or private copy; it reaches the vendor's lesson text and crawl manifest helpers only through the registry) stay, with the shared shapes in `lib/reading-source.ts`, the generic port file (owner decision R1.4, option A) |
+| Crawler and its helpers | `lib/reading-crawl.ts`, `crawl-run-helpers.ts`, `reading-path.ts`, `reading-prune.ts`, `fake-lesson-site.ts` | **Moved (R1.4)** to `vendors/google/reading/`. `scripts/reading-*.mts` stay in `quiz/scripts/` (they are the commands) and dispatch through the registry from R1.6 |
+| Progress fetch and read marks | `lib/progress-cards.ts`, `progress-exams.ts`, `progress-guard.ts`, `progress-session.ts`, `progress-settings.ts`, `read-marks-save.ts`, `scripts/progress-*.mts` | **Moved (R1.4)** to `vendors/google/progress/` (the video-mark planner is `read-marks-plan.ts` there). `lib/progress.ts` and `lib/read-marks.ts` hold the generic scores and marks and stay. The scripts stay and dispatch through the registry from R1.6 |
 | Private readings | `lib/private-reading.ts` | stays generic (an adapter): private text is not Google's |
-| The Pages demo branding (decision K7: stays, two exams, Google logo) | `lib/static-demo.ts`, `lib/check-static-packs.ts`, `components/demo-banner.tsx` | stays, now through the vendor's branding |
+| The Pages demo branding (decision K7: stays, two exams, Google logo) | `lib/static-demo.ts`, `lib/check-static-exams.ts`, `components/demo-banner.tsx` | stays, now through the vendor's branding |
 | Steps in the skills | `skills/add-exam`, `skills/capture-reading`, `skills/progress-fetch` | generic steps stay; Google-only steps go to `skills/add-exam/vendors/google.md` |
 | Wording-only mentions | `lib/score.ts`, `lib/round.ts`, `lib/learn.ts`, `lib/night.ts`, `lib/say.ts`, `lib/sw.ts`, `lib/page-id.ts` | made generic in the slice that touches the file; the guard proves none is left |
 
@@ -125,8 +125,9 @@ $QUIZ_PRIVATE_DIR/exams/<id>/    private, never committed
 ### Capability table
 
 One table in `core` says which feature needs what content, and it generates the "what an exam needs" table in
-`docs/exams.md`. An exam that lacks a feature's data still shows the feature and says what it is waiting for. A terms-only
-exam gets Flashcards, Glossary, a basic Voice quiz and Progress.
+`docs/exams.md`. An exam that lacks a feature's data still shows the feature and says what it is waiting for, in the table's
+words. A terms-only exam gets Flashcards, Glossary and Progress, and its Voice quiz, Practice, Test exam and Study say what they
+wait for. A basic Voice quiz that asks the terms themselves is not built yet.
 
 ## 4. Copyright, licences and trademarks
 
@@ -166,6 +167,9 @@ The numbers are the owner's (Q27). A test proves each, inside the test time limi
 | Q35 | Private exams under `$QUIZ_PRIVATE_DIR/exams/<id>/` | beside the private readings, so one rule and one guard | 4 Dec |
 | Q16 | FSRS scheduler (Release 3) | owner's choice | 4 Dec |
 | K1 to K11 | See the plan | | 4 Nov to 4 Dec |
+| Q44 | The hosts an exam's courses may come from are checked by its vendor (`checkReading` in the registry, and again before the vendor fetches), never by the generic loader | the allowed hosts differ per vendor; the exam test runs the check on every exam, so the loader stays vendor-free | 5 Dec |
+| Q45 | Format 1 is refused by the loader and upgraded by `pnpm exam:migrate` | format 1 was Google-only, so its reader and migrator live in `quiz/vendors/google/legacy/` | 5 Dec |
+| Q47 | Two exam roots, one loader: `exams/` (public) and `$QUIZ_PRIVATE_DIR/exams/` (private), found by `lib/exam-roots.ts`; the exam's `visibility` must match its root | one rule for the readings and the exams, and no private exam can sit where a commit or the static build reaches it | 5 Dec |
 | Q38 | A release branch is served by its own preview service, never the study service | the owner studies on `main` while a release is built | 4 Dec |
 
 ## 7. How Release 1 reaches this shape
