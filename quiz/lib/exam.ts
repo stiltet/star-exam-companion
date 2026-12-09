@@ -2,6 +2,8 @@ import { randomUUID } from "node:crypto"
 import { existsSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs"
 import path from "node:path"
 import type { Question, StudySection } from "./exam-data.ts"
+import { examJsonSchema } from "./exam-schema.ts"
+import { V2_FILES, readExamV2 } from "./exam-v2.ts"
 import { parseSections } from "./learn.ts"
 import type { Course } from "./reading-view.ts"
 import { coursesFrom, noReadingFrom, type NoReading } from "./exam-courses.ts"
@@ -121,7 +123,13 @@ export function listExams(root: string = repoRoot()): { id: string; title: strin
   for (const entry of readdirSync(path.join(root, "exams"), { withFileTypes: true })) {
     if (!entry.isDirectory() || !isExamFolder(root, entry.name)) continue
     try {
-      const meta = checkMeta(readJson(path.join(root, "exams", entry.name, "exam.json")), entry.name)
+      const json = readJson(path.join(root, "exams", entry.name, "exam.json"))
+      if (isV2(json)) {
+        const meta = examJsonSchema.parse(json)
+        found.push({ id: meta.id, title: meta.title })
+        continue
+      }
+      const meta = checkMeta(json, entry.name)
       found.push({ id: meta.id, title: meta.title })
     } catch {
       // An exam that does not read is left out of the list; the exam test names what is wrong.
@@ -222,7 +230,12 @@ function readNoReading(file: string, id: string): NoReading[] {
   return noReadingFrom(readJson(file), id)
 }
 
-const EXAM_FILES = ["exam.json", "scenes.json", "study.json", "courses.json", "terms.txt", "glossary.md", "sections.md"]
+// An exam.json that names schemaVersion 2 is in format v2; one with no schemaVersion is format v1 (exam-migrate.ts).
+function isV2(value: unknown): boolean {
+  return typeof value === "object" && value !== null && (value as { schemaVersion?: unknown }).schemaVersion === 2
+}
+
+const EXAM_FILES = [...new Set(["exam.json", "scenes.json", "study.json", "courses.json", "terms.txt", "glossary.md", "sections.md", ...V2_FILES])]
 const examCache = new Map<string, { stamp: string; exam: Exam }>()
 
 function containsPrivateReadingRecord(value: unknown): boolean {
@@ -309,6 +322,7 @@ export function loadExam(root: string, id: string = examId(root)): Exam {
 
 function readExam(dir: string, id: string): Exam {
   const metaData = readJson(requireExamFile(dir, "exam.json"))
+  if (isV2(metaData)) return readExamV2(dir, id)
   const scenes = readJson(requireExamFile(dir, "scenes.json"))
   const study = readJson(requireExamFile(dir, "study.json")) as Partial<Study> | null
   const meta = checkMeta(metaData, id)
