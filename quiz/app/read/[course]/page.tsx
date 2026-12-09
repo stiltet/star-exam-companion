@@ -4,7 +4,9 @@ import { PageShell } from "@/components/organisms/page-shell"
 import { ActionLink } from "@/components/atoms/button"
 import { Heading } from "@/components/atoms/heading"
 import { Text } from "@/components/atoms/text"
+import { coursePageUrl } from "@/vendors/registry"
 import { courseBundle } from "@/lib/reading-provider"
+import { brandingFor } from "@/vendors/registry-data"
 import { CourseTextError } from "@/components/course-text-error"
 import { ReadingList } from "@/components/reading-progress"
 import { activeExam } from "@/lib/exam"
@@ -17,6 +19,7 @@ type Props = { params: Promise<{ course: string }> }
 
 export default async function CourseReadingsPage({ params }: Props) {
   const exam = activeExam()
+  const { learningSite, readingSource } = brandingFor(exam.meta.vendor)
   const id = (await params).course
   const { previous, next } = courseNeighbours([...exam.courses, ...exam.noReading], id)
   const course = courseById(exam.courses, id)
@@ -30,7 +33,7 @@ export default async function CourseReadingsPage({ params }: Props) {
           <PageNav kind="course" previous={previous} next={next} where="top" placement="mb-6" />
           <Heading variant="title" placement="mb-6">{noText.title}</Heading>
           <Text variant="muted" placement="mb-6">{noText.why}</Text>
-          <ActionLink variant="filled" href={`https://www.skills.google/course_templates/${noText.template}`} newTab>OPEN ON GOOGLE SKILLS</ActionLink>
+          <ActionLink variant="filled" href={coursePageUrl(noText)} newTab>{`OPEN ON ${learningSite.toUpperCase()}`}</ActionLink>
           <PageNav kind="course" previous={previous} next={next} where="bottom" placement="mt-6" />
         </>
       </PageShell>
@@ -50,7 +53,7 @@ export default async function CourseReadingsPage({ params }: Props) {
           <Text variant="note" placement="mb-6">This course is read from private copies saved only on this server and on your devices for offline use. Night reading includes them too. They are never part of the project&apos;s files or the online demo.</Text>
         )}
         {loaded.ok && loaded.orderUnchecked && (
-          <Text variant="note" placement="mb-6">Order not checked against Google yet: run pnpm reading:crawl so the lessons follow Google&apos;s page.</Text>
+          <Text variant="note" placement="mb-6">{`Order not checked against ${readingSource} yet: run pnpm reading:crawl so the lessons follow ${readingSource}'s page.`}</Text>
         )}
         {loaded.ok ? (
           <ReadingList
@@ -64,7 +67,7 @@ export default async function CourseReadingsPage({ params }: Props) {
           <CourseTextError detail={loaded.error} again={`/read/${course.id}`} problem={loaded.problem} />
         )}
         {course.provider === "private" && (
-          <ActionLink variant="filled" placement="mt-6" href={`https://www.skills.google/course_templates/${course.template}`} newTab>OPEN ON GOOGLE SKILLS</ActionLink>
+          <ActionLink variant="filled" placement="mt-6" href={coursePageUrl(course)} newTab>{`OPEN ON ${learningSite.toUpperCase()}`}</ActionLink>
         )}
         <PageNav kind="course" previous={previous} next={next} where="bottom" placement="mt-6" />
       </>

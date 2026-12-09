@@ -36,6 +36,8 @@ type Props = {
   video: { url: string; direct: boolean } | null
   // For each video, the paragraph after its title and intro, where it stood on Google.
   videoAt: number[]
+  // Who the review and the video belong to ("Google"), named on the buttons that send the reader there.
+  source: string
 }
 
 function savedPlace(key: string, count: number): number {
@@ -96,7 +98,7 @@ function localVoice(): Promise<SpeechSynthesisVoice | undefined> {
 
 // Reads a page of the official course aloud, sentence by sentence, in the Mac's voice
 // (/api/speak runs `say`), with the word being said in bold, as in the Voice Quiz.
-export function ReadAloud({ place, title, paragraphs, next, review, reviewAt, video, videoAt }: Props) {
+export function ReadAloud({ place, title, paragraphs, next, review, reviewAt, video, videoAt, source }: Props) {
   // Each review or Start button in the middle of the page stops the voice. One at the very
   // start or after the last paragraph keeps its button at the end, as a video does.
   const reviewStops = reviewAt.filter((at) => reviewStop(review !== null, at, paragraphs.length) !== null)
@@ -474,7 +476,7 @@ export function ReadAloud({ place, title, paragraphs, next, review, reviewAt, vi
   const nextId = useId()
   const reviewButton = review && (
     <ActionLink variant="filled" placement={wide} href={review.url} arrow>
-      {review.label ?? (review.direct ? "DO THE REVIEW ON GOOGLE" : "OPEN THE COURSE ON GOOGLE TO DO THE REVIEW")}
+      {review.label ?? (review.direct ? `DO THE REVIEW ON ${source.toUpperCase()}` : `OPEN THE COURSE ON ${source.toUpperCase()} TO DO THE REVIEW`)}
     </ActionLink>
   )
   const videoButton = video && (
@@ -509,7 +511,7 @@ export function ReadAloud({ place, title, paragraphs, next, review, reviewAt, vi
     return (
       <div className="flex flex-col gap-4">
         <Heading variant="title" placement="mb-4">{title}</Heading>
-        <p>This reading is a review. Do it on Google, where it is ticked off.</p>
+        <p>{`This reading is a review. Do it on ${source}, where it is ticked off.`}</p>
         {reviewButton}
         {nextLink}
       </div>

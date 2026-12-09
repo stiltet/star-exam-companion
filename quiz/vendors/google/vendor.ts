@@ -20,5 +20,7 @@ export const googleVendor: VendorManifest = {
     examGuide: "Google's exam guide",
     documentation: "official Google Cloud documentation",
     noPassingScore: "Google does not publish a passing score.",
+    learningSite: "Google Skills",
+    readingSource: "Google",
   },
 }

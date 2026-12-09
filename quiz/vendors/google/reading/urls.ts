@@ -3,7 +3,7 @@ import { PARTS } from "../../../lib/reading-source.ts"
 import type { Course } from "../../../lib/reading-view.ts"
 
 // The course's public page on Google Skills, which lists its readings in order.
-export function coursePageUrl(course: Course): string {
+export function coursePageUrl(course: Pick<Course, "template">): string {
   return `https://www.skills.google/course_templates/${course.template}`
 }
 

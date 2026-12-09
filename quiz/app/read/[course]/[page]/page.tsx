@@ -11,6 +11,7 @@ import { knowledgeCheckLink } from "@/vendors/registry"
 import { activeExam } from "@/lib/exam"
 import { courseById, nextReading, previousLesson, reading } from "@/lib/reading"
 import { reviewUrl } from "@/vendors/registry"
+import { brandingFor } from "@/vendors/registry-data"
 
 export const dynamic = "force-dynamic"
 
@@ -19,6 +20,7 @@ type Props = { params: Promise<{ course: string; page: string }> }
 export default async function ReadingPage({ params }: Props) {
   const { course: courseId, page: pageId } = await params
   const exam = activeExam()
+  const { learningSite, readingSource } = brandingFor(exam.meta.vendor)
   const courses = exam.courses
   // The order /read lists: courses with text, then the ones without.
   const ordered = [...courses, ...exam.noReading]
@@ -66,10 +68,11 @@ export default async function ReadingPage({ params }: Props) {
           review={page.review ? (course.provider === "private" ? check : google) : null}
           reviewAt={page.reviewAt}
           video={page.videoAt.length > 0 ? watch : null}
+          source={readingSource}
           videoAt={page.videoAt}
         />
         {/* Every lesson can be opened on Google Skills, where it is ticked off and its videos play. */}
-        <ActionLink variant="outlined" placement="mt-6 w-full" href={google.url} newTab>OPEN IN GOOGLE SKILLS</ActionLink>
+        <ActionLink variant="outlined" placement="mt-6 w-full" href={google.url} newTab>{`OPEN IN ${learningSite.toUpperCase()}`}</ActionLink>
         <PageNav kind="lesson" previous={previous} next={following} where="bottom" placement="mt-6" />
       </>
     </PageShell>
