@@ -76,6 +76,7 @@ export function examFromFiles(files: FileSet, id: string, dir: string): Exam {
     exam: json.practice,
     reading: reading !== undefined,
     sectionOf,
+    ...(json.vendor !== undefined ? { vendor: json.vendor } : {}),
     ...(json.notice !== undefined ? { notice: json.notice } : {}),
     ...(json.homeNotice !== undefined ? { homeNotice: json.homeNotice } : {}),
     ...(json.keywords !== undefined ? { keywords: json.keywords } : {}),

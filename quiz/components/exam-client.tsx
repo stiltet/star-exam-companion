@@ -28,6 +28,8 @@ type Props = {
   // The real exam's length, from the exam.
   length: ExamLength
   sections: Array<{ id: string; title: string; weight: number }>
+  // A plain fact about the exam's scoring, shown under the table; empty when the exam has none to state.
+  scoringNote?: string
 }
 
 type Clock = { startedAt: number; endsAt: number }
@@ -60,7 +62,7 @@ function ExamTimerBar({ time, duration, index, total, unanswered, flagged }: { t
   return null
 }
 
-export function ExamClient({ questions, sections, length }: Props) {
+export function ExamClient({ questions, sections, length, scoringNote = "" }: Props) {
   const maxQuestions = length.questions
   // An exam asks the real exam's number of questions, or all there are when the exam has fewer. The
   // time scales with the questions asked, so 17 questions are not given the real exam's whole clock.
@@ -477,7 +479,7 @@ export function ExamClient({ questions, sections, length }: Props) {
               </tr>
             </tbody>
           </table>
-          <Text variant="note" placement="mt-3">Google does not publish a passing score.</Text>
+          {scoringNote ? <Text variant="note" placement="mt-3">{scoringNote}</Text> : null}
         </div>
       </div>
 

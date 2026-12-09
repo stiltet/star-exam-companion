@@ -2,6 +2,7 @@ import { PageShell } from "@/components/organisms/page-shell"
 import { ActionLink } from "@/components/atoms/button"
 import { Heading, HeroTitle } from "@/components/atoms/heading"
 import { GoogleCloudLogo } from "@/vendors/registry-ui"
+import { brandingFor } from "@/vendors/registry-data"
 import { Text } from "@/components/atoms/text"
 import { activeExam } from "@/lib/exam"
 import { sitePages } from "@/lib/pages"
@@ -10,6 +11,7 @@ import Link from "next/link"
 
 export default function HomePage() {
   const { meta, study } = activeExam()
+  const branding = brandingFor(meta.vendor)
   const DOMAINS = study.sections
   return (
     <PageShell>
@@ -103,7 +105,7 @@ export default function HomePage() {
           <h2 className="text-xl font-bold mb-4">PHILOSOPHY</h2>
           <ul className="space-y-2 text-sm">
             <li>→ Exam-focused: every element serves exam preparation</li>
-            <li>→ Source-grounded: study topics link to official Google docs; Voice Quiz terms come from a glossary checked against Google&apos;s exam guide</li>
+            <li>→ Source-grounded: study topics link to {branding.officialDocs}; Voice Quiz terms come from a glossary checked against {branding.examGuide}</li>
             <li>→ Trap-aware: common traps are called out where a topic has them</li>
             <li>→ Spoken practice: Voice Quiz reads exam-style scenes aloud, so you can study hands-free</li>
             <li>→ Offline: the app opens every page and plays the built in voice with no connection to server; answers wait on the phone and reach the server on the next time phone is connected</li>

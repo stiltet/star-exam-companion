@@ -3,6 +3,8 @@ import { Heading } from "@/components/atoms/heading"
 import { Text } from "@/components/atoms/text"
 import { ActionLink } from "@/components/atoms/button"
 import { TextLink } from "@/components/atoms/text-link"
+import { activeExam } from "@/lib/exam"
+import { brandingFor } from "@/vendors/registry-data"
 
 // The About page is public: it ships in the static demo. It holds no study plan and no progress figures. Those live on the Progress
 // page, on the person's own device. It lists what the app does in the order a visitor meets it.
@@ -16,14 +18,15 @@ const FEATURES: { name: string; what: string }[] = [
 ]
 
 export default function AboutPage() {
+  const branding = brandingFor(activeExam().meta.vendor)
   return (
     <PageShell>
       <>
         <Heading variant="title" placement="mb-3">About</Heading>
         <Text variant="muted" placement="mb-2">
-          A free, open-source study companion for Google Cloud certification exams. Learn by listening, answering and revising, on your phone or your computer.
+          A free, open-source study companion for {branding.audience}. Learn by listening, answering and revising, on your phone or your computer.
         </Text>
-        <Text variant="note" placement="mb-8">Not an official Google product. Check every answer against Google&apos;s documentation.</Text>
+        <Text variant="note" placement="mb-8">{[branding.notOfficial, `Check every answer against ${branding.checkAgainst}.`].filter(Boolean).join(" ")}</Text>
 
         <section className="mb-8">
           <Heading variant="rule" placement="mb-3">What it does</Heading>
@@ -40,7 +43,7 @@ export default function AboutPage() {
         <section className="mb-8">
           <Heading variant="rule" placement="mb-3">Author</Heading>
           <Text variant="muted">
-            Built and maintained by <TextLink href="https://github.com/stiltet">Stellan Lindell</TextLink>, who uses it to prepare for Google Cloud certifications.
+            Built and maintained by <TextLink href="https://github.com/stiltet">Stellan Lindell</TextLink>, who uses it to prepare for {branding.certifications}.
           </Text>
         </section>
 

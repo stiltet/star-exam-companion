@@ -32,6 +32,8 @@ export type Scene = {
 
 export type ExamMeta = {
   id: string
+  // The vendor whose exam this is (quiz/vendors/<id>), when it has one.
+  vendor?: string
   // Shown in the page header and the About page, such as "Generative AI Leader".
   title: string
   // The certification's full name, for the page description.
@@ -337,7 +339,8 @@ function readExam(dir: string, id: string): Exam {
     .map((line) => line.trim())
     .filter((line) => line && !line.startsWith("#"))
   return {
-    meta,
+    // Format v1 was written for Google certifications only, so its exams name that vendor (the migrator writes the same).
+    meta: { ...meta, vendor: "google" },
     dir,
     glossary: parseGlossary(readFileSync(requireExamFile(dir, "glossary.md"), "utf8")),
     sections: parseSections(readFileSync(requireExamFile(dir, "sections.md"), "utf8")),

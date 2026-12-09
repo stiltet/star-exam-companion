@@ -1,4 +1,5 @@
 import { PageShell } from "@/components/organisms/page-shell"
+import { brandingFor } from "@/vendors/registry-data"
 import { Text } from "@/components/atoms/text"
 import { UnfinishedNotice } from "@/components/unfinished-notice"
 import { ExamClient } from "@/components/exam-client"
@@ -26,7 +27,7 @@ export default async function ExamPage() {
     <PageShell>
       <>
         <UnfinishedNotice need="questions" />
-        <ExamClient questions={questions} sections={sections} length={play.exam.meta.exam} />
+        <ExamClient questions={questions} sections={sections} length={play.exam.meta.exam} scoringNote={brandingFor(play.exam.meta.vendor).noPassingScore} />
       </>
     </PageShell>
   )

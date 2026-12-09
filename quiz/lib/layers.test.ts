@@ -19,7 +19,7 @@ const ADAPTERS = new Set(["pdf-text", "private-reading", "reading-provider", "sa
 
 export function layerOf(file: string): Layer | null {
   const rel = file.split(path.sep).join("/")
-  if (/^vendors\/registry(-ui)?\.tsx?$/.test(rel)) return "registry"
+  if (/^vendors\/registry(-[a-z]+)?\.tsx?$/.test(rel)) return "registry"
   if (rel.startsWith("vendors/")) return "vendor"
   if (/^(app|components|hooks)\//.test(rel)) return "app"
   if (rel.startsWith("scripts/")) return "scripts"
@@ -123,6 +123,7 @@ test("every file under the layer folders belongs to a layer", () => {
 test("the layer of a file follows its place and, in lib, its name", () => {
   assert.equal(layerOf("vendors/registry.ts"), "registry")
   assert.equal(layerOf("vendors/registry-ui.tsx"), "registry")
+  assert.equal(layerOf("vendors/registry-data.ts"), "registry")
   assert.equal(layerOf("vendors/google/reading/rise.ts"), "vendor")
   assert.equal(layerOf("app/read/page.tsx"), "app")
   assert.equal(layerOf("components/atoms/button.tsx"), "app")
