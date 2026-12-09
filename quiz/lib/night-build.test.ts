@@ -9,7 +9,7 @@ import { joinWavs, nightParts, wavFromPcm, type NightBuildState, type NightPart 
 import { renderSpeech } from "./say.ts"
 import { savePrivateReading } from "./private-reading.ts"
 import { LISTING_VERSION, manifestFile, textHash, writeManifest, type Manifest, type ManifestLesson } from "../vendors/google/reading/reading-crawl.ts"
-import { crawlCompleteFor } from "../vendors/google/reading/reading-provider.ts"
+import { crawlCompleteFor } from "./reading-provider.ts"
 
 // A test reads the default exam, whatever exam this machine has chosen on the Progress page.
 process.env.QUIZ_EXAM_SETTING_FILE = "/nonexistent/active-exam.json"

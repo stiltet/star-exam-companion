@@ -2,7 +2,8 @@ import assert from "node:assert/strict"
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
 import path from "node:path"
 import test from "node:test"
-import { courseBundle, crawlCompleteFor, knowledgeCheckLink, reviewUrl, vendors } from "../vendors/registry.ts"
+import * as registry from "../vendors/registry.ts"
+import { vendors } from "../vendors/registry.ts"
 import type { VendorPort } from "./vendor.ts"
 
 // The vendor registry: the one list of vendors, and the way the app reaches a vendor's code.
@@ -43,10 +44,9 @@ test("a vendor that supplies a port has the folder for it", () => {
 })
 
 test("the registry hands the app the vendor's reading functions", () => {
-  assert.equal(typeof courseBundle, "function")
-  assert.equal(typeof crawlCompleteFor, "function")
-  assert.equal(typeof knowledgeCheckLink, "function")
-  assert.equal(typeof reviewUrl, "function")
+  for (const name of ["vendorCourseBundle", "cleanLessonText", "splitKnowledgeCheck", "manifestFile", "manifestProblem", "readManifest", "textHash", "knowledgeCheckLink", "reviewUrl"] as const) {
+    assert.equal(typeof registry[name], "function", name)
+  }
 })
 
 // The command scripts under scripts/ still import the Google folders; they dispatch through the registry from the exam-format work (R1.6), and this test then covers them too.

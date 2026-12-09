@@ -1,18 +1,17 @@
-import { cleanLessonText, splitKnowledgeCheck } from "./lesson-text.ts"
-import { courseBundle as loadGoogleCourse } from "./course-text.ts"
-import type { Loaded } from "../../../lib/reading-source.ts"
-import type { Course } from "../../../lib/reading-view.ts"
-import { pageList } from "../../../lib/reading.ts"
-import type { Bundle } from "../../../lib/reading-source.ts"
-import { PrivateRecordError, privateReadingRoot, readPrivateReadings } from "../../../lib/private-reading.ts"
-import { manifestFile, manifestProblem, readManifest, textHash } from "./reading-crawl.ts"
+import type { Bundle, Loaded } from "./reading-source.ts"
+import type { Course } from "./reading-view.ts"
+import { pageList } from "./reading.ts"
+import { PrivateRecordError, privateReadingRoot, readPrivateReadings } from "./private-reading.ts"
+import { cleanLessonText, manifestFile, manifestProblem, readManifest, splitKnowledgeCheck, textHash, vendorCourseBundle } from "../vendors/registry.ts"
 
+// Where a course's text comes from: the vendor's public bundle, or the private copy kept on this server. The vendor's own reading code
+// (its bundle, its lesson text rules and the crawl manifest the private copies are checked against) is reached through the registry.
 export interface ReadingProvider {
   load(course: Course): Promise<Loaded>
 }
 
-export const googleReadingProvider: ReadingProvider = {
-  load: loadGoogleCourse,
+export const vendorReadingProvider: ReadingProvider = {
+  load: vendorCourseBundle,
 }
 
 function escapeHtml(text: string): string {
@@ -35,7 +34,7 @@ export function privateBundle(records: Awaited<ReturnType<typeof readPrivateRead
     bundle.blocks.push({ _id: block, _parentId: article, _sortOrder: 0 })
     const lines = (text: string) => text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).map((line) => `<p>${escapeHtml(line)}</p>`).join("")
     const cleaned = cleanLessonText(record.text)
-    // A knowledge check is done on Google: it is left out and the page gets a button for it, where it stood. What follows it (the key
+    // A knowledge check is done on the vendor's site: it is left out and the page gets a button for it, where it stood. What follows it (the key
     // takeaway) is read, in an article of its own, since the rest of an article after a review is skipped.
     const check = splitKnowledgeCheck(cleaned)
     bundle.components.push({ _id: `${record.pageId}-text`, _parentId: block, _sortOrder: 0, _component: "text", body: lines(check ? check.before : cleaned) })
@@ -72,9 +71,9 @@ export const privateReadingProvider: ReadingProvider = {
       const records = await readPrivateReadings(course.examId, course.id)
       const manifest = await readManifest(manifestFile(privateReadingRoot(), course.examId, course.id)).catch(() => null)
       const trusted = manifest && manifestProblem(manifest) === null ? manifest : null
-      // Google's page is the only source of order, and the crawl manifest is its saved copy. Without a trusted one no order can be proven.
+      // The vendor's page is the only source of order, and the crawl manifest is its saved copy. Without a trusted one no order can be proven.
       const bundle = privateBundle(orderByManifest(records, trusted), new Set((manifest?.lessons ?? []).filter((lesson) => lesson.kind === "video").map((lesson) => lesson.pageId)))
-      // No ids: a private page's id is made by the capture, not by Google, so a link built from it would not exist.
+      // No ids: a private page's id is made by the capture, not by the vendor, so a link built from it would not exist.
       return { ok: true, bundle, pages: pageList(bundle), ids: [], lessonHrefs: Object.fromEntries((trusted?.lessons ?? []).map((lesson) => [lesson.pageId, lesson.href])), ...(trusted ? {} : { orderUnchecked: true as const }) }
     } catch (error) {
       // One damaged file must not take down the Read Aloud overview or the offline worker; the message names no text.
@@ -88,7 +87,7 @@ export const privateReadingProvider: ReadingProvider = {
 }
 
 export function courseBundle(course: Course): Promise<Loaded> {
-  return (course.provider === "private" ? privateReadingProvider : googleReadingProvider).load(course)
+  return (course.provider === "private" ? privateReadingProvider : vendorReadingProvider).load(course)
 }
 
 // True only when every private course given is fully and consistently captured: its crawl manifest is trusted (complete, so no crawl is running on it) and matches the saved readings one for one (a lesson with no saved text has no reading and does not block). A caller that deletes something derived from the readings (a spoken clip) asks this

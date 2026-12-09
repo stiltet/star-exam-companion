@@ -17,7 +17,7 @@ import { progressExams, type ProgressExam } from "../vendors/google/progress/pro
 import { ensurePrivateFolder } from "../vendors/google/progress/progress-session.ts"
 import { loadExam, repoRoot } from "../lib/exam.ts"
 import { readScores, scoresFile } from "../lib/load.ts"
-import { courseBundle } from "../vendors/google/reading/reading-provider.ts"
+import { courseBundle } from "../lib/reading-provider.ts"
 import { reading } from "../lib/reading.ts"
 import { planVideoMarks, toCourseReading, type FetchedCourse } from "../vendors/google/progress/read-marks-plan.ts"
 import { saveVideoMarks } from "../vendors/google/progress/read-marks-save.ts"

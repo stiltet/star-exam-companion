@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 import path from "node:path"
 import { activeExam } from "@/lib/exam"
-import { courseBundle } from "@/vendors/registry"
+import { courseBundle } from "@/lib/reading-provider"
 import type { PageSummary } from "@/lib/reading-view"
 import { coursePages, pageList, readingPages, staticList, workerScript } from "@/lib/sw"
 
