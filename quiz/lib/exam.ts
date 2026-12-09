@@ -121,15 +121,17 @@ export function examId(root: string = repoRoot()): string {
 }
 
 // Every exam in exams/, for the Progress page's switch.
-export function listExams(root: string = repoRoot()): { id: string; title: string }[] {
-  const found: { id: string; title: string }[] = []
+export type ExamListing = { id: string; title: string; achievement?: { issuer: string; result: string } }
+
+export function listExams(root: string = repoRoot()): ExamListing[] {
+  const found: ExamListing[] = []
   for (const entry of readdirSync(path.join(root, "exams"), { withFileTypes: true })) {
     if (!entry.isDirectory() || !isExamFolder(root, entry.name)) continue
     try {
       const json = readJson(path.join(root, "exams", entry.name, "exam.json"))
       if (isV2(json)) {
         const meta = examJsonSchema.parse(json)
-        found.push({ id: meta.id, title: meta.title })
+        found.push({ id: meta.id, title: meta.title, ...(meta.achievement ? { achievement: meta.achievement } : {}) })
         continue
       }
       const meta = checkMeta(json, entry.name)

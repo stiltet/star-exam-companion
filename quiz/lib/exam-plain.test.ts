@@ -1,6 +1,14 @@
 import assert from "node:assert/strict"
-import test from "node:test"
+import { mkdtempSync, rmSync } from "node:fs"
+import { tmpdir } from "node:os"
+import path from "node:path"
+import test, { after } from "node:test"
+import { writeFileSet } from "./exam-migrate.ts"
 import { examFromFiles, type FileSet } from "./exam-v2.ts"
+import { listExams } from "./exam.ts"
+
+const scratch = mkdtempSync(path.join(tmpdir(), "exam-plain-"))
+after(() => rmSync(scratch, { recursive: true, force: true }))
 
 // An exam that is not a certification: no certification block, no vendor, no section weights and nothing to read aloud. The exams
 // are made up, two of them with different subjects, so nothing a real exam holds is baked into the proof.
@@ -56,4 +64,15 @@ test("a certification block gives the exam its pages", () => {
   assert.equal(exam.meta.examPage, "https://example.com/exam")
   assert.equal(exam.meta.examGuide, "https://example.com/guide")
   assert.equal(exam.meta.learningPath, "https://example.com/path")
+})
+
+test("the exam list carries an exam's achievement and leaves it out for an exam without one", () => {
+  const withAward = plainFiles("plain-maths", "Maths")
+  withAward["exam.json"] = { ...(withAward["exam.json"] as object), achievement: { issuer: "The board", result: "Passed June 2026" } }
+  writeFileSet(withAward, path.join(scratch, "exams", "plain-maths"))
+  writeFileSet(plainFiles("plain-history", "History"), path.join(scratch, "exams", "plain-history"))
+  assert.deepEqual(listExams(scratch), [
+    { id: "plain-history", title: "History basics" },
+    { id: "plain-maths", title: "Maths basics", achievement: { issuer: "The board", result: "Passed June 2026" } },
+  ])
 })

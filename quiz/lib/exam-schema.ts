@@ -34,6 +34,8 @@ export const examJsonSchema = z.strictObject({
   // The certification the exam prepares for. The generic loader checks the name and the three pages, which the app shows as links; a
   // vendor may add its own fields, checked by the vendor (vendors/<id>/certification.ts).
   certification: z.looseObject({ name: text, examPage: https, examGuide: https, learningPath: https }).optional(),
+  // What the app's author achieved on this exam, listed on the About page: who awarded it and the result, such as "Passed October 2026".
+  achievement: z.strictObject({ issuer: text, result: text }).optional(),
   keywords: z.array(text).optional(),
   // The Glossary and Flashcards group for a term the exam guide does not number, such as "Study guide".
   unnumberedLabel: text,
