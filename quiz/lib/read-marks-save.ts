@@ -1,7 +1,8 @@
 // Saving the planned read marks to an exam's scores file. Kept apart from the pure rules in read-marks.ts because it reads and appends a file.
 import { appendFileSync } from "node:fs"
 import { readScores } from "./load.ts"
-import { readAnswer, readAt, type CourseMarks } from "./read-marks.ts"
+import { readAnswer, readAt } from "./read-marks.ts"
+import { type CourseMarks } from "../vendors/google/progress/read-marks-plan.ts"
 import { storeAnswers } from "./score.ts"
 
 // Appends one `reading` line per planned page, with `now` as its moment, and returns how many were written. The file is read again here,

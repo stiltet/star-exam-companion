@@ -1,5 +1,6 @@
-import { bundleUrl, coursePageUrl, pageList, PARTS, readingIds, riseUrl, type Bundle } from "./reading.ts"
-import type { CourseProblem } from "./course-error.ts"
+import { pageList } from "./reading.ts"
+import { bundleUrl, coursePageUrl, readingIds, riseUrl } from "../vendors/google/reading/urls.ts"
+import { PARTS, type Bundle, type Loaded } from "./reading-source.ts"
 import type { Course, PageSummary } from "./reading-view.ts"
 import { decodeRise, riseBundle } from "./rise.ts"
 
@@ -16,10 +17,6 @@ export const RETRY_MS = 5 * 60 * 1000
 export const FAILED_MS = 30 * 1000
 
 type Entry = { at: number; bundle: Bundle; pages: PageSummary[]; ids: string[]; idsAt: number }
-
-// problem: only a private course says what kind of failure it was, a saved file ("record") or the folder itself ("folder").
-// orderUnchecked: a private course whose lesson order could not be checked against Google's saved list (no trusted crawl manifest yet).
-export type Loaded = { ok: true; bundle: Bundle; pages: PageSummary[]; ids: string[]; orderUnchecked?: true; lessonHrefs?: Record<string, string> } | { ok: false; error: string; problem?: CourseProblem }
 
 const cache = new Map<string, Entry>()
 const failed = new Map<string, { at: number; error: string }>()

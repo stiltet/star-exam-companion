@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import { readingCompletion } from "./reading-completion.ts"
-import type { Loaded } from "./course-text.ts"
+import type { Loaded } from "./reading-source.ts"
 import { loadExam } from "./exam.ts"
 import { testRoot } from "./test-exam.ts"
 

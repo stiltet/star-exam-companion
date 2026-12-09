@@ -6,7 +6,9 @@ import test from "node:test"
 import { loadExam } from "./exam.ts"
 import { MAX_SPEAK_CHARS } from "./speak-limit.ts"
 import { reviewStop } from "./reading-view.ts"
-import { bundleUrl, courseNeighbours, htmlBlocks, htmlParagraphs, nextReading, previousLesson, pageList, readingIds, reading, reviewUrl, riseUrl, splitLong, type Bundle } from "./reading.ts"
+import { courseNeighbours, htmlBlocks, htmlParagraphs, nextReading, previousLesson, pageList, reading, splitLong } from "./reading.ts"
+import { bundleUrl, readingIds, reviewUrl, riseUrl } from "../vendors/google/reading/urls.ts"
+import { type Bundle } from "./reading-source.ts"
 import { testExam, testRoot } from "./test-exam.ts"
 
 const COURSES = testExam.courses

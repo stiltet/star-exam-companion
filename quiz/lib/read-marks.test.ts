@@ -5,7 +5,8 @@ import { tmpdir } from "node:os"
 import path from "node:path"
 import type { ScoreLine } from "./learn.ts"
 import type { Reading } from "./reading-view.ts"
-import { isVideoOnly, pagesRead, planVideoMarks, readAnswer, readAt, readLabel, toCourseReading, videoPagesToMark } from "./read-marks.ts"
+import { pagesRead, readAnswer, readAt, readLabel } from "./read-marks.ts"
+import { isVideoOnly, planVideoMarks, toCourseReading, videoPagesToMark } from "../vendors/google/progress/read-marks-plan.ts"
 import { saveVideoMarks } from "./read-marks-save.ts"
 
 const reading = (over: Partial<Reading>): Reading => ({ title: "T", paragraphs: [{ text: "T", heading: true }], review: false, reviewAt: [], videoAt: [1], ...over })

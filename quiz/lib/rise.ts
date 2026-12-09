@@ -1,4 +1,4 @@
-import type { Bundle } from "./reading.ts"
+import type { Bundle } from "./reading-source.ts"
 
 // Google publishes some courses in a second format (Articulate Rise): one file, runtime-data.js,
 // that holds the whole course as base64 JSON. This turns such a course into the bundle shape the

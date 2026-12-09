@@ -9,7 +9,8 @@ import { ActionLink } from "@/components/atoms/button"
 import { courseBundle } from "@/lib/reading-provider"
 import { knowledgeCheckLink } from "@/lib/knowledge-check"
 import { activeExam } from "@/lib/exam"
-import { courseById, nextReading, previousLesson, reading, reviewUrl } from "@/lib/reading"
+import { courseById, nextReading, previousLesson, reading } from "@/lib/reading"
+import { reviewUrl } from "@/vendors/google/reading/urls"
 
 export const dynamic = "force-dynamic"
 

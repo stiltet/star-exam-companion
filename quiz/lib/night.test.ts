@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { reading, type Bundle } from "./reading.ts"
+import { reading } from "./reading.ts"
+import { type Bundle } from "./reading-source.ts"
 import {
   byteRange, chapterAt, chapterList, clock, createNightWatch, joinWavs, keepWatching, manifestRecord, nightCacheUrl, nightParts, offlineLine,
   parseBuildState, parseManifest, parsePlace, pcmOf, placeRecord, readStore, replacedNightEntry, sayTimeoutMs, seekWhenReady, STATUS_GAP_MS,

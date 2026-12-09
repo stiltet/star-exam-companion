@@ -1,4 +1,4 @@
-import type { Loaded } from "./course-text.ts"
+import type { Loaded } from "./reading-source.ts"
 import type { Exam } from "./exam.ts"
 
 export type ReadingCompletion = {
