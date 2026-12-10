@@ -27,7 +27,7 @@ invented: content with no official source is left out and named in the exam's `h
 | `glossary.yaml` | `validated` (the day the whole glossary was last read against its sources) and `entries`: one per term, `{ term, meaning, guides, source, examNames?, renamed? }`, each with its source: an official page or document. Never invent a definition. `renamed` lists `{ from, to }` pairs, so a renamed product's two entries point at each other. |
 | `terms.txt` | Every term the exam guide names, one per line. The validator checks each has a glossary entry and is the answer to a voice scene, even if it is listed in `notAsked`. |
 | `scenes.json` | The voice quiz's questions: `id`, `correct`, `distractors` (three), `scene`, `constraint`, and optionally `guide` and `course`. |
-| `reading.json` | Only for an exam with a course to read aloud: `source` (the vendor module that reads it) and the learning path's courses for Read Aloud, below. |
+| `reading.json` | Only for an exam with a course to read aloud: `source` (the vendor module that reads it, which also checks that `path` and `bundleBase` are on its own hosts: an exam whose file it refuses is shown as a named error, and a `source` no vendor reads is refused the same way) and the learning path's courses for Read Aloud, below. |
 | `study.json` | `sections` (the Study pages: topics, study Q and A, official docs) and `questions` (the written practice questions). |
 
 Every file is checked against a zod schema (`quiz/lib/exam-schema.ts`) when the exam loads, and an error names the file and the

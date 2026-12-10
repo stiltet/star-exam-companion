@@ -138,3 +138,15 @@ test("a bundle file that is not a list is refused", async () => {
   assert.equal(result.ok, false)
   if (!result.ok) assert.match(result.error, /not a list/)
 })
+
+test("a course on another host is refused even when a course with the same folder is already cached, and the refusal does not follow the valid course", async () => {
+  const asked = stubFetch(healthy)
+  const spoofed = { ...course, bundleBase: "https://example.com/bucket" }
+  const first = await courseBundle(spoofed)
+  assert.equal(first.ok, false)
+  assert.deepEqual(asked, [], "nothing was fetched from the other host")
+  const valid = await courseBundle(course)
+  assert.equal(valid.ok, true, "the refusal is not served to the valid course that has the same template and folder")
+  const again = await courseBundle(spoofed)
+  assert.equal(again.ok, false, "a fresh copy of the valid course is not served to the course on another host")
+})
