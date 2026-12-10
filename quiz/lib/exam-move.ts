@@ -8,13 +8,22 @@ import { findExamFolder, privateExamsDir, privateExamsProblem, publicExamsDir, t
 import { allPrivateReadings, privateReadingRoot } from "./private-reading.ts"
 import { sourcesSchema } from "./exam-schema.ts"
 
+// A licence that says there is none.
+const NO_LICENCE = /^(none|no licen[cs]e|unknown|unlicen[cs]ed|n\/a|all rights reserved)\b/i
+
 // The source rule for a public exam (decision D2): every source it cites says what lets it be published, as a licence or as the words
 // "own words" when the exam's text is the author's own. Returns what is wrong, one line each; empty when the rule holds.
 export function sourceRuleProblems(sources: unknown): string[] {
   const parsed = sourcesSchema.safeParse(sources)
   if (!parsed.success) return parsed.error.issues.map((issue) => `sources.json ${issue.path.join(".") || "(whole file)"}: ${issue.message}`)
   if (parsed.data.length === 0) return ["sources.json lists no source"]
-  return parsed.data.filter((source) => !source.licence?.trim()).map((source) => `source ${source.id} has no licence (write the licence, or "own words" when the text is yours)`)
+  const found: string[] = []
+  for (const source of parsed.data) {
+    const licence = source.licence?.trim() ?? ""
+    if (!licence) found.push(`source ${source.id} has no licence (write the licence, or "own words" when the text is yours)`)
+    else if (NO_LICENCE.test(licence)) found.push(`source ${source.id} has the licence "${licence}", which does not let the text be published (keep the exam private, or write the licence that allows it)`)
+  }
+  return found
 }
 
 function filesUnder(dir: string): string[] {
@@ -22,7 +31,7 @@ function filesUnder(dir: string): string[] {
 }
 
 // What a move to public must not carry: the private store's path, or text from a private reading, in any of the exam's files.
-async function leaksIn(dir: string): Promise<string[]> {
+export async function leaksIn(dir: string): Promise<string[]> {
   const records = await allPrivateReadings()
   const captured = indexParts([...new Set(records.flatMap((record) => checkedParts(record.text)))])
   const store = privateReadingRoot().replace(/\s+/g, " ").trim()
