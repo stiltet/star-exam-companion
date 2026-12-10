@@ -20,10 +20,10 @@ is always visible.
    `exams/<id>/` already exists, stop and tell the user.
 
 2. **Find the three official addresses.** Search the web for the exam name and take only pages on `cloud.google.com`,
-   `services.google.com` and `skills.google`:
+   `services.google.com` and the Google Skills site:
    - the exam's certification page (`examPage`),
    - its exam guide, the PDF (`examGuide`),
-   - its learning path on Google Skills, an address like `https://www.skills.google/paths/<number>`.
+   - its learning path on Google Skills, an address on that site that ends in `/paths/<number>`.
 
    From the certification page and the exam guide, also take the exam's number of questions, its length in minutes and its sections
    with their weights. If the learning path cannot be found, ask the user for its address; ask nothing else.

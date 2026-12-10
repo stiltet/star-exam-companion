@@ -150,8 +150,8 @@ you pick it with `QUIZ_EXAM` when you build and start the quiz. Without it you g
 | `QUIZ_EXAM` | Exam |
 |---|---|
 | `generative-ai-leader` (default) | Google Cloud Generative AI Leader |
-| `agentic-architect` | Google Cloud Professional Agentic Architect. Read Aloud computes how many of the 8 courses of Google's learning path (`skills.google/paths/4525`, in Google's order) this server can read from its private store; it says **Unfinished** while any are unreadable. Every course is captured from Google Skills as you see it. |
-| `professional-cloud-architect` | Google Cloud Professional Cloud Architect. Its glossary, voice scenes, study topics and practice questions are written from Google's own documentation, and the exam guide's six sections carry their weights. Read Aloud counts the 17 courses of Google's learning path (`skills.google/paths/12`, in Google's order) and says **Unfinished** until the ones with reading text are captured from your own Google Skills account; six courses are labs, videos and quizzes and have no text to read. |
+| `agentic-architect` | Google Cloud Professional Agentic Architect. Read Aloud computes how many of the 8 courses of Google's learning path (learning path 4525, in Google's order) this server can read from its private store; it says **Unfinished** while any are unreadable. Every course is captured from Google Skills as you see it. |
+| `professional-cloud-architect` | Google Cloud Professional Cloud Architect. Its glossary, voice scenes, study topics and practice questions are written from Google's own documentation, and the exam guide's six sections carry their weights. Read Aloud counts the 17 courses of Google's learning path (learning path 12, in Google's order) and says **Unfinished** until the ones with reading text are captured from your own Google Skills account; six courses are labs, videos and quizzes and have no text to read. |
 
 ### Private course readings
 
