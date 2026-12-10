@@ -17,7 +17,7 @@ export function scoresFile(root: string, id: string = examId(root)): string {
 let migrated = false
 
 // Before the file carried the exam, the one scores file was quiz/scores.jsonl and the quiz was
-// Generative AI Leader's. The default exam takes that file over once, after copying it into
+// the default exam's. The default exam takes that file over once, after copying it into
 // scores-backups/. Another exam never touches it. A plain file that appears later, written by an older
 // build after a rollback, is merged into the exam's file by answer id at the next start.
 // For tests: forget that the migration ran, as a restarted quiz would.

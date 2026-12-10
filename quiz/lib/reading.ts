@@ -294,7 +294,7 @@ function componentText(component: Node): Paragraph[] {
     }
     default:
       for (const item of items(component)) {
-        // The learning path's list of courses ("Gen AI: Beyond the Chatbot", "Course 1", …,
+        // The learning path's list of courses (the path's own title, "Course 1", …,
         // "Course 4: You are here") in each course's first reading: the course lists show it.
         const lines = htmlParagraphs(item.body ?? item.text)
         const path = /learning path/i.test(htmlParagraphs(component.displayTitle).join(" "))

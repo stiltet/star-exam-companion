@@ -37,7 +37,7 @@ export type ExamMeta = {
   language: string
   // Where the exam lives: public in exams/ (committed), or private in the private store (never committed or published).
   visibility: Where
-  // Shown in the page header and the About page, such as "Generative AI Leader".
+  // Shown in the page header and the About page, such as "Maths basics".
   title: string
   // The certification's full name, for the page description.
   certification: string
