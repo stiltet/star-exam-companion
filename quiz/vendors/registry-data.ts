@@ -18,6 +18,8 @@ export const GENERIC_BRANDING: VendorBranding = {
   examGuide: "its sources",
   documentation: "its official sources",
   noPassingScore: "",
+  learningSite: "the official course",
+  readingSource: "the official course",
 }
 
 // The manifest of a vendor id, or undefined for an exam with no vendor or one that is not registered.

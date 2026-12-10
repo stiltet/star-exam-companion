@@ -26,6 +26,10 @@ export type VendorBranding = {
   documentation: string
   // A plain fact about the exam's scoring that the Test exam shows.
   noPassingScore: string
+  // "Google Skills": the site whose course a reading comes from, named on the buttons that open it.
+  learningSite: string
+  // "Google": who a reading's review and videos belong to, named where the app sends the reader there.
+  readingSource: string
 }
 
 export type VendorManifest = {

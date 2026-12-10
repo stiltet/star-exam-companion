@@ -5,4 +5,4 @@ export { courseBundle as vendorCourseBundle } from "./google/reading/course-text
 export { cleanLessonText, splitKnowledgeCheck } from "./google/reading/lesson-text.ts"
 export { manifestFile, manifestProblem, readManifest, textHash } from "./google/reading/reading-crawl.ts"
 export { knowledgeCheckLink } from "./google/reading/knowledge-check.ts"
-export { reviewUrl } from "./google/reading/urls.ts"
+export { coursePageUrl, reviewUrl } from "./google/reading/urls.ts"

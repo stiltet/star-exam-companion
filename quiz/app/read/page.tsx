@@ -6,6 +6,7 @@ import { Heading } from "@/components/atoms/heading"
 import { CourseCard } from "@/components/reading-progress"
 import { FinishReadingNote } from "@/components/finish-reading-note"
 import { courseBundle } from "@/lib/reading-provider"
+import { brandingFor } from "@/vendors/registry-data"
 import { readingCompletion } from "@/lib/reading-completion"
 import { activeExam } from "@/lib/exam"
 
@@ -15,6 +16,7 @@ export default async function ReadPage() {
   // Each course's number of readings, so the list can say done or in progress. The bundles are
   // kept a day on the Mac; a course Google does not send just shows without its total.
   const exam = activeExam()
+  const { learningSite } = brandingFor(exam.meta.vendor)
   const courses = exam.courses
   const loaded = await Promise.all(courses.map((course) => courseBundle(course)))
   const completion = readingCompletion(exam, loaded)
@@ -25,7 +27,7 @@ export default async function ReadPage() {
         <Heading variant="page" placement="sr-only">Read Aloud</Heading>
         {!exam.meta.reading && (
           <>
-            <Text variant="muted" placement="mb-6">Read Aloud has no course for {exam.meta.title} yet: this exam has no readable course text in the quiz. The official learning path is on Google Skills.</Text>
+            <Text variant="muted" placement="mb-6">Read Aloud has no course for {exam.meta.title} yet: this exam has no readable course text in the quiz. The official learning path is on {learningSite}.</Text>
             <ActionLink variant="filled" href={exam.meta.learningPath} newTab>OFFICIAL LEARNING PATH</ActionLink>
           </>
         )}
