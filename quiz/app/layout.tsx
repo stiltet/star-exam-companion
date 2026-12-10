@@ -35,7 +35,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const { keyword } = brandingFor(exam.vendor)
   return {
     title: APP_NAME,
-    description: `Open-source exam preparation for the ${exam.certification} certification. Brutalist. Minimal. Exam Focused.`,
+    description: `Open-source exam preparation for ${exam.examPage !== undefined ? `the ${exam.certification} certification` : exam.title}. Brutalist. Minimal. Exam Focused.`,
     keywords: [...(keyword ? [keyword] : []), ...(exam.keywords ?? []), "Certification", "Exam Prep", exam.title],
     icons: {
       icon: `${base}/favicon.png`,

@@ -1,7 +1,7 @@
 import { PageShell } from "@/components/organisms/page-shell"
 import { ActionLink } from "@/components/atoms/button"
 import { Heading, HeroTitle } from "@/components/atoms/heading"
-import { GoogleCloudLogo } from "@/vendors/registry-ui"
+import { VendorLogo } from "@/vendors/registry-ui"
 import { brandingFor } from "@/vendors/registry-data"
 import { Text } from "@/components/atoms/text"
 import { activeExam } from "@/lib/exam"
@@ -20,7 +20,7 @@ export default function HomePage() {
         <section className="border-2 border-foreground p-6 mb-8">
           <h1 className="sr-only text-2xl font-bold mb-4">STAR EXAM COMPANION</h1>
           <Heading variant="hero" placement="mb-3.5 md:mb-5">
-            <GoogleCloudLogo placement="mb-3 md:mb-0" />
+            <VendorLogo vendor={meta.vendor} placement="mb-3 md:mb-0" />
             <HeroTitle>{meta.title.toUpperCase()}</HeroTitle>
           </Heading>
           {/* The tagline sits over the buttons, and from lg up right of them in the space they leave (owner, 28 Oct). */}
@@ -42,7 +42,9 @@ export default function HomePage() {
                 <ActionLink variant="outlined" href="/read" arrow wrap>OFFICIAL LEARNING READ ALOUD</ActionLink>
               </div>
               <div className="flex flex-wrap gap-4">
-                <ActionLink variant="filled" href={meta.learningPath} newTab>OFFICIAL LEARNING PATH</ActionLink>
+                {meta.learningPath
+                  ? <ActionLink variant="filled" href={meta.learningPath} newTab>OFFICIAL LEARNING PATH</ActionLink>
+                  : <Text variant="muted">This exam names no official learning path.</Text>}
               </div>
             </div>
           </div>

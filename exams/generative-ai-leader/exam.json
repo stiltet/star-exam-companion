@@ -14,6 +14,10 @@
     "examGuide": "https://services.google.com/fh/files/misc/generative_ai_leader_exam_guide_english.pdf",
     "learningPath": "https://www.skills.google/paths/1951"
   },
+  "achievement": {
+    "issuer": "Google Cloud",
+    "result": "Passed October 2026"
+  },
   "keywords": [
     "Generative AI",
     "GCGAI Leader"
