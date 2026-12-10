@@ -1,4 +1,4 @@
-import { parseGlossary } from "./sources.ts"
+import { parseGlossary } from "../vendors/google/legacy/glossary-md.ts"
 import assert from "node:assert/strict"
 import test from "node:test"
 import { testExam } from "./test-exam.ts"

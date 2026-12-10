@@ -32,7 +32,8 @@ invented: content with no official source is left out and named in the exam's `h
 
 Every file is checked against a zod schema (`quiz/lib/exam-schema.ts`) when the exam loads, and an error names the file and the
 place, such as `Exam sample: study.json questions.0: correctIndex is past the last option`. An exam folder without a `schemaVersion`
-(format 1: `glossary.md`, `sections.md`, `courses.json`) still loads; `quiz/vendors/google/legacy/migrate.ts` turns one into the files above.
+(format 1: `glossary.md`, `sections.md`, `courses.json`) is refused until `pnpm exam:migrate [exam]` upgrades it in place to the files above;
+with no name it upgrades every format 1 exam in `exams/`.
 
 An exam that has an official course to read aloud has a `reading.json`:
 `{ source, path, bundleBase, courses: [{ id, template, title, provider?, folder?, format? }] }`. `path` is

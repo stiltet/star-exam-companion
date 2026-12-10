@@ -5,7 +5,8 @@ import test from "node:test"
 import { loadExam } from "./exam.ts"
 import { quizQuestions } from "./questions.ts"
 import { findTerm, itemsFromGlossary } from "./round.ts"
-import { isWebAddress, parseGlossary, sourceUrl } from "./sources.ts"
+import { isWebAddress } from "./sources.ts"
+import { parseGlossary, sourceUrl } from "../vendors/google/legacy/glossary-md.ts"
 import { testRoot } from "./test-exam.ts"
 
 // Every exam this repo ships, so a guarantee about Practice holds for the exam a branch adds, not only the default one.

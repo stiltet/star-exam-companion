@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import test, { after } from "node:test"
@@ -7,7 +7,8 @@ import { SCHEMA_VERSION } from "../../../lib/exam-schema.ts"
 import { examFromFiles, isV1Folder, readExamV2, writeFileSet, type FileSet } from "../../../lib/exam-v2.ts"
 import { listExams, loadExam } from "../../../lib/exam.ts"
 import { testRoot } from "../../../lib/test-exam.ts"
-import { migrateV1 } from "./migrate.ts"
+import { migrateExams, migrateInPlace, migrateV1 } from "./migrate.ts"
+import { readExamV1 } from "./read-v1.ts"
 
 // The v1 to v2 migrator, proved by a deep-equal: the exam that format v2 loads from the migrated files equals the exam format v1
 // loaded. The exams here are made up, two of them, so nothing about one real exam is baked into the proof.
@@ -90,14 +91,14 @@ for (const [id, reading] of [["sample-one", true], ["sample-two", false]] as con
     const root = sampleV1(id, { reading })
     const dir = path.join(root, "exams", id)
     assert.equal(isV1Folder(dir), true)
-    const before = loadExam(root, id)
+    const before = readExamV1(dir, id)
     assert.deepEqual(examFromFiles(migrateV1(dir, id), id, dir), before)
   })
 
   test(`${id}: written to disk and read back as a v2 folder, the exam is the same`, () => {
     const root = sampleV1(id, { reading })
     const dir = path.join(root, "exams", id)
-    const before = loadExam(root, id)
+    const before = readExamV1(dir, id)
     const out = path.join(scratch, `${id}-v2`, "exams", id)
     writeFileSet(migrateV1(dir, id), out)
     assert.equal(isV1Folder(out), false)
@@ -114,7 +115,7 @@ test("every real exam folder says it is format v2 in its own exam.json, and a re
   for (const { id } of exams) {
     const dir = path.join(testRoot, "exams", id)
     if (isV1Folder(dir)) {
-      assert.deepEqual(examFromFiles(migrateV1(dir, id), id, dir), loadExam(testRoot, id), id)
+      assert.deepEqual(examFromFiles(migrateV1(dir, id), id, dir), readExamV1(dir, id), id)
     } else {
       assert.equal((JSON.parse(readFileSync(path.join(dir, "exam.json"), "utf8")) as { schemaVersion: number }).schemaVersion, SCHEMA_VERSION, id)
     }
@@ -217,4 +218,49 @@ test("a v2 exam is listed only under the folder its exam.json names, and a priva
   assert.deepEqual(listExams(root).map((exam) => exam.id), ["listed-src"])
   assert.throws(() => loadExam(root, "other-folder"), /exam\.json id is "listed-src", the folder is "other-folder"/)
   assert.throws(() => loadExam(root, "private-src"), /private/)
+})
+
+for (const [id, reading] of [["sample-one", true], ["sample-two", false]] as const) {
+  test(`${id}: the loader refuses a format 1 folder and names the command, and the command upgrades it in place`, () => {
+    const root = sampleV1(`${id}-upgrade`, { reading })
+    const name = `${id}-upgrade`
+    const dir = path.join(root, "exams", name)
+    const before = readExamV1(dir, name)
+    assert.throws(() => loadExam(root, name), new RegExp(`Exam ${name} is in format 1.*pnpm exam:migrate ${name}`))
+    assert.deepEqual(listExams(root), [], "a format 1 folder is not listed")
+    migrateInPlace(dir, name)
+    assert.equal(isV1Folder(dir), false)
+    for (const old of ["glossary.md", "sections.md", "courses.json"]) assert.equal(existsSync(path.join(dir, old)), false, `${old} is removed`)
+    assert.deepEqual(loadExam(root, name), before)
+    assert.deepEqual(listExams(root).map((exam) => exam.id), [name])
+  })
+}
+
+test("an upgrade that fails leaves the folder as it was", () => {
+  const root = sampleV1("sample-broken", { reading: false })
+  const dir = path.join(root, "exams", "sample-broken")
+  writeFileSync(path.join(dir, "scenes.json"), "not json")
+  assert.throws(() => migrateInPlace(dir, "sample-broken"))
+  assert.equal(isV1Folder(dir), true)
+  assert.equal(existsSync(path.join(dir, "glossary.md")), true)
+  assert.equal(existsSync(path.join(dir, "glossary.yaml")), false)
+})
+
+test("exam:migrate upgrades the exams named, or every format 1 exam when none is named, and says which were already format 2", () => {
+  const first = sampleV1("sample-first", { reading: false })
+  // A second exam and an exam already in format 2, in the same exams folder.
+  const second = sampleV1("sample-second", { reading: false })
+  cpSync(path.join(second, "exams", "sample-second"), path.join(first, "exams", "sample-second"), { recursive: true })
+  writeFileSet(v2Files("sample-done"), path.join(first, "exams", "sample-done"))
+  assert.deepEqual(migrateExams(first, ["sample-done"]), [{ id: "sample-done", migrated: false }])
+  assert.deepEqual(migrateExams(first, []), [{ id: "sample-first", migrated: true }, { id: "sample-second", migrated: true }])
+  assert.deepEqual(migrateExams(first, []), [], "nothing is left in format 1")
+  assert.throws(() => migrateExams(first, ["sample-missing"]), /Exam sample-missing has no folder/)
+  // A name is an exam id, never a path: the folder it names is rewritten and its old files removed.
+  const outside = sampleV1("sample-outside", { reading: false })
+  cpSync(path.join(outside, "exams", "sample-outside"), path.join(first, "stray"), { recursive: true })
+  for (const name of ["../stray", "..", "/tmp", "Sample", "a/b"]) {
+    assert.throws(() => migrateExams(first, [name]), /is not an exam name/, name)
+  }
+  assert.equal(isV1Folder(path.join(first, "stray")), true, "a refused name changed nothing")
 })

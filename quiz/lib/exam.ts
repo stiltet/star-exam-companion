@@ -4,11 +4,10 @@ import path from "node:path"
 import type { Question, StudySection } from "./exam-data.ts"
 import { examJsonSchema } from "./exam-schema.ts"
 import { V2_FILES, readExamV2 } from "./exam-v2.ts"
-import { parseSections } from "./learn.ts"
 import type { Course } from "./reading-view.ts"
-import { coursesFrom, noReadingFrom, type NoReading } from "./exam-courses.ts"
+import type { NoReading } from "./exam-courses.ts"
 import { DEFAULT_EXAM } from "./scope.ts"
-import { parseGlossary, type ParseResult } from "./sources.ts"
+import type { ParseResult } from "./sources.ts"
 
 // An exam is the folder exams/<id>/ at the repo root: everything that makes this the quiz
 // for one exam. The app code holds no exam content. docs/exams.md describes the format.
@@ -148,15 +147,12 @@ export function listExams(root: string = repoRoot()): ExamListing[] {
     if (!entry.isDirectory() || !isExamFolder(root, entry.name)) continue
     try {
       const json = readJson(path.join(root, "exams", entry.name, "exam.json"))
-      if (isV2(json)) {
-        const meta = examJsonSchema.parse(json)
-        // The folder is the id that loadExam reads it under, and a private exam inside exams/ would be committed and published.
-        if (meta.id !== entry.name || meta.visibility === "private") continue
-        found.push({ id: meta.id, title: meta.title, ...(meta.achievement ? { achievement: meta.achievement } : {}) })
-        continue
-      }
-      const meta = checkMeta(json, entry.name)
-      found.push({ id: meta.id, title: meta.title })
+      // A folder still in format 1 is not listed: it cannot be served until `pnpm exam:migrate` upgrades it.
+      if (!isV2(json)) continue
+      const meta = examJsonSchema.parse(json)
+      // The folder is the id that loadExam reads it under, and a private exam inside exams/ would be committed and published.
+      if (meta.id !== entry.name || meta.visibility === "private") continue
+      found.push({ id: meta.id, title: meta.title, ...(meta.achievement ? { achievement: meta.achievement } : {}) })
     } catch {
       // An exam that does not read is left out of the list; the exam test names what is wrong.
     }
@@ -201,67 +197,12 @@ function requireExamFile(dir: string, name: string): string {
   return file
 }
 
-function isText(value: unknown): value is string {
-  return typeof value === "string" && value.trim() !== ""
-}
-
-// An exam arrives by pull request, so every link in it must be https: a link is shown as an anchor, and an exam's
-// text bundles are fetched by the Mac, so neither may name another scheme.
-function isHttps(value: unknown): value is string {
-  if (!isText(value)) return false
-  try {
-    return new URL(value).protocol === "https:"
-  } catch {
-    // Not a URL at all, so it is not an https link: the caller rejects the exam.
-    return false
-  }
-}
-
-function checkMeta(value: unknown, id: string): ExamMeta {
-  const meta = value as Partial<ExamMeta> | null
-  const sectionOf = meta?.sectionOf
-  const ok =
-    meta !== null &&
-    typeof meta === "object" &&
-    meta.id === id &&
-    isText(meta.title) &&
-    isText(meta.certification) &&
-    isText(meta.description) &&
-    isText(meta.unnumberedLabel) &&
-    (meta.notice === undefined || isText(meta.notice)) &&
-    (meta.homeNotice === undefined || isText(meta.homeNotice)) &&
-    (meta.keywords === undefined || (Array.isArray(meta.keywords) && meta.keywords.every(isText))) &&
-    isHttps(meta.examPage) &&
-    isHttps(meta.examGuide) &&
-    isHttps(meta.learningPath) &&
-    typeof meta.reading === "boolean" &&
-    Number.isInteger(meta.exam?.questions) &&
-    Number.isInteger(meta.exam?.minutes) &&
-    (meta.exam?.questions ?? 0) > 0 &&
-    (meta.exam?.minutes ?? 0) > 0 &&
-    Array.isArray(meta.links) &&
-    meta.links.every((link) => isText(link?.label) && isHttps(link?.href)) &&
-    sectionOf !== null &&
-    typeof sectionOf === "object" &&
-    Object.values(sectionOf).every(isText)
-  if (!ok) throw new Error(`Exam ${id}: exam.json needs id "${id}", title, certification, description, unnumberedLabel, examPage, examGuide, learningPath, exam {questions, minutes}, reading, links and sectionOf`)
-  return meta as ExamMeta
-}
-
-function readCourses(file: string, id: string): Course[] {
-  return coursesFrom(readJson(file), id)
-}
-
-function readNoReading(file: string, id: string): NoReading[] {
-  return noReadingFrom(readJson(file), id)
-}
-
 // An exam.json that names schemaVersion 2 is in format v2; one with no schemaVersion is format v1 (the migrator in vendors/google/legacy/).
 function isV2(value: unknown): boolean {
   return typeof value === "object" && value !== null && (value as { schemaVersion?: unknown }).schemaVersion === 2
 }
 
-const EXAM_FILES = [...new Set(["exam.json", "scenes.json", "study.json", "courses.json", "terms.txt", "glossary.md", "sections.md", ...V2_FILES])]
+const EXAM_FILES = V2_FILES
 const examCache = new Map<string, { stamp: string; exam: Exam }>()
 
 function containsPrivateReadingRecord(value: unknown): boolean {
@@ -352,31 +293,7 @@ function readExam(dir: string, id: string): Exam {
     if ((metaData as { visibility?: unknown }).visibility === "private") throw new Error(`Exam ${id} says visibility "private" but is in exams/, which is committed and published: keep a private exam outside the repository`)
     return readExamV2(dir, id)
   }
-  const scenes = readJson(requireExamFile(dir, "scenes.json"))
-  const study = readJson(requireExamFile(dir, "study.json")) as Partial<Study> | null
-  const meta = checkMeta(metaData, id)
-  if (!Array.isArray(scenes)) throw new Error(`Exam ${id}: scenes.json must be a list`)
-  if (!study || !Array.isArray(study.sections) || !Array.isArray(study.questions)) {
-    throw new Error(`Exam ${id}: study.json needs sections and questions`)
-  }
-  const courses = meta.reading ? readCourses(requireExamFile(dir, "courses.json"), id) : []
-  const noReading = meta.reading ? readNoReading(requireExamFile(dir, "courses.json"), id) : []
-  const terms = readFileSync(requireExamFile(dir, "terms.txt"), "utf8")
-    .split("\n")
-    .map((line) => line.trim())
-    .filter((line) => line && !line.startsWith("#"))
-  return {
-    // Format v1 was written for Google certifications only, so its exams name that vendor (the migrator writes the same).
-    meta: { ...meta, vendor: "google" },
-    dir,
-    glossary: parseGlossary(readFileSync(requireExamFile(dir, "glossary.md"), "utf8")),
-    sections: parseSections(readFileSync(requireExamFile(dir, "sections.md"), "utf8")),
-    terms,
-    scenes: scenes as Scene[],
-    study: { sections: study.sections, questions: study.questions },
-    courses,
-    noReading,
-  }
+  throw new Error(`Exam ${id} is in format 1, which the quiz no longer reads. Upgrade it with: pnpm exam:migrate ${id}`)
 }
 
 // The repo root as the running app finds it: the quiz is started from quiz/.

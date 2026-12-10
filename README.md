@@ -90,7 +90,7 @@ The app is built to be accessible and neuro-friendly, so that anyone can study w
 - Everything about one exam lives in its folder, `exams/<id>/`. Questions are
   built from the exam's glossary, scenes and section weights, read at run time. One install serves
   one exam: set `QUIZ_EXAM` to its exam name. Adding an exam is adding a folder; see
-  [`docs/exams.md`](docs/exams.md).
+  [`docs/exams.md`](docs/exams.md). An exam folder in the old format 1 is refused until `pnpm exam:migrate [exam]` upgrades it in place.
 - Read Aloud parses official course HTML on the server and sends plain text to the device; its HTML parser is not shipped to browsers.
 - Answers are saved **on the device first** and then sent to the server, which appends them to
   `quiz/scores-<exam>.jsonl` on your machine. Your answers are sent nowhere else.

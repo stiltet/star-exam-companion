@@ -6,6 +6,7 @@ export { cleanLessonText, splitKnowledgeCheck } from "./google/reading/lesson-te
 export { manifestFile, manifestProblem, readManifest, textHash } from "./google/reading/reading-crawl.ts"
 export { knowledgeCheckLink } from "./google/reading/knowledge-check.ts"
 export { coursePageUrl, reviewUrl } from "./google/reading/urls.ts"
+export { migrateExams } from "./google/legacy/migrate.ts"
 
 import { existsSync, readFileSync } from "node:fs"
 import path from "node:path"

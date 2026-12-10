@@ -5,7 +5,7 @@ import type { ScoreLine } from "./learn.ts"
 import { answeredIds, courseLabel, sectionLabel, examHistory, flashcardProgress, modeLines, practiceProgress, progressFigures, needsSaving, readingProgress, readingState, readingStatus, readToday, sectionJump, sectionPosition, shuffleOptions, voiceRound } from "./progress.ts"
 import { itemsFromGlossary } from "./round.ts"
 import { absorbSent, isSnapshot, readSnapshot, SNAPSHOT_KEY, writeSnapshot, type Snapshot } from "./snapshot.ts"
-import { parseGlossary } from "./sources.ts"
+import { parseGlossary } from "../vendors/google/legacy/glossary-md.ts"
 import { testBank, testExam } from "./test-exam.ts"
 
 const parsed = testExam.glossary

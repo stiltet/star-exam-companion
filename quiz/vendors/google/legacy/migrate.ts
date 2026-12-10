@@ -1,10 +1,11 @@
-import { readFileSync } from "node:fs"
+import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs"
 import path from "node:path"
 import { stringify as stringifyYaml } from "yaml"
+import { ID_PATTERN } from "../../../lib/exam-roots.ts"
 import { SCHEMA_VERSION } from "../../../lib/exam-schema.ts"
-import type { FileSet } from "../../../lib/exam-v2.ts"
+import { isV1Folder, writeFileSet, type FileSet } from "../../../lib/exam-v2.ts"
 import { parseSections } from "../../../lib/learn.ts"
-import { SOURCE_URLS } from "../../../lib/sources.ts"
+import { knownSourceUrl } from "./glossary-md.ts"
 
 // The migrator from exam format v1 (exam.json without schemaVersion, glossary.md, sections.md, courses.json) to v2. Every
 // migrator has a deep-equal test: the exam that v2 loads from the migrated files equals the exam v1 loaded. Version 1 exams are
@@ -93,8 +94,8 @@ export function migrateV1(dir: string, id: string): FileSet {
   }))
 
   const keyOf = (source: string) => (source.split(",")[0]?.trim() ?? "").replace(/\s+p\..*$/, "")
-  const usedKeys = [...new Set(entries.filter((entry) => !/\(https?:\/\/[^)]+\)/.test(entry.source)).map((entry) => keyOf(entry.source)))].filter((key) => SOURCE_URLS[key])
-  const sources = usedKeys.map((key) => ({ id: key, title: titles[key] ?? key, url: SOURCE_URLS[key] as string }))
+  const usedKeys = [...new Set(entries.filter((entry) => !/\(https?:\/\/[^)]+\)/.test(entry.source)).map((entry) => keyOf(entry.source)))].filter((key) => knownSourceUrl(key) !== undefined)
+  const sources = usedKeys.map((key) => ({ id: key, title: titles[key] ?? key, url: knownSourceUrl(key) as string }))
 
   const examJson = {
     schemaVersion: SCHEMA_VERSION,
@@ -130,4 +131,31 @@ export function migrateV1(dir: string, id: string): FileSet {
   }
   if (meta.reading) files["reading.json"] = { source: "google", ...(JSON.parse(read("courses.json")) as object) }
   return files
+}
+
+// The files format v1 had and format v2 replaces.
+const V1_ONLY_FILES = ["glossary.md", "sections.md", "courses.json"]
+
+// Upgrades a v1 folder to v2 where it stands: the new files are built first, so a folder that cannot be migrated is left untouched,
+// then written over the old exam.json, and the files v2 replaces are removed.
+export function migrateInPlace(dir: string, id: string): void {
+  const files = migrateV1(dir, id)
+  writeFileSet(files, dir)
+  for (const name of V1_ONLY_FILES) rmSync(path.join(dir, name), { force: true })
+}
+
+// What `pnpm exam:migrate [exam ...]` does: upgrades the named exams under root/exams, or every exam still in format v1 when none is named.
+// An exam that is already format v2 is reported as not migrated, and a name with no folder is an error.
+export function migrateExams(root: string, ids: string[]): { id: string; migrated: boolean }[] {
+  const exams = path.join(root, "exams")
+  const named = ids.length > 0 ? ids : readdirSync(exams, { withFileTypes: true }).filter((entry) => entry.isDirectory() && isV1Folder(path.join(exams, entry.name))).map((entry) => entry.name)
+  return named.map((id) => {
+    // A name is an exam id, never a path: the folder is rewritten and its old files removed.
+    if (!ID_PATTERN.test(id)) throw new Error(`"${id}" is not an exam name: use lower case words joined by hyphens`)
+    const dir = path.join(exams, id)
+    if (!existsSync(path.join(dir, "exam.json"))) throw new Error(`Exam ${id} has no folder with an exam.json under exams/`)
+    if (!isV1Folder(dir)) return { id, migrated: false }
+    migrateInPlace(dir, id)
+    return { id, migrated: true }
+  })
 }
