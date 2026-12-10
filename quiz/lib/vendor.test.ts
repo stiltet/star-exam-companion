@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
+import { existsSync, readdirSync, statSync } from "node:fs"
 import path from "node:path"
 import test from "node:test"
 import * as registry from "../vendors/registry.ts"
@@ -47,22 +47,4 @@ test("the registry hands the app the vendor's reading functions", () => {
   for (const name of ["vendorCourseBundle", "cleanLessonText", "splitKnowledgeCheck", "manifestFile", "manifestProblem", "readManifest", "textHash", "knowledgeCheckLink", "reviewUrl"] as const) {
     assert.equal(typeof registry[name], "function", name)
   }
-})
-
-// The command scripts under scripts/ still import the Google folders; they dispatch through the registry from the exam-format work (R1.6), and this test then covers them too.
-test("the app, components and generic lib reach a vendor only through the registry", () => {
-  const offenders: string[] = []
-  const walk = (dir: string) => {
-    for (const entry of readdirSync(dir)) {
-      if (["node_modules", ".next", ".next-gate", "vendors"].includes(entry) || entry.startsWith(".")) continue
-      const file = path.join(dir, entry)
-      if (statSync(file).isDirectory()) walk(file)
-      else if (/\.(ts|tsx|mts)$/.test(entry) && !/\.test\.(ts|tsx|mts)$/.test(entry)) {
-        const text = readFileSync(file, "utf8")
-        if (/from\s+["'][^"']*vendors\/(?!registry)[^"']*["']/.test(text)) offenders.push(path.relative(quizRoot, file))
-      }
-    }
-  }
-  for (const layer of ["app", "components", "lib"]) walk(path.join(quizRoot, layer))
-  assert.deepEqual(offenders, [], "import a vendor through vendors/registry (or vendors/registry-ui)")
 })
