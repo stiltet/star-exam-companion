@@ -1,5 +1,7 @@
 import type { MetadataRoute } from "next"
+import { activeExam } from "@/lib/exam"
 import { APP_NAME, APP_SHORT_NAME, BASE_PATH } from "@/lib/static-demo"
+import { brandingFor } from "@/vendors/registry-data"
 
 // The online demo's export needs this built as a file; the local app serves the same thing.
 export const dynamic = "force-static"
@@ -9,7 +11,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: APP_NAME,
     short_name: APP_SHORT_NAME,
-    description: "Open-source exam preparation for Google Cloud certification exams.",
+    description: `Open-source exam preparation for ${brandingFor(activeExam().meta.vendor).audience}.`,
     start_url: `${BASE_PATH}/`,
     scope: `${BASE_PATH}/`,
     display: "standalone",

@@ -33,6 +33,8 @@ export type ExamMeta = {
   id: string
   // The vendor whose exam this is (quiz/vendors/<id>), when it has one.
   vendor?: string
+  // The language the exam's content is written in, as a BCP 47 tag: the page's <html lang>.
+  language: string
   // Shown in the page header and the About page, such as "Generative AI Leader".
   title: string
   // The certification's full name, for the page description.

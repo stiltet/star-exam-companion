@@ -82,7 +82,7 @@ export function readExamV1(dir: string, id: string): Exam {
     .filter((line) => line && !line.startsWith("#"))
   return {
     // Format v1 was written for Google certifications only, so its exams name that vendor (the migrator writes the same).
-    meta: { ...meta, vendor: "google" },
+    meta: { ...meta, vendor: "google", language: "en" },
     dir,
     glossary: parseGlossary(readText(dir, "glossary.md")),
     sections: parseSections(readText(dir, "sections.md")),

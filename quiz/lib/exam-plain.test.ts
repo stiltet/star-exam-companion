@@ -93,6 +93,13 @@ test("the page description names a certification only for an exam that has one",
   assert.match(layout, /exam\.examPage !== undefined \? `the \$\{exam\.certification\} certification` : exam\.title/)
 })
 
+test("an exam's language is the language its exam.json names, for the page's html lang", () => {
+  const files = plainFiles("plain-maths", "Maths")
+  const json = { ...(files["exam.json"] as object), language: "sv" }
+  assert.equal(examFromFiles({ ...files, "exam.json": json }, "plain-maths", "/scratch/plain-maths").meta.language, "sv")
+  assert.equal(examFromFiles(plainFiles("plain-history", "History"), "plain-history", "/scratch/plain-history").meta.language, "en")
+})
+
 test("the Certification keyword is added only for an exam that has a certification page", () => {
   const layout = readFileSync(path.join(quizRoot, "app", "layout.tsx"), "utf8")
   assert.match(layout, /\.\.\.\(exam\.examPage !== undefined \? \["Certification"\] : \[\]\)/)
