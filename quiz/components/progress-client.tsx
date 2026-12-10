@@ -12,6 +12,7 @@ import { ExamSwitcher } from "@/components/exam-switcher"
 import { ResetProgress } from "@/components/reset-progress"
 import { SectionBar } from "@/components/atoms/section-bar"
 import { Text } from "@/components/atoms/text"
+import { ActionLink } from "@/components/atoms/button"
 import { RowLink } from "@/components/atoms/row-link"
 import { useSnapshot } from "@/components/snapshot"
 
@@ -301,30 +302,10 @@ export function ProgressClient({ stats }: Props) {
 
       {/* Quick Actions */}
       <div className="flex flex-wrap gap-4 mb-6">
-        <Link
-          href="/practice"
-          className="border-2 border-foreground px-4 py-2 no-underline hover:bg-foreground hover:text-background"
-        >
-          PRACTICE QUESTIONS →
-        </Link>
-        <Link
-          href="/exam"
-          className="border-2 border-foreground px-4 py-2 no-underline hover:bg-foreground hover:text-background"
-        >
-          TAKE TEST EXAM →
-        </Link>
-        <Link
-          href="/flashcards"
-          className="border-2 border-foreground px-4 py-2 no-underline hover:bg-foreground hover:text-background"
-        >
-          FLASHCARDS →
-        </Link>
-        <Link
-          href="/voice"
-          className="border-2 border-foreground px-4 py-2 no-underline hover:bg-foreground hover:text-background"
-        >
-          VOICE QUIZ →
-        </Link>
+        <ActionLink variant="quick" href="/practice">PRACTICE QUESTIONS →</ActionLink>
+        <ActionLink variant="quick" href="/exam">TAKE TEST EXAM →</ActionLink>
+        <ActionLink variant="quick" href="/flashcards">FLASHCARDS →</ActionLink>
+        <ActionLink variant="quick" href="/voice">VOICE QUIZ →</ActionLink>
       </div>
 
       <div className="border-t border-foreground pt-6">
@@ -338,15 +319,13 @@ export function ProgressClient({ stats }: Props) {
         </div>
       </div>
 
-      <div className="border-t border-foreground pt-6 mt-6">
+      {/* Reset progress and Switch exam on one row, on every device, and the note under both. */}
+      <div className="border-t border-foreground pt-6 mt-6 flex flex-wrap items-center gap-4">
         {canReset && <ResetProgress examTitle={stats.exam.title} />}
-        <p className="text-xs text-muted-foreground">
+        <ExamSwitcher exams={stats.exams} current={stats.exam.id} />
+        <p className="basis-full text-xs text-muted-foreground">
           Your progress is saved on the Mac as you go. Clearing this browser does not lose it, and a reset keeps a copy first.
         </p>
-      </div>
-
-      <div className="border-t border-foreground pt-6 mt-6">
-        <ExamSwitcher exams={stats.exams} current={stats.exam.id} />
       </div>
     </div>
   )

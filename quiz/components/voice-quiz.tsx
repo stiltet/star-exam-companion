@@ -359,10 +359,11 @@ export function VoiceQuiz({ round, total, namesChecked, voice, sections }: Props
       {voiceNote && <p className="mb-4">{voiceNote}</p>}
       {copyNote && <p className="mb-4">{copyNote}</p>}
       {needsStart && (
-        <button type="button" className="border-2 border-foreground px-4 py-2 mb-6 inline-flex items-center gap-2" onClick={start}>
-          <Play aria-hidden="true" size={18} />
-          Start reading aloud
-        </button>
+        <div className="mb-6">
+          <ControlButton icon={<Play aria-hidden="true" size={18} />} onClick={start}>
+            Start reading aloud
+          </ControlButton>
+        </div>
       )}
       {item.stem.split("\n\n").map((part, partIndex) => (
         <p key={partIndex} className="mb-8 text-lg">
@@ -375,7 +376,7 @@ export function VoiceQuiz({ round, total, namesChecked, voice, sections }: Props
       ))}
       <div className="flex flex-col gap-2 mb-6">
         {item.options.map((option, optionIndex) => (
-          <button key={optionIndex} type="button" className={`border-2 p-4 text-left ${picked !== null && optionIndex === item.correctIndex ? "border-green-800 bg-green-700 text-white" : picked === optionIndex ? "border-red-700 bg-red-600 text-white" : "border-foreground"}`} disabled={picked !== null} onClick={() => choose(optionIndex)}>
+          <button key={optionIndex} type="button" className={`border-2 p-4 text-left ${picked !== null && optionIndex === item.correctIndex ? "border-green-800 bg-green-700 text-white" : picked === optionIndex ? "border-red-700 bg-red-600 text-white" : "border-foreground enabled:hover:bg-foreground enabled:hover:text-background"}`} disabled={picked !== null} onClick={() => choose(optionIndex)}>
             {markedWords(`${optionLetter(optionIndex)}. ${option}`).map((word, wordIndex) => {
               const now = followKind === "question" && spoken?.part === optionIndex + 1 && spoken.word === wordIndex
               return (

@@ -7,13 +7,15 @@ import { StackHeight } from "@/components/stack-height"
 
 // The one layout of every page (owner, 17 Nov): header, menu and breadcrumb fixed to the top on every width, then the page, then
 // the footer. A page gives its content and its trail, never its own header, width or padding. Variants: "centered" (404), "fill"
-// (the voice quiz, flush footer) and "reading" (Read Aloud pages, less room above the first line).
-export function PageShell({ breadcrumb, variant = "default", children }: { breadcrumb?: Omit<Crumb, "onClick">[]; variant?: "default" | "centered" | "fill" | "reading"; children: ReactNode }) {
+// (the voice quiz, flush footer), "reading" (Read Aloud pages, less room above the first line) and "snug" (Progress: the footer follows the last line closely
+// on a desktop, with no extra margin above it).
+export function PageShell({ breadcrumb, variant = "default", children }: { breadcrumb?: Omit<Crumb, "onClick">[]; variant?: "default" | "centered" | "fill" | "reading" | "snug"; children: ReactNode }) {
   const main = {
     default: "py-8",
     centered: "py-8 flex flex-col items-center justify-center",
     fill: "flex flex-col pt-4 sm:pt-8 pb-6",
     reading: "pt-4 pb-6",
+    snug: "py-8 sm:pb-6",
   }[variant]
   return (
     <CrumbProvider key={JSON.stringify(breadcrumb ?? null)} initial={breadcrumb}>
@@ -26,7 +28,7 @@ export function PageShell({ breadcrumb, variant = "default", children }: { bread
         <SubBar />
       </div>
       <main className={`flex-1 max-w-4xl mx-auto px-4 w-full ${main}`}>{children}</main>
-      <SiteFooter flush={variant === "fill"} />
+      <SiteFooter flush={variant === "fill" || variant === "snug"} />
     </div>
     </CrumbProvider>
   )

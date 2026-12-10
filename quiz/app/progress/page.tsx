@@ -21,7 +21,7 @@ export default function ProgressPage() {
   }
 
   return (
-    <PageShell>
+    <PageShell variant="snug">
       <>
         <ProgressClient stats={stats} />
       </>

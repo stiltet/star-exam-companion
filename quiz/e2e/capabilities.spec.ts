@@ -1,7 +1,7 @@
 import { test, expect } from "./fixtures"
 
 // An exam of terms alone (the scratch exam of server.mjs: a glossary, and no scenes, study topics or written questions, with no notice of
-// its own). Every page opens, and each one either works or says what it is waiting for, in the words of the capability table.
+// its own, and no vendor or certification page). Every page opens, and each one either works or says what it is waiting for, in the words of the capability table.
 test.describe("an exam of terms alone", () => {
   test.use({ serviceWorkers: "block" })
 
@@ -19,6 +19,12 @@ test.describe("an exam of terms alone", () => {
         await page.goto(path)
         await expect(page.getByTestId("unfinished-notice"), `${path} names what it waits for`).toHaveText(words)
       }
+      // An exam with no official exam page keeps the footer entry and says what is missing, on every page.
+      await page.goto("/")
+      await expect(page.getByTestId("exam-page-missing")).toHaveText("NO OFFICIAL EXAM PAGE FOR THIS EXAM")
+      await expect(page.getByRole("link", { name: "OFFICIAL EXAM INFO" })).toHaveCount(0)
+      // The page description names the exam, not "the Exam Of Terms Alone certification": it has no certification.
+      await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /^Open-source exam preparation for Exam Of Terms Alone\. /)
       // The terms are there, so Flashcards and the Glossary work and say nothing is missing.
       for (const path of ["/flashcards", "/glossary", "/progress", "/read"]) {
         await page.goto(path)

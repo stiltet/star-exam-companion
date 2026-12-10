@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test"
 import { test, expect, openVoice } from "./fixtures"
+import { googleVendor } from "../vendors/google/vendor"
 
 // A switch makes the browser fetch the other exam's worker, which installs while the old one still runs.
 // Wait for that to finish, so the fixture does not unregister a worker mid-install.
@@ -16,23 +17,36 @@ async function settleWorker(page: Page) {
   })).toBe(true)
 }
 
+// A tap outside the window closes it. The window starts listening for that tap one timer tick after it opens (Radix
+// registers its pointerdown listener in a setTimeout), so on a busy machine a test that taps the instant the window
+// shows is ignored, which no person can do. Tap again until the window closes: a tap that never closes it still fails.
+async function tapOutsideUntilClosed(page: Page) {
+  await expect(async () => {
+    await page.mouse.click(2, 2)
+    await expect(page.getByRole("dialog")).toBeHidden({ timeout: 1_000 })
+  }).toPass({ timeout: 15_000 })
+}
+
 // The switch loads a new page over the old one, which WebKit reports as cut-off requests; see fixtures.ts.
 // The E2E server seeds synthetic private pages for course 8, so one of the eight courses is readable: course 8. The other seven are saved by the capture command.
 const UNFINISHED = /^Unfinished: Read Aloud can read 1 of 8 courses on this server; 7 courses need reading text\.$/
 
 test.use({ navigationCutOff: true })
 
-// Covers components/atoms/select.tsx through components/exam-switcher.tsx (the dropdown and its confirmation),
+// Covers components/atoms/select.tsx through components/exam-switcher.tsx (the Switch exam button and the window with the dropdown),
 // components/site-header-view.tsx
 // (the menu of the exam served, rendered on every page) and app/read/layout.tsx (the Read Aloud guard) through the
 // Progress page.
 test("exam-switcher: a tap outside the confirmation cancels, and confirming switches the exam for the whole install", async ({ page, baseURL }) => {
   // WebKit stores the 1,500 or so voice clips at between 2 and 15 a second on a busy machine, slowing as the store grows, so the wait below can take ten minutes.
   test.setTimeout(900_000)
-  const pick = page.getByLabel("Exam", { exact: true })
+  const pick = page.getByRole("dialog").getByLabel("Exam", { exact: true })
+  const opener = page.getByRole("button", { name: "Switch exam", exact: true })
   try {
     await page.goto("/progress")
+    await opener.click()
     await expect(pick).toHaveValue("generative-ai-leader")
+    await tapOutsideUntilClosed(page)
     // Let the device finish storing the voice clips first: a clip still downloading when the exam switches
     // asks for a line the new exam does not have, and the fixture counts that 404 as a browser error.
     // The count is in the Saving panel, opened from the header's status icon.
@@ -45,16 +59,16 @@ test("exam-switcher: a tap outside the confirmation cancels, and confirming swit
     // uncaught error, so the switch must not land while the page is still fetching.
     await page.waitForLoadState("networkidle")
 
-    // Picking another exam opens the confirmation; a tap outside it closes it and puts the dropdown back.
+    // Switch exam opens a window with the dropdown; a tap outside it closes it, and the next opening starts again from the exam in use.
+    await opener.click()
     await pick.selectOption("agentic-architect")
-    await expect(page.getByRole("dialog")).toBeVisible()
-    await page.mouse.click(2, 2)
-    await expect(page.getByRole("dialog")).toBeHidden()
+    await tapOutsideUntilClosed(page)
+    await opener.click()
     await expect(pick).toHaveValue("generative-ai-leader")
 
     // Confirming switches, and lands on the home page of the new exam.
     await pick.selectOption("agentic-architect")
-    await page.getByRole("button", { name: "Switch exam", exact: true }).click()
+    await page.getByRole("dialog").getByRole("button", { name: "Switch exam", exact: true }).click()
     await page.waitForURL((url) => url.pathname === "/")
     await expect(page.locator("html")).toHaveAttribute("data-exam", "agentic-architect")
     await settleWorker(page)
@@ -98,7 +112,10 @@ test("exam-switcher: a tap outside the confirmation cancels, and confirming swit
     await expect(breadcrumb).toContainText(/COURSE \d+/)
     await expect(page.getByText(/No private copy is saved on this server yet/)).toBeVisible()
     // The button names the vendor's learning site, and opens the course's own page there.
-    await expect(page.getByRole("link", { name: /^OPEN ON .+/ })).toHaveAttribute("href", /^https:\/\/[^/]+\/course_templates\/1832$/)
+    // The exact words are the vendor's own (its manifest, whose test pins them), so the host and the label are not named outside the vendor's folder.
+    await expect(page.getByRole("link", { name: new RegExp(`^OPEN ON ${googleVendor.branding.learningSite.toUpperCase()}( \\(opens in a new tab\\))?$`) })).toHaveAttribute("href", /^https:\/\/[^/]+\/course_templates\/1832$/)
+    const learningHost = new URL((await page.getByRole("link", { name: /^OPEN ON / }).getAttribute("href")) ?? "").hostname
+    expect(googleVendor.hosts.some((host) => learningHost === host || learningHost.endsWith(`.${host}`)), "the button opens a host the vendor lists").toBe(true)
     await expect(page.getByText(UNFINISHED)).toHaveCount(0)
     await page.goBack()
     // The list says the exam is unfinished, so the unread courses are not taken as the whole learning path.
@@ -148,16 +165,16 @@ test.describe("exam-switcher: a refused switch", () => {
 
   test("says so and leaves the exam as it was", async ({ page }) => {
     await page.goto("/progress")
-    const pick = page.getByLabel("Exam", { exact: true })
-    await expect(pick).toHaveValue("generative-ai-leader")
     await page.waitForLoadState("networkidle")
     // The page reads the answer, not the status; a 4xx would also be logged by the browser as a failed load, which the fixture reports.
     await page.route("**/api/exam", (route) => route.fulfill({ contentType: "application/json", body: '{"ok":false}' }))
-    await pick.selectOption("agentic-architect")
     await page.getByRole("button", { name: "Switch exam", exact: true }).click()
+    const pick = page.getByRole("dialog").getByLabel("Exam", { exact: true })
+    await expect(pick).toHaveValue("generative-ai-leader")
+    await pick.selectOption("agentic-architect")
+    await page.getByRole("dialog").getByRole("button", { name: "Switch exam", exact: true }).click()
     await expect(page.getByRole("status").filter({ hasText: "The exam was not switched" })).toBeVisible()
     await expect(page.locator("html")).toHaveAttribute("data-exam", "generative-ai-leader")
-    await expect(pick).toHaveValue("generative-ai-leader")
     // The Mac still serves the exam it did.
     const served = await page.request.get("/api/snapshot", { headers: { "x-quiz-exam": "generative-ai-leader" } })
     expect(served.status()).toBe(200)

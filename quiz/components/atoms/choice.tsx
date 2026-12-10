@@ -10,7 +10,7 @@ export type ChoiceState = "idle" | "selected" | "right" | "wrong" | "missed" | "
 const BASE = "flex w-full gap-3 p-4 text-left"
 
 const LOOK: Record<ChoiceState, string> = {
-  idle: "bg-background text-foreground hover:bg-muted",
+  idle: "bg-background text-foreground hover:bg-foreground hover:text-background",
   selected: "bg-foreground text-background",
   right: "border-l-8 border-l-correct font-bold",
   wrong: "border-l-8 border-l-incorrect",

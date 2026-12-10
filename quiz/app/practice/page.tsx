@@ -49,7 +49,7 @@ export default async function PracticePage({ searchParams }: Props) {
             <Link
               href={link({}, onlyUnanswered)}
               className={`border border-foreground px-3 py-1 text-sm no-underline ${
-                !section && !topic ? "bg-foreground text-background" : "hover:bg-muted"
+                !section && !topic ? "bg-foreground text-background" : "hover:bg-foreground hover:text-background"
               }`}
             >
               ALL ({onlyUnanswered ? <UnansweredCount ids={questions.map((q) => q.id)} /> : questions.length})
@@ -58,7 +58,7 @@ export default async function PracticePage({ searchParams }: Props) {
               href={link(place, !onlyUnanswered)}
               aria-current={onlyUnanswered ? "true" : undefined}
               className={`border border-foreground px-3 py-1 text-sm no-underline ${
-                onlyUnanswered ? "bg-foreground text-background" : "hover:bg-muted"
+                onlyUnanswered ? "bg-foreground text-background" : "hover:bg-foreground hover:text-background"
               }`}
             >
               UNANSWERED
@@ -68,7 +68,7 @@ export default async function PracticePage({ searchParams }: Props) {
                 key={s.id}
                 href={link({ section: s.id }, onlyUnanswered)}
                 className={`border border-foreground px-3 py-1 text-sm no-underline ${
-                  section === s.id ? "bg-foreground text-background" : "hover:bg-muted"
+                  section === s.id ? "bg-foreground text-background" : "hover:bg-foreground hover:text-background"
                 }`}
               >
                 {s.title} ({onlyUnanswered ? <UnansweredCount ids={s.ids} /> : s.ids.length})

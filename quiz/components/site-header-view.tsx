@@ -75,9 +75,9 @@ export function SiteHeaderView({ links: LINKS }: { links: { href: string; label:
     <header ref={headerRef} className="relative z-40 border-b-2 border-foreground bg-background">
       <div className="max-w-4xl mx-auto px-4 py-2 sm:py-4">
         <nav className="flex items-center justify-between gap-2 sm:gap-4 sm:min-h-14">
-          <Link href="/" className="flex items-center gap-2 no-underline hover:opacity-80 min-w-0 sm:flex-1">
-            <Image src={logo} alt="" width={50} height={50} className="size-8 sm:size-[50px] shrink-0" />
-            <span className="font-bold text-lg truncate sm:text-xl sm:ml-3 sm:whitespace-normal sm:overflow-visible sm:text-clip">{phoneTitle(pathname)}</span>
+          <Link href="/" className="group flex items-center gap-2 no-underline min-w-0 sm:flex-1">
+            <Image src={logo} alt="" width={50} height={50} className="size-8 sm:size-[50px] shrink-0 group-hover:brightness-125" />
+            <span className="text-lg pointer-coarse:font-bold group-hover:font-bold truncate sm:text-xl sm:ml-3 sm:whitespace-normal sm:overflow-visible sm:text-clip">{phoneTitle(pathname)}</span>
           </Link>
           {/* Two fixed rows of four on desktop: the title takes what is left, so the links stay put on every page. */}
           <div className="hidden sm:grid grid-cols-[repeat(4,auto)] shrink-0 gap-x-4 gap-y-2 text-sm">
@@ -92,7 +92,7 @@ export function SiteHeaderView({ links: LINKS }: { links: { href: string; label:
             <button
               ref={buttonRef}
               type="button"
-              className="sm:hidden -mr-2 flex size-11 shrink-0 items-center justify-center"
+              className="sm:hidden -mr-2 flex size-11 shrink-0 items-center justify-center hover:brightness-125"
               aria-label={open ? "Close menu" : "Open menu"}
               aria-expanded={open}
               aria-controls="site-menu"

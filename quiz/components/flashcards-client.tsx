@@ -141,7 +141,7 @@ export function FlashcardsClient({ glossary }: Props) {
               <button
                 key={cat}
                 onClick={() => setSelectedCategory(cat)}
-                className={`border border-foreground px-3 py-1 text-sm ${selectedCategory === cat ? "bg-foreground text-background" : "hover:bg-muted"}`}
+                className={`border border-foreground px-3 py-1 text-sm ${selectedCategory === cat ? "bg-foreground text-background" : "hover:bg-foreground hover:text-background"}`}
               >
                 {cat.toUpperCase()} (
                 {cat === "all" ? glossary.length : glossary.filter((g) => g.category === cat).length})
@@ -219,12 +219,12 @@ export function FlashcardsClient({ glossary }: Props) {
       {/* Actions */}
       {showDefinition && !finished && (
         <div className="flex gap-4 mb-6">
-          <button onClick={handleDontKnow} className="flex-1 border-2 border-foreground p-3 hover:bg-muted">
+          <button onClick={handleDontKnow} className="flex-1 border-2 border-foreground p-3 hover:bg-foreground hover:text-background">
             DON&apos;T KNOW
           </button>
           <button
             onClick={handleKnow}
-            className="flex-1 border-2 border-foreground p-3 bg-foreground text-background hover:bg-muted hover:text-foreground"
+            className="flex-1 border-2 border-foreground p-3 bg-foreground text-background hover:bg-background hover:text-foreground"
           >
             KNOW ✓
           </button>
