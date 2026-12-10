@@ -27,6 +27,27 @@ async function saveExams(page: Page, origin: string): Promise<string[]> {
 
 const backButton = (page: Page) => page.getByLabel("Back", { exact: true })
 
+// Every page load starts storing the Mac's voice clips in the background, one request after another. A reload or a history step
+// that cuts one off is reported by WebKit as an uncaught error. "networkidle" only says the network was quiet for a moment, which is not
+// proof that the loop has finished. So a step that must not cut one off first waits for the page's own state: every clip stored, none
+// left to ask for.
+async function waitForVoiceStored(page: Page) {
+  const { snapshot } = (await (await page.request.get("/api/snapshot")).json()) as { snapshot: { voice: Record<string, string> } }
+  const wanted = [...new Set(Object.values(snapshot.voice).map((key) => `/api/speak/${key}`))]
+  expect(wanted.length, "the Mac has voice clips for the page to store").toBeGreaterThan(0)
+  await expect
+    .poll(
+      () =>
+        page.evaluate(async (paths) => {
+          const stored = new Set((await (await caches.open("quiz-voice")).keys()).map((request) => new URL(request.url).pathname))
+          return paths.filter((path) => !stored.has(path)).length
+        }, wanted),
+      // Storing every clip into a cold WebKit cache can take longer than the 15 s an ordinary expect waits; the test's own limit is 60 s.
+      { message: "every voice clip is stored on the device", timeout: 45_000 },
+    )
+    .toBe(0)
+}
+
 async function waitForScrollToSettle(page: Page) {
   await page.evaluate(() => new Promise<void>((resolve) => {
     let lastY = window.scrollY
@@ -89,6 +110,7 @@ test.describe("in the installed app", () => {
     expect(scrollBefore).toBeGreaterThan(300)
     await link.click()
     await expect(page.getByRole("heading", { name: "RESULTS", exact: true })).toBeVisible()
+    await waitForVoiceStored(page)
     await page.goBack()
     await expect(page.getByRole("link", { name: "Review →" }).first()).toBeVisible()
     await expect.poll(async () => Math.abs((await page.evaluate(() => window.scrollY)) - scrollBefore)).toBeLessThanOrEqual(5)
@@ -102,11 +124,14 @@ test.describe("in the installed app", () => {
     await waitForScrollToSettle(page)
     await link.click()
     await expect(page.getByRole("heading", { name: "RESULTS", exact: true })).toBeVisible()
+    await waitForVoiceStored(page)
     await page.reload()
     await expect(page.getByRole("heading", { name: "RESULTS", exact: true })).toBeVisible()
     await expect.poll(() => page.evaluate(() => window.scrollY), { message: "after a reload" }).toBe(0)
+    await waitForVoiceStored(page)
     await page.goBack()
     await expect(page.getByRole("link", { name: "Review →" }).first()).toBeVisible()
+    await waitForVoiceStored(page)
     await page.goForward()
     await expect(page.getByRole("heading", { name: "RESULTS", exact: true })).toBeVisible()
     await expect.poll(() => page.evaluate(() => window.scrollY), { message: "after Forward" }).toBe(0)
@@ -282,8 +307,10 @@ test("a browser tab keeps native history scroll and shows no floating Back butto
   const laterPosition = await page.evaluate(() => window.scrollY)
   expect(laterPosition).toBe(200)
 
+  await waitForVoiceStored(page)
   await page.goBack()
   await expect(page).toHaveURL(/\/study$/)
+  await waitForVoiceStored(page)
   await page.goBack()
   await expect(page).toHaveURL(/\/progress$/)
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(5)
