@@ -1,4 +1,5 @@
 import { PageShell } from "@/components/organisms/page-shell"
+import { brandingFor } from "@/vendors/registry-data"
 import Link from "next/link"
 import { loadPlay } from "@/lib/load"
 import { Names } from "@/components/names"
@@ -43,7 +44,7 @@ export default async function GlossaryPage() {
         <h1 className="sr-only text-2xl font-bold mb-2">GLOSSARY</h1>
         <UnfinishedNotice need="glossary" />
         <p className="text-muted-foreground mb-8">
-          All terms for the {play.ok ? play.exam.meta.title : ""} exam, from official Google Cloud documentation. {GLOSSARY.length} entries.
+          All terms for the {play.ok ? play.exam.meta.title : ""} exam, from {brandingFor(play.ok ? play.exam.meta.vendor : undefined).documentation}. {GLOSSARY.length} entries.
         </p>
 
         {/* Quick Nav */}

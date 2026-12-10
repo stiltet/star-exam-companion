@@ -2,10 +2,12 @@ import { Fragment } from "react"
 import { BuildStamp } from "@/components/build-stamp"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { activeExam } from "@/lib/exam"
+import { brandingFor } from "@/vendors/registry-data"
 import { BASE_PATH } from "@/lib/static-demo"
 // flush drops the top margin, for a page whose last line should sit just above the footer.
 export function SiteFooter({ flush = false }: { flush?: boolean } = {}) {
   const { meta } = activeExam()
+  const branding = brandingFor(meta.vendor)
   return (
     <footer className={`border-t-2 border-foreground ${flush ? "" : "sm:mt-16"}`}>
       {/* footer-bottom: in the installed app, room to keep the last line clear of the floating Back button. */}
@@ -39,8 +41,7 @@ export function SiteFooter({ flush = false }: { flush?: boolean } = {}) {
             <a href={`${BASE_PATH}/about`}>ABOUT</a>
           </div>
           <p className="text-muted-foreground">
-            Open-source. Not affiliated with, sponsored or endorsed by Google. The Google Cloud name and logo
-            are trademarks of Google LLC. Content accuracy not guaranteed. Always verify with official
+            Open-source. {branding.disclaimer ? `${branding.disclaimer} ` : ""}Content accuracy not guaranteed. Always verify with official
             documentation.
           </p>
           {/* On desktop the credit and build stamp sit level with the theme button, right-aligned. */}
