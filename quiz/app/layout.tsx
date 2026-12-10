@@ -10,7 +10,8 @@ import { PullToRefresh } from "@/components/pull-to-refresh"
 import { NavProgress } from "@/components/nav-progress"
 import { PageGate } from "@/components/page-gate"
 import "./globals.css"
-import { activeExam } from "@/lib/exam"
+import { activeExam, selectedExamProblem } from "@/lib/exam"
+import { ExamProblem } from "@/components/exam-problem"
 import { OutboxSender } from "@/components/outbox"
 import { OfflineShell } from "@/components/offline"
 import { SnapshotPrefetch } from "@/components/snapshot"
@@ -28,6 +29,7 @@ const base = BASE_PATH
 // Read for each request: the exam can be switched while the quiz runs.
 export async function generateMetadata(): Promise<Metadata> {
   if (!STATIC_DEMO) await connection()
+  if (selectedExamProblem() !== null) return { title: APP_NAME }
   const exam = activeExam().meta
   return {
     title: APP_NAME,
@@ -60,6 +62,17 @@ export default async function RootLayout({
 }) {
   // Per request, so a switch of exam shows at once; the online demo is built once and has one exam.
   if (!STATIC_DEMO) await connection()
+  // The exam chosen on the Progress page cannot be served: say which one and why, instead of showing another exam.
+  const problem = selectedExamProblem()
+  if (problem !== null) {
+    return (
+      <html lang="en">
+        <body>
+          <ExamProblem problem={problem} />
+        </body>
+      </html>
+    )
+  }
   const exam = activeExam().meta
   return (
     // next-themes sets the theme class on <html> before React loads, so the server's copy differs.

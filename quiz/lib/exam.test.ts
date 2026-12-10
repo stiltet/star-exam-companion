@@ -3,7 +3,7 @@ import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, syml
 import { tmpdir } from "node:os"
 import path from "node:path"
 import test, { after } from "node:test"
-import { examId, listExams, loadExam, examDir, setActiveExam } from "./exam.ts"
+import { examId, listExams, loadExam, examDir, selectedExamProblem, setActiveExam } from "./exam.ts"
 import { itemsFromGlossary } from "./round.ts"
 import { parseGlossary } from "./sources.ts"
 import { testRoot } from "./test-exam.ts"
@@ -113,9 +113,13 @@ test("the chosen exam comes from the setting file, then QUIZ_EXAM, then the defa
     assert.equal(JSON.parse(readFileSync(file, "utf8")).exam, "generative-ai-leader")
     assert.equal(examId(testRoot), "generative-ai-leader", "the choice wins over the environment")
     writeFileSync(file, '{"exam":"no-such-exam"}')
-    assert.equal(examId(testRoot), "agentic-architect", "a choice naming a missing exam is ignored")
+    assert.throws(() => examId(testRoot), /selected exam "no-such-exam" is not in exams\//, "a choice naming a missing exam is refused by name, not replaced by another exam")
     writeFileSync(file, "not json")
-    assert.equal(examId(testRoot), "agentic-architect", "an unreadable file is ignored")
+    assert.throws(() => examId(testRoot), /saved choice of exam cannot be read/, "an unreadable choice is refused, not ignored")
+    writeFileSync(file, '{"exam":3}')
+    assert.throws(() => examId(testRoot), /names no exam/, "a choice with no exam name is refused")
+    rmSync(file)
+    assert.equal(examId(testRoot), "agentic-architect", "with no choice at all the environment is used")
   } finally {
     for (const [key, value] of [["QUIZ_EXAM_SETTING_FILE", before.file], ["QUIZ_EXAM", before.exam]] as const) {
       if (value === undefined) delete process.env[key]
@@ -244,7 +248,7 @@ test("a dangling link in an exam gets the linked-files message, not a raw file e
   assert.throws(() => loadExam(root, "agentic-architect"), /must not contain linked files/)
 })
 
-test("a chosen exam that no longer reads is ignored, so Progress still opens and the exam can be switched back", () => {
+test("a chosen exam that no longer reads is refused by name with what is wrong, never replaced by the default", () => {
   const before = { file: process.env.QUIZ_EXAM_SETTING_FILE, exam: process.env.QUIZ_EXAM }
   const root = tempDir("broken-")
   mkdirSync(path.join(root, "exams/broken"), { recursive: true })
@@ -254,7 +258,8 @@ test("a chosen exam that no longer reads is ignored, so Progress still opens and
   process.env.QUIZ_EXAM_SETTING_FILE = file
   delete process.env.QUIZ_EXAM
   try {
-    assert.equal(examId(root), "generative-ai-leader")
+    assert.throws(() => examId(root), /selected exam "broken" does not load: .*(JSON|Unexpected)/)
+    assert.equal(selectedExamProblem(root)?.startsWith('The selected exam "broken"'), true)
   } finally {
     for (const [key, value] of [["QUIZ_EXAM_SETTING_FILE", before.file], ["QUIZ_EXAM", before.exam]] as const) {
       if (value === undefined) delete process.env[key]
@@ -263,7 +268,7 @@ test("a chosen exam that no longer reads is ignored, so Progress still opens and
   }
 })
 
-test("a chosen exam whose courses.json no longer loads is ignored too, not only one whose exam.json is broken", () => {
+test("a chosen exam whose courses.json no longer loads is refused by name too, not only one whose exam.json is broken", () => {
   const before = { file: process.env.QUIZ_EXAM_SETTING_FILE, exam: process.env.QUIZ_EXAM }
   const root = examWith((files) => { files.courses.bundleBase = "http://127.0.0.1:1/x" })
   const file = path.join(root, "active-exam.json")
@@ -271,7 +276,7 @@ test("a chosen exam whose courses.json no longer loads is ignored too, not only 
   process.env.QUIZ_EXAM_SETTING_FILE = file
   delete process.env.QUIZ_EXAM
   try {
-    assert.equal(examId(root), "generative-ai-leader")
+    assert.throws(() => examId(root), /selected exam "agentic-architect" does not load: .*bundleBase/)
   } finally {
     for (const [key, value] of [["QUIZ_EXAM_SETTING_FILE", before.file], ["QUIZ_EXAM", before.exam]] as const) {
       if (value === undefined) delete process.env[key]

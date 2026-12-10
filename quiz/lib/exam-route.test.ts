@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"
-import { mkdtempSync, readFileSync, rmSync, existsSync, mkdirSync } from "node:fs"
+import { mkdtempSync, readFileSync, rmSync, existsSync, mkdirSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import test, { after } from "node:test"
@@ -100,6 +100,13 @@ test("a successful switch to another exam writes one audit line, and a refused o
   await post('{"exam":"no-such-exam"}')
   await post('{"exam":"agentic-architect"}', { origin: "http://evil.example" })
   assert.equal(readFileSync(log, "utf8").trim().split("\n").length, 1, "the same exam, an unknown exam and a foreign site add nothing")
+})
+
+test("a choice naming an exam that is gone can still be switched away from", async () => {
+  writeFileSync(setting, '{"exam":"no-such-exam"}')
+  const response = await post('{"exam":"agentic-architect"}')
+  assert.equal(response.status, 200, "the switch is how a choice that cannot be served is repaired")
+  assert.equal(JSON.parse(readFileSync(setting, "utf8")).exam, "agentic-architect")
 })
 
 test("a switch succeeds and reports an audit log write failure", async (t) => {

@@ -92,29 +92,48 @@ function isExamFolder(root: string, id: string): boolean {
   return ID_PATTERN.test(id) && existsSync(path.join(root, "exams", id, "exam.json"))
 }
 
-// Whether an exam loads, every file of it, and its glossary parses, as the pages need. A chosen exam that no longer
-// does is ignored, so the Progress page, where the exam is switched, still opens and the exam can be changed back.
-function examReads(root: string, id: string): boolean {
+// Why an exam cannot be served, or null when it loads: every file of it, and its glossary parses, as the pages need.
+function examProblem(root: string, id: string): string | null {
   try {
-    return loadExam(root, id).glossary.ok
-  } catch {
-    // Any file of the exam that does not load means the exam cannot be served: the choice is ignored, not reported,
-    // so the page that switches the exam still opens. The exam test names what is wrong with an exam.
-    return false
+    const exam = loadExam(root, id)
+    return exam.glossary.ok ? null : `its glossary has a row that cannot be read: ${exam.glossary.error}`
+  } catch (error) {
+    // Any file of the exam that does not load means the exam cannot be served, and the reason is the loader's own message.
+    return `does not load: ${error instanceof Error ? error.message : String(error)}`
   }
 }
 
-// The exam this install serves: the one chosen on the Progress page, else QUIZ_EXAM, else the
-// default. One exam at a time, for every device. A choice naming an exam that is gone is ignored.
+// Why the exam chosen on the Progress page cannot be served, or null when nothing is chosen or the choice works. A choice
+// that names an exam that is gone or broken is never replaced by another exam: the pages say which exam was asked for and
+// what is wrong (owner, 10 Dec). The environment's exam (QUIZ_EXAM) has no such check: loadExam names its own problem.
+export function selectedExamProblem(root: string = repoRoot()): string | null {
+  let chosen: unknown
+  try {
+    chosen = JSON.parse(readFileSync(settingFile(root), "utf8"))
+  } catch (error) {
+    // No choice has been made yet.
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null
+    return `The saved choice of exam cannot be read: ${error instanceof Error ? error.message : String(error)}`
+  }
+  const id = (chosen as { exam?: unknown } | null)?.exam
+  if (typeof id !== "string") return "The saved choice of exam names no exam."
+  if (!isExamFolder(root, id)) return `The selected exam ${JSON.stringify(id)} is not in exams/.`
+  const problem = examProblem(root, id)
+  return problem === null ? null : `The selected exam ${JSON.stringify(id)} ${problem}`
+}
+
+// The exam this install serves: the one chosen on the Progress page, else QUIZ_EXAM, else the default. One exam at a time,
+// for every device. A choice that cannot be served throws, naming the exam and what is wrong.
 export function examId(root: string = repoRoot()): string {
+  const problem = selectedExamProblem(root)
+  if (problem !== null) throw new Error(problem)
   try {
     const chosen: unknown = JSON.parse(readFileSync(settingFile(root), "utf8"))
-    const id = (chosen as { exam?: unknown } | null)?.exam
-    if (typeof id === "string" && isExamFolder(root, id) && examReads(root, id)) return id
+    return (chosen as { exam: string }).exam
   } catch {
-    // No choice yet, or an unreadable file: fall through to the environment.
+    // No choice yet: the environment, else the default.
+    return process.env.QUIZ_EXAM || DEFAULT_EXAM
   }
-  return process.env.QUIZ_EXAM || DEFAULT_EXAM
 }
 
 // Every exam in exams/, for the Progress page's switch.
@@ -143,8 +162,8 @@ export function listExams(root: string = repoRoot()): { id: string; title: strin
 // Switches the exam for every device. Only an exam that is in exams/ can be chosen.
 export function setActiveExam(id: string, root: string = repoRoot()): boolean {
   if (!listExams(root).some((exam) => exam.id === id)) return false
-  // An exam whose other files do not load would be saved and then ignored by examId, so the switch would say it worked.
-  if (!examReads(root, id)) return false
+  // An exam whose other files do not load would be saved and then refused by examId on every page, so the switch would say it worked.
+  if (examProblem(root, id) !== null) return false
   const file = settingFile(root)
   // One name per call: two switches at once in one process must not share a temporary file.
   const temporary = `${file}.${process.pid}.${randomUUID()}.tmp`

@@ -151,9 +151,10 @@ You need git and [Node 22](https://nodejs.org) with pnpm. No app code changes, o
    ```
 
    If you ever switched exams on the Progress page of this checkout, that choice wins over `QUIZ_EXAM`: delete
-   `quiz/active-exam.json` first, or switch on Progress. A chosen exam with any file that stops loading, or a
-   glossary that does not parse, is ignored, so Progress still opens and you can switch back, and the switch
-   refuses such an exam.
+   `quiz/active-exam.json` first, or switch on Progress. A chosen exam that is gone, has a file that stops
+   loading, or has a glossary that does not parse is never replaced by another exam: every page says which exam
+   was asked for and what is wrong, and the switch refuses such an exam. Repair the exam, or delete
+   `quiz/active-exam.json`.
 
 6. **Open the pull request** against `main`. Change only `exams/<id>/` and, if you want it listed, one
    row in the README's *Choose your exam* table. Say in the description which exam it is, link its
