@@ -125,9 +125,37 @@ operating system's data folder, as for the readings). The quiz lists both kinds 
   made readable by their owner alone. A move to private of an exam that was committed leaves its removal to commit, and earlier
   commits still hold it. `pnpm exam:migrate` takes exam names only and refuses any option.
 
+## Making an exam from a deck
+
+Three commands make and check an exam without writing the files by hand. Each makes the exam **private** unless it says otherwise, so a
+deck whose licence does not allow publishing is never committed (decision Q37).
+
+```bash
+pnpm exam:new <id> --title "<title>" [--kind school] [--language en] [--official "<what counts as official>"]
+pnpm exam:import <file> --id <id> --title "<title>" --source-title "<where the deck comes from>" --source-url <https address> --licence "<licence, or own words>" [--format csv|markdown] [--public]
+pnpm exam:check [<id>]
+```
+
+- `exam:new` makes an empty private exam that says it is unfinished, ready to fill in.
+- `exam:import` reads a deck of terms and meanings. **CSV**: a first row names the columns, at least `term` and `meaning` (`front` and `back`,
+  or `definition`, work too) and optionally `source` and `section`; commas, tabs or semicolons separate the cells, so a spreadsheet, Quizlet
+  or Anki export that has a header row works. **Markdown**: `# Section`, then `## Term` with its meaning on the lines below, and an
+  optional `Source: ...` line. Each card becomes a glossary entry that cites the deck's source (a card's own `source` is added after it,
+  as `Deck, p.2`), so `--source-title`, `--source-url` and `--licence` are mandatory. The sections of the deck become the exam's sections.
+  A deck gives Flashcards and the Glossary; the pages that need scenes, written questions or study topics say what they wait for
+  (the table above) until the exam has them. `--public` is refused unless the licence lets the text be published (not `none`,
+  `unknown`, `all rights reserved`).
+- `exam:check` names every problem of one exam, or of every exam on the server, public and private: a glossary entry with no source or one
+  `sources.json` does not list, a term twice, a scene whose answer is not a glossary term or that names its own answer, a `terms.txt`
+  term with no entry, a question id twice, study sections that no section lists, a visibility that disagrees with the folder, and, for a public exam, a source with no
+  licence. `exam:new` and `exam:import` run the same check before they keep the exam, and remove it again when it fails.
+
+The three shipped exams cite their sources as `own words`: their text is written in the repository's own words, with a link to the page
+each entry comes from.
+
 ## Checking an exam
 
-`node --test` runs the exam validator over every folder in `exams/`. It names the file and the
+`pnpm exam:check` is the quick check, and it runs in a unit test for every shipped exam. `node --test` runs the exam validator over every folder in `exams/`. It names the file and the
 line that fails. An exam is ready when the whole run passes and `pnpm build` succeeds
 with `QUIZ_EXAM=<id>`. The validator rejects private-reading directories and stored-record shapes
 inside an exam. `scripts/build-pages.sh` also checks the exam, app and demo source trees against all

@@ -120,6 +120,7 @@ is always visible.
 
 9. **Final checks.** All of these must pass, and each is named in the report:
    - `node --test` passes with the new exam in place.
+   - `pnpm exam:check <id>` prints `ok`: it names every problem of the exam, such as a glossary entry with no source.
    - `pnpm reading:list <id>` shows every course's lessons saved.
    - `QUIZ_EXAM=<id> pnpm build` succeeds, into its own folder (`QUIZ_DIST_DIR=.next-gate`), never over the served one.
    If any stage was left out, set `homeNotice` and `notice` in `exam.json` to the same plain statement of what is missing, as `docs/exams.md`
