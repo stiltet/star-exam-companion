@@ -84,6 +84,19 @@ await writeFile(path.join(unfinished, "glossary.yaml"), "validated: 2026-01-01\n
 await writeFile(path.join(unfinished, "terms.txt"), "# No terms yet.\n")
 await writeFile(path.join(unfinished, "scenes.json"), "[]\n")
 await writeFile(path.join(unfinished, "study.json"), JSON.stringify({ sections: [], questions: [] }))
+// An exam of terms alone: the glossary is kept, and the scenes, study topics and written questions are empty, with no notice of its own. It
+// has no vendor or certification, so the tests of the capability table see what each page says when it waits for content.
+const termsOnly = path.join(root, "exams", "terms-only-test")
+await cp(path.join(root, "exams", "agentic-architect"), termsOnly, { recursive: true })
+const termsMeta = JSON.parse(await readFile(path.join(termsOnly, "exam.json"), "utf8"))
+delete termsMeta.homeNotice
+delete termsMeta.notice
+await writeFile(path.join(termsOnly, "exam.json"), JSON.stringify({ ...termsMeta, id: "terms-only-test", title: "Exam Of Terms Alone", notAsked: [] }, null, 2))
+const termsSections = JSON.parse(await readFile(path.join(termsOnly, "sections.json"), "utf8"))
+await writeFile(path.join(termsOnly, "sections.json"), JSON.stringify(termsSections.map((section) => ({ ...section, studySections: [] })), null, 2))
+await writeFile(path.join(termsOnly, "scenes.json"), "[]\n")
+await writeFile(path.join(termsOnly, "study.json"), JSON.stringify({ sections: [], questions: [] }))
+await rm(path.join(termsOnly, "reading.json"), { force: true })
 // An explicit empty file override also blocks a QUIZ_SCORES_FILE from .env.local. The scratch folder
 // keeps one file per exam, and the chosen exam and Night recording stay in scratch as well.
 const env = browserServerEnv(process.env, scratch, root)

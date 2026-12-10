@@ -79,6 +79,25 @@ sections.json".
   `correctIndex, explanation, whyOthersWrong` (three, one per wrong option)`, officialDoc,
   difficulty }`. Build each from facts a topic already cites.
 
+## What each feature needs
+
+A feature whose content the exam has not written still has its page, and the page says what it is waiting for. This table is generated from `quiz/lib/capabilities.ts`, which a test keeps equal to it.
+
+<!-- needs-table START (generated from lib/capabilities.ts) -->
+
+| Feature | Page | Plays | Needs from the exam |
+|---|---|---|---|
+| Study | `/study` | none | the sections and topics in `study.json` |
+| Glossary | `/glossary` | none | the entries in `glossary.yaml` |
+| Flashcards | `/flashcards` | recall | the entries in `glossary.yaml` |
+| Voice quiz | `/voice` | scene | the scenes in `scenes.json`, whose terms are in the glossary |
+| Practice | `/practice` | scene, mcq | scenes in `scenes.json` or written questions in `study.json` |
+| Test exam | `/exam` | scene, mcq | scenes in `scenes.json` or written questions in `study.json` |
+| Read Aloud | `/read` | none | the courses in `reading.json` |
+| Progress | `/progress` | none | nothing |
+
+<!-- needs-table END -->
+
 ## The rules an exam follows
 
 - Every glossary entry names an official source, and a changed entry is checked against that page.
