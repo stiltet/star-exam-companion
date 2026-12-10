@@ -197,7 +197,7 @@ function examWith(change: (files: { meta: Record<string, unknown>; courses: Reco
 test("an exam's links must be https, and its courses well formed", () => {
   const bad: [string, (files: { meta: Record<string, unknown>; courses: Record<string, unknown> }) => void, RegExp][] = [
     ["a javascript: exam page", (f) => { (f.meta.certification as Record<string, unknown>).examPage = "javascript:alert(1)" }, /exam\.json certification\.examPage/],
-    ["an http learning path", (f) => { (f.meta.certification as Record<string, unknown>).learningPath = "http://www.skills.google/paths/1" }, /exam\.json certification\.learningPath/],
+    ["an http learning path", (f) => { (f.meta.certification as Record<string, unknown>).learningPath = "http://courses.example/paths/1" }, /exam\.json certification\.learningPath/],
     ["an http footer link", (f) => { f.meta.links = [{ label: "X", href: "http://example.com" }] }, /exam\.json links\.0\.href/],
     ["a course folder that climbs out", (f) => { Object.assign((f.courses.courses as object[])[0]!, { provider: "google", folder: "../../x" }) }, /may not contain/],
     ["a course format that is not rise", (f) => { Object.assign((f.courses.courses as object[])[0]!, { provider: "google", folder: "T-X/1", format: "scorm" }) }, /can only be "rise"/],

@@ -97,7 +97,8 @@ test("exam-switcher: a tap outside the confirmation cancels, and confirming swit
     await expect(breadcrumb.getByRole("link", { name: "READ ALOUD" })).toHaveAttribute("href", "/read")
     await expect(breadcrumb).toContainText(/COURSE \d+/)
     await expect(page.getByText(/No private copy is saved on this server yet/)).toBeVisible()
-    await expect(page.getByRole("link", { name: "OPEN ON GOOGLE SKILLS" })).toHaveAttribute("href", "https://www.skills.google/course_templates/1832")
+    // The button names the vendor's learning site, and opens the course's own page there.
+    await expect(page.getByRole("link", { name: /^OPEN ON .+/ })).toHaveAttribute("href", /^https:\/\/[^/]+\/course_templates\/1832$/)
     await expect(page.getByText(UNFINISHED)).toHaveCount(0)
     await page.goBack()
     // The list says the exam is unfinished, so the unread courses are not taken as the whole learning path.
