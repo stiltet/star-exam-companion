@@ -105,7 +105,7 @@ for (const [id, reading] of [["sample-one", true], ["sample-two", false]] as con
     assert.equal((JSON.parse(readFileSync(path.join(out, "exam.json"), "utf8")) as { schemaVersion: number }).schemaVersion, SCHEMA_VERSION)
     assert.deepEqual(readExamV2(out, id), { ...before, dir: out })
     assert.deepEqual(loadExam(path.join(scratch, `${id}-v2`), id), { ...before, dir: out })
-    assert.deepEqual(listExams(path.join(scratch, `${id}-v2`)), [{ id, title: `Sample ${id}` }])
+    assert.deepEqual(listExams(path.join(scratch, `${id}-v2`)), [{ id, title: `Sample ${id}`, visibility: "public" }])
   })
 }
 

@@ -1,0 +1,259 @@
+import assert from "node:assert/strict"
+import { createHash } from "node:crypto"
+import { spawnSync } from "node:child_process"
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import path from "node:path"
+import test, { type TestContext } from "node:test"
+import { progressExams } from "../vendors/google/progress/progress-exams.ts"
+import { assertNoPrivateExamInExams, privateExamParts } from "./check-static-exams.ts"
+import { checkedParts, indexParts, leakIn } from "./check-static-exams.ts"
+import { listExams, loadExam, publicAchievements } from "./exam.ts"
+import { moveExam, sourceRuleProblems } from "./exam-move.ts"
+import { examFolders, privateExamsProblem } from "./exam-roots.ts"
+import { allPrivateReadings } from "./private-reading.ts"
+import { postScores } from "./scores-route.ts"
+import { testRoot } from "./test-exam.ts"
+import { writeFileSet } from "./exam-v2.ts"
+import { plainFiles } from "./plain-exam-fixture.ts"
+
+// Two made-up exams: a public one in <repo>/exams/ and a private one in <store>/exams/, each in a scratch folder. The store is
+// outside the repo, as it must be. The environment is put back when the test ends.
+function world(t: TestContext, options: { store?: string } = {}) {
+  const scratch = mkdtempSync(path.join(tmpdir(), "exam-private-"))
+  const repo = path.join(scratch, "repo")
+  const store = options.store ?? path.join(scratch, "store")
+  const saved = { dir: process.env.QUIZ_PRIVATE_DIR, demo: process.env.NEXT_PUBLIC_DEMO_ROOT }
+  process.env.QUIZ_PRIVATE_DIR = store
+  delete process.env.NEXT_PUBLIC_DEMO_ROOT
+  t.after(() => {
+    if (saved.dir === undefined) delete process.env.QUIZ_PRIVATE_DIR
+    else process.env.QUIZ_PRIVATE_DIR = saved.dir
+    if (saved.demo === undefined) delete process.env.NEXT_PUBLIC_DEMO_ROOT
+    else process.env.NEXT_PUBLIC_DEMO_ROOT = saved.demo
+    rmSync(scratch, { recursive: true, force: true })
+  })
+  const put = (where: "public" | "private", id: string, subject: string, edit: (files: ReturnType<typeof plainFiles>) => void = () => {}): string => {
+    const files = plainFiles(id, subject)
+    files["exam.json"] = { ...(files["exam.json"] as object), visibility: where }
+    edit(files)
+    const dir = path.join(where === "public" ? path.join(repo, "exams") : path.join(store, "exams"), id)
+    writeFileSet(files, dir)
+    return dir
+  }
+  mkdirSync(repo, { recursive: true })
+  return { scratch, repo, store, put }
+}
+
+test("both roots are listed, each exam says where it is, and a private exam loads like a public one", (t) => {
+  const { repo, store, put } = world(t)
+  put("public", "open-maths", "Maths")
+  const privateDir = put("private", "own-history", "History")
+  assert.deepEqual(listExams(repo).map((exam) => [exam.id, exam.visibility]), [["own-history", "private"], ["open-maths", "public"]])
+  assert.deepEqual(listExams(repo, { publicOnly: true }).map((exam) => exam.id), ["open-maths"])
+  const exam = loadExam(repo, "own-history")
+  assert.equal(exam.meta.visibility, "private")
+  assert.equal(exam.dir, privateDir)
+  assert.ok(exam.dir.startsWith(store), "the private exam is read from the store")
+  // Everything a study mode needs is read from the folder: the terms, the sections and the study topics, with no network.
+  assert.ok(exam.glossary.ok && exam.glossary.glossary.terms.length > 0)
+  assert.equal(exam.sections.length, 2)
+  assert.equal(loadExam(repo, "open-maths").meta.visibility, "public")
+})
+
+test("a private exam is absent from git's file list of the repo, from the static listing and from the progress listing's public side", (t) => {
+  const { repo, put } = world(t)
+  put("public", "open-maths", "Maths")
+  put("private", "own-history", "History")
+  const git = (...args: string[]) => spawnSync("git", args, { cwd: repo, encoding: "utf8" })
+  assert.equal(git("init", "--quiet").status, 0)
+  assert.equal(git("add", "-A").status, 0)
+  const tracked = git("ls-files").stdout.split("\n")
+  assert.ok(tracked.some((file) => file.startsWith("exams/open-maths/")))
+  assert.equal(tracked.some((file) => file.includes("own-history")), false)
+  assert.equal(existsSync(path.join(repo, "exams", "own-history")), false)
+  // The static build reads the public exams alone.
+  assert.deepEqual(listExams(repo, { publicOnly: true }).map((exam) => exam.id), ["open-maths"])
+  // The progress command looks at both, and names an exam that has no learning path.
+  assert.deepEqual(progressExams(repo, "skills.example.test").skipped, ["open-maths", "own-history"])
+})
+
+test("an exam whose visibility disagrees with its folder is refused, both ways", (t) => {
+  const { repo, put } = world(t)
+  put("public", "wrongly-private", "Maths", (files) => { files["exam.json"] = { ...(files["exam.json"] as object), visibility: "private" } })
+  put("private", "wrongly-public", "History", (files) => { files["exam.json"] = { ...(files["exam.json"] as object), visibility: "public" } })
+  assert.deepEqual(listExams(repo), [])
+  assert.throws(() => loadExam(repo, "wrongly-private"), /says visibility "private" but is in the public exams folder.*exam:move wrongly-private --private/)
+  assert.throws(() => loadExam(repo, "wrongly-public"), /says visibility "public" but is in the private exams folder/)
+  assert.throws(() => assertNoPrivateExamInExams(repo), /exam wrongly-private, which is not public/)
+})
+
+test("an id held by both roots is refused, never chosen between", (t) => {
+  const { repo, put } = world(t)
+  put("public", "twin-exam", "Maths")
+  put("private", "twin-exam", "Maths")
+  assert.equal(examFolders(repo).length, 2)
+  assert.deepEqual(listExams(repo), [])
+  assert.throws(() => loadExam(repo, "twin-exam"), /in both exams\/ and the private store/)
+})
+
+test("a private store inside the repository, a relative one, and the static demo give no private exams", (t) => {
+  const { scratch, repo, put } = world(t)
+  put("private", "own-history", "History")
+  assert.equal(privateExamsProblem(repo), null)
+  assert.deepEqual(listExams(repo).map((exam) => exam.id), ["own-history"])
+
+  process.env.QUIZ_PRIVATE_DIR = path.join(repo, "store")
+  assert.match(privateExamsProblem(repo) ?? "", /outside the repository/)
+  assert.deepEqual(listExams(repo), [])
+
+  // A store in a folder that has a .git, even outside the repo's own folder, is refused as well.
+  const other = path.join(scratch, "elsewhere")
+  mkdirSync(path.join(other, ".git"), { recursive: true })
+  process.env.QUIZ_PRIVATE_DIR = path.join(other, "store")
+  assert.match(privateExamsProblem(repo) ?? "", /outside the repository/)
+
+  process.env.QUIZ_PRIVATE_DIR = "relative/store"
+  assert.match(privateExamsProblem(repo) ?? "", /absolute path/)
+  assert.deepEqual(listExams(repo), [])
+
+  process.env.QUIZ_PRIVATE_DIR = path.join(scratch, "store")
+  process.env.NEXT_PUBLIC_DEMO_ROOT = "/demo"
+  assert.match(privateExamsProblem(repo) ?? "", /static demo/)
+  assert.deepEqual(listExams(repo), [])
+})
+
+test("the static build's check refuses a private exam in exams/ and finds private exam text in a source file", (t) => {
+  const { scratch, repo, put } = world(t)
+  const long = "A private definition long enough to be compared against the static build's source files."
+  put("private", "own-history", "History", (files) => { files["glossary.yaml"] = `entries:\n  - term: Alpha\n    meaning: ${long}\n    source: N\n` })
+  put("public", "open-maths", "Maths")
+  assert.doesNotThrow(() => assertNoPrivateExamInExams(repo))
+  const parts = privateExamParts(repo)
+  assert.ok(parts.some((part) => part.includes(long)))
+  const leaking = path.join(scratch, "leak.txt")
+  writeFileSync(leaking, `copied: ${long}`)
+  assert.equal(leakIn(leaking, "/nowhere", indexParts(parts)), "text")
+  const clean = path.join(scratch, "clean.txt")
+  writeFileSync(clean, "nothing of the private exam is here")
+  assert.equal(leakIn(clean, "/nowhere", indexParts(parts)), null)
+  assert.ok(checkedParts(long).length > 0)
+})
+
+test("exam:move makes an exam private and back, rewriting its visibility, and the public move runs the source rule first", async (t) => {
+  const { repo, store, put } = world(t)
+  put("public", "open-maths", "Maths")
+
+  const toPrivate = await moveExam(repo, "open-maths", "private")
+  assert.equal(toPrivate.to, "private")
+  assert.equal(existsSync(path.join(repo, "exams", "open-maths")), false)
+  assert.equal(toPrivate.dir, path.join(store, "exams", "open-maths"))
+  assert.equal((JSON.parse(readFileSync(path.join(toPrivate.dir, "exam.json"), "utf8")) as { visibility: string }).visibility, "private")
+  assert.equal(loadExam(repo, "open-maths").meta.visibility, "private")
+  await assert.rejects(() => moveExam(repo, "open-maths", "private"), /already private/)
+  await assert.rejects(() => moveExam(repo, "no-such-exam", "public"), /no exam "no-such-exam"/)
+
+  // No licence on the source: the move to public is refused, and the exam stays private.
+  await assert.rejects(() => moveExam(repo, "open-maths", "public"), /cannot be made public[\s\S]*source N has no licence/)
+  assert.equal(loadExam(repo, "open-maths").meta.visibility, "private")
+
+  writeFileSync(path.join(toPrivate.dir, "sources.json"), JSON.stringify([{ id: "N", title: "Notes", url: "https://example.com/notes", licence: "own words" }]))
+  const toPublic = await moveExam(repo, "open-maths", "public")
+  assert.equal(toPublic.dir, path.join(repo, "exams", "open-maths"))
+  assert.equal(existsSync(path.join(store, "exams", "open-maths")), false)
+  assert.equal(loadExam(repo, "open-maths").meta.visibility, "public")
+  assert.match(toPublic.notes.join(" "), /not yet committed/)
+})
+
+test("exam:move to public refuses an exam that holds text from a private reading or the store's path", async (t) => {
+  const { store, repo, put } = world(t)
+  const text = "Synthetic guarded private sentence for the move-to-public leak check."
+  const course = path.join(store, "some-exam", "1")
+  mkdirSync(course, { recursive: true })
+  writeFileSync(path.join(course, `${createHash("sha256").update("1").digest("hex")}.json`), JSON.stringify({ pageId: "1", title: "T", text, savedAt: "2026-01-01T00:00:00.000Z" }))
+  put("private", "own-history", "History", (files) => {
+    files["sources.json"] = [{ id: "N", title: "Notes", url: "https://example.com/notes", licence: "own words" }]
+    files["glossary.yaml"] = `entries:\n  - term: Alpha\n    meaning: ${text}\n    source: N\n`
+  })
+  await assert.rejects(() => moveExam(repo, "own-history", "public"), /glossary\.yaml holds text from a private reading/)
+  assert.equal(existsSync(path.join(repo, "exams", "own-history")), false)
+  assert.equal(loadExam(repo, "own-history").meta.visibility, "private")
+})
+
+test("the source rule wants every source to say what lets it be published", () => {
+  assert.deepEqual(sourceRuleProblems([{ id: "A", title: "a", url: "https://example.com/a", licence: "CC BY 4.0" }]), [])
+  assert.match(sourceRuleProblems([])[0], /no source/)
+  assert.match(sourceRuleProblems([{ id: "B", title: "b", url: "https://example.com/b" }])[0], /source B has no licence/)
+  assert.match(sourceRuleProblems([{ id: "C", title: "c", url: "https://example.com/c", licence: "  " }])[0], /sources\.json 0\.licence/)
+  assert.match(sourceRuleProblems("not a list")[0], /sources\.json \(whole file\)/)
+})
+
+test("a second made-up exam in the other root is moved independently of the first", async (t) => {
+  const { repo, put } = world(t)
+  put("public", "open-maths", "Maths")
+  put("public", "open-history", "History")
+  await moveExam(repo, "open-history", "private")
+  assert.deepEqual(listExams(repo).map((exam) => [exam.id, exam.visibility]), [["open-history", "private"], ["open-maths", "public"]])
+})
+
+test("the private exams folder is never read as an exam's readings, and no exam is called exams", async (t) => {
+  const { repo, store, put } = world(t)
+  put("private", "own-history", "History")
+  // An exam folder whose name is all digits would look like a course of an exam called "exams" to the readings walk.
+  put("private", "2024", "Digits")
+  const course = path.join(store, "some-exam", "1")
+  mkdirSync(course, { recursive: true })
+  writeFileSync(path.join(course, `${createHash("sha256").update("9").digest("hex")}.json`), JSON.stringify({ pageId: "9", title: "T", text: "Synthetic reading text.", savedAt: "2026-01-01T00:00:00.000Z" }))
+  const readings = await allPrivateReadings()
+  assert.deepEqual(readings.map((record) => record.pageId), ["9"])
+  put("public", "exams", "Reserved")
+  assert.equal(listExams(repo).some((exam) => exam.id === "exams"), false)
+  await assert.rejects(() => moveExam(repo, "exams", "private"), /no exam "exams"/)
+})
+
+test("the About page publishes only public exams' achievements", (t) => {
+  const { repo, put } = world(t)
+  const award = { issuer: "The board", result: "Passed June 2026" }
+  put("public", "open-maths", "Maths", (files) => { files["exam.json"] = { ...(files["exam.json"] as object), visibility: "public", achievement: award } })
+  put("private", "own-history", "History", (files) => { files["exam.json"] = { ...(files["exam.json"] as object), visibility: "private", achievement: award } })
+  assert.deepEqual(publicAchievements(repo), [{ id: "open-maths", title: "Maths basics", achievement: award }])
+  assert.equal(listExams(repo).filter((exam) => exam.achievement).length, 2, "the app itself still lists both")
+  assert.match(readFileSync(path.join(testRoot, "quiz/app/about/page.tsx"), "utf8"), /publicAchievements\(\)/)
+})
+
+test("the exams the repo ships are all public, and an empty demo base path still counts as the demo", (t) => {
+  assert.doesNotThrow(() => assertNoPrivateExamInExams(testRoot))
+  const { repo, put } = world(t)
+  put("private", "own-history", "History")
+  assert.equal(listExams(repo).length, 1)
+  process.env.NEXT_PUBLIC_DEMO_ROOT = ""
+  assert.match(privateExamsProblem(repo) ?? "", /static demo/)
+  assert.deepEqual(listExams(repo), [])
+})
+
+test("an answer to a private exam is saved as ids and a mode alone, with none of the exam's text", async (t) => {
+  const { scratch, repo, put } = world(t)
+  put("private", "own-history", "History")
+  const saved = { root: process.env.QUIZ_ROOT, exam: process.env.QUIZ_EXAM, setting: process.env.QUIZ_EXAM_SETTING_FILE, scores: process.env.QUIZ_SCORES_FILE, cwd: process.cwd() }
+  const scores = path.join(scratch, "scores.jsonl")
+  process.env.QUIZ_ROOT = repo
+  process.env.QUIZ_EXAM = "own-history"
+  process.env.QUIZ_EXAM_SETTING_FILE = path.join(scratch, "none.json")
+  process.env.QUIZ_SCORES_FILE = scores
+  t.after(() => {
+    for (const [key, value] of [["QUIZ_ROOT", saved.root], ["QUIZ_EXAM", saved.exam], ["QUIZ_EXAM_SETTING_FILE", saved.setting], ["QUIZ_SCORES_FILE", saved.scores]] as const) {
+      if (value === undefined) delete process.env[key]
+      else process.env[key] = value
+    }
+  })
+  const line = { id: "00000000-0000-4000-8000-000000000042", at: new Date().toISOString(), mode: "flashcard", asked: ["Alpha"], missed: ["Alpha"] }
+  const response = await postScores(new Request("http://localhost/api/scores", {
+    method: "POST",
+    headers: { host: "localhost", origin: "http://localhost", "content-type": "application/json", "x-quiz-exam": "own-history" },
+    body: JSON.stringify({ answers: [line] }),
+  }))
+  assert.equal(response.status, 200)
+  const text = readFileSync(scores, "utf8")
+  assert.deepEqual(Object.keys(JSON.parse(text.trim()) as object).sort(), ["asked", "at", "date", "id", "missed", "mode", "session"])
+  for (const content of ["History basics", "A made-up History exam", "The teacher's own notes"]) assert.equal(text.includes(content), false, content)
+})

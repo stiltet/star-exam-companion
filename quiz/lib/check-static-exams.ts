@@ -3,6 +3,7 @@ import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { allPrivateReadings, assertPrivateReadingOutsideRepo, privateReadingRoot } from "./private-reading.ts"
 import { listExams, loadExam } from "./exam.ts"
+import { examFolders } from "./exam-roots.ts"
 
 function normalizeText(text: string): string {
   return text.replace(/\s+/g, " ").trim()
@@ -81,13 +82,41 @@ function filesUnder(directory: string): string[] {
   })
 }
 
+// A private exam inside exams/ would be copied into the static build and committed. The exam says where it belongs; the folder must agree.
+export function assertNoPrivateExamInExams(root: string): void {
+  for (const folder of examFolders(root)) {
+    if (folder.where !== "public") continue
+    const json: unknown = JSON.parse(readFileSync(path.join(folder.dir, "exam.json"), "utf8"))
+    if ((json as { visibility?: unknown } | null)?.visibility !== "public") {
+      throw new Error(`Static build sources contain exam ${folder.id}, which is not public: move it with pnpm exam:move ${folder.id} --private.`)
+    }
+  }
+}
+
+// What the private exams say, as parts to look for in the static build's sources: each long enough string of their JSON files and
+// each long enough line of their glossary. A private exam's text found in a source file is a leak, as a private reading's is.
+export function privateExamParts(root: string): string[] {
+  const parts: string[] = []
+  for (const folder of examFolders(root)) {
+    if (folder.where !== "private") continue
+    for (const file of filesUnder(folder.dir)) {
+      const text = readFileSync(file, "utf8")
+      if (file.endsWith(".json")) parts.push(...stringsIn(JSON.parse(text)).flatMap(checkedParts))
+      // A glossary line is `meaning: words`: the key is the file's own, so the words alone are what a copy would carry.
+      else parts.push(...checkedParts(text.split(/\r?\n/).map((line) => line.replace(/^\s*(?:-\s+)?[\w-]+:\s*/, "")).join("\n")))
+    }
+  }
+  return parts
+}
+
 async function checkStaticExams(root: string): Promise<void> {
   process.env.QUIZ_ROOT = root
   await assertPrivateReadingOutsideRepo(root)
+  assertNoPrivateExamInExams(root)
 
   // What the exams themselves say in public (a course's title, why one has no text): a captured page repeats its course's title
   // as a line, which is no leak, since the title is written in the exam.
-  const publicText = normalizeText(listExams(root).flatMap(({ id }) => {
+  const publicText = normalizeText(listExams(root, { publicOnly: true }).flatMap(({ id }) => {
     const exam = loadExam(root, id)
     // The exam's own official addresses are public too: a captured lesson can repeat a link to the exam guide on its own line.
     const addresses = [exam.meta.examPage, exam.meta.examGuide, exam.meta.learningPath, ...(exam.meta.links ?? []).map((link) => link.href)]
@@ -100,10 +129,12 @@ async function checkStaticExams(root: string): Promise<void> {
   const files = ["exams", "quiz", "pages-static"].flatMap((folder) => filesUnder(path.join(root, folder)))
   const storePath = normalizeText(privateReadingRoot())
   const captured = indexParts([...new Set(records.flatMap((record) => checkedParts(record.text)))].filter((part) => !publicText.includes(part)))
+  const examText = indexParts([...new Set(privateExamParts(root))].filter((part) => !publicText.includes(part)))
   for (const file of files) {
     const leak = leakIn(file, storePath, captured)
     if (leak === "path") throw new Error("Static build sources contain the private reading store path.")
     if (leak === "text") throw new Error("Static build sources contain text from the private reading store.")
+    if (examText.parts.length > 0 && leakIn(file, storePath, examText) === "text") throw new Error("Static build sources contain text from a private exam.")
   }
 }
 
