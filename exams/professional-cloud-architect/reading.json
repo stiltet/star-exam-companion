@@ -1,4 +1,5 @@
 {
+  "source": "google",
   "path": "https://www.skills.google/paths/12",
   "bundleBase": "https://storage.googleapis.com/cloud-training/cls-html5-courses",
   "courses": [

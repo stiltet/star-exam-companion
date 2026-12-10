@@ -192,7 +192,7 @@ account is the one you asked for", when another account is signed in, when the s
 unset: `READING_SITE` and `READING_FRAME_HOSTS` decide which hosts the signed-in session is sent to.
 
 **Reading your own progress (read-only).** `pnpm progress:fetch` reads the percent bar and done tick of every course and lab on the Google
-Skills learning path of every exam on the server, then opens each course's own page and reads every unit and the quiz in it (the `learningPath` address in each exam's `exam.json`), and writes one private JSON file
+Skills learning path of every exam on the server, then opens each course's own page and reads every unit and the quiz in it (the `certification.learningPath` address in each exam's `exam.json`), and writes one private JSON file
 per exam outside the repository, `<exam id>.json` in `PROGRESS_OUT_DIR` (default `star-exam-companion/progress` in your application-data
 folder): `{ "fetchedAt", "exam", "path", "account": "real", "activities": [ { "name", "kind": "course" | "lab", "percent", "done", "units": [ { "name", "kind", "done", "score" (a completed quiz only) } ] } ] }`.
 `pnpm progress:fetch <exam>` limits it to one exam; an exam whose `exam.json` names no learning path is skipped and named. It uses no AI
@@ -243,7 +243,7 @@ that way clears the way, and a lock left by a dead process is taken over. A lear
 
 To add a new exam, use the `/add-exam <exam name>` skill ([`skills/add-exam/SKILL.md`](skills/add-exam/SKILL.md)). It lists the
 exam's Google Skills learning path in Google's order with `pnpm reading:path <address>` (which prints the courses, or with
-`--json` the whole `courses.json`), creates the exam, runs the crawl for it, and then writes the glossary, voice scenes, study
+`--json` the whole `reading.json`), creates the exam, runs the crawl for it, and then writes the glossary, voice scenes, study
 topics and practice questions from official Google sources, one stage at a time, each ending with `node --test`. Anything with no
 official source is left out and named as unfinished, never invented.
 
@@ -624,7 +624,7 @@ Once, in the repository settings, set **Pages > Source** to **GitHub Actions**.
 - **A new exam:** it is a folder of data, with no code to change. Follow
   [Add an exam with a pull request](docs/exams.md#add-an-exam-with-a-pull-request), and
   read [`CONTRIBUTING.md`](CONTRIBUTING.md) first.
-- **Content corrections:** every glossary row names its source; point to the official page that
+- **Content corrections:** every glossary entry names its source; point to the official page that
   shows the correct wording.
 - **Security problems:** please do not open a public issue. Report them privately with GitHub's
   private vulnerability reporting: **Security** tab, then **Report a vulnerability**.

@@ -1,0 +1,35 @@
+[
+  {
+    "id": "1",
+    "title": "Fundamentals of gen AI",
+    "weight": 30,
+    "studySections": [
+      "fundamentals",
+      "ai-ml-fundamentals"
+    ]
+  },
+  {
+    "id": "2",
+    "title": "Google Cloud's gen AI offerings",
+    "weight": 35,
+    "studySections": [
+      "google-cloud-offerings"
+    ]
+  },
+  {
+    "id": "3",
+    "title": "Techniques to improve model output",
+    "weight": 20,
+    "studySections": [
+      "improve-output"
+    ]
+  },
+  {
+    "id": "4",
+    "title": "Business strategies",
+    "weight": 15,
+    "studySections": [
+      "business-strategies"
+    ]
+  }
+]

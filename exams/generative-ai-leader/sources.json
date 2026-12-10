@@ -1,0 +1,37 @@
+[
+  {
+    "id": "SG",
+    "title": "Google's study guide, with page",
+    "url": "https://services.google.com/fh/files/misc/generative_ai_leader_study_guide_english.pdf"
+  },
+  {
+    "id": "NLP page",
+    "title": "Google Cloud What is natural language processing?",
+    "url": "https://cloud.google.com/learn/what-is-natural-language-processing"
+  },
+  {
+    "id": "Course",
+    "title": "Google Skills Introduction to Image Generation",
+    "url": "https://www.skills.google/course_templates/541"
+  },
+  {
+    "id": "MLG",
+    "title": "Google's ML glossary, generative AI",
+    "url": "https://developers.google.com/machine-learning/glossary/generative"
+  },
+  {
+    "id": "EG",
+    "title": "Google's exam guide",
+    "url": "https://services.google.com/fh/files/misc/generative_ai_leader_exam_guide_english.pdf"
+  },
+  {
+    "id": "Product page",
+    "title": "Google Cloud Agent Platform and Gemini Enterprise for Customer Experience",
+    "url": "https://cloud.google.com/vertex-ai"
+  },
+  {
+    "id": "IAM security",
+    "title": "Google Cloud Use IAM securely",
+    "url": "https://docs.cloud.google.com/iam/docs/using-iam-securely"
+  }
+]

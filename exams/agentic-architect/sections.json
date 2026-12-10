@@ -1,0 +1,42 @@
+[
+  {
+    "id": "1",
+    "title": "Building agents using low-code tools",
+    "weight": 13,
+    "studySections": [
+      "low-code"
+    ]
+  },
+  {
+    "id": "2",
+    "title": "Using coding agents for application development",
+    "weight": 17,
+    "studySections": [
+      "coding-agents"
+    ]
+  },
+  {
+    "id": "3",
+    "title": "Developing custom agents",
+    "weight": 33,
+    "studySections": [
+      "custom-agents"
+    ]
+  },
+  {
+    "id": "4",
+    "title": "Evaluating and deploying agentic workflows",
+    "weight": 22,
+    "studySections": [
+      "evaluate-deploy"
+    ]
+  },
+  {
+    "id": "5",
+    "title": "Securing and governing agentic workflows",
+    "weight": 15,
+    "studySections": [
+      "security-governance"
+    ]
+  }
+]

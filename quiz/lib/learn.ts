@@ -46,10 +46,10 @@ export type RoundItem = {
   correctIndex: number
   constraint: string
   source: string
-  // Why the right answer is right: its glossary.md meaning, and that row's Source cell.
+  // Why the right answer is right: its glossary.yaml meaning, and that row's Source cell.
   why: string
   whySource: string
-  // Why each wrong option is wrong, in option order and without the correct one: the option's name and its own glossary.md meaning.
+  // Why each wrong option is wrong, in option order and without the correct one: the option's name and its own glossary.yaml meaning.
   // Absent on a copy saved before this was stored.
   wrong?: string[]
 }

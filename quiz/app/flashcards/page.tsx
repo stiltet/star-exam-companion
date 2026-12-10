@@ -7,7 +7,7 @@ import { applyNames, label } from "@/lib/sources"
 import { connection } from "next/server"
 import { STATIC_DEMO } from "@/lib/static-demo"
 
-// Rendered per request, so an edit to glossary.md shows without a rebuild. The online demo is
+// Rendered per request, so an edit to glossary.yaml shows without a rebuild. The online demo is
 // built once, as plain files, so it does not wait for a request.
 export default async function FlashcardsPage() {
   if (!STATIC_DEMO) await connection()

@@ -33,7 +33,7 @@ data-only **exam** under [`exams/`](exams/).
 
 ## Content rules
 
-- Every glossary row names an official Google source, and a changed row is checked against that page.
+- Every glossary entry names an official Google source, and a changed entry is checked against that page.
 - Never copy Google's course text, PDFs or logos. Write short summaries in your own words, with links.
 - Never put names, contact details, scores or other personal data in any file.
 

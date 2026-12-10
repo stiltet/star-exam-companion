@@ -13,7 +13,7 @@ function realItems() {
   return itemsFromGlossary(parsed.glossary, testExam.scenes)
 }
 
-test("every question carries why its answer is right, from glossary.md, with its source", () => {
+test("every question carries why its answer is right, from glossary.yaml, with its source", () => {
   for (const item of realItems()) {
     assert.ok(item.why.trim().length > 0, item.id)
     assert.ok(item.whySource.trim().length > 0, item.id)

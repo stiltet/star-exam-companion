@@ -1,4 +1,4 @@
-# Every term the Generative AI Leader exam guide names, as the glossary row's Term.
+# Every term the Generative AI Leader exam guide names, as the glossary entry's term.
 # quiz/lib/round.test.ts fails for any line here that no voice scene answers.
 # Rebuild this list whenever the exam guide changes.
 # Exam guide validated: 2026-09-30.
