@@ -42,7 +42,8 @@ async function waitForVoiceStored(page: Page) {
           const stored = new Set((await (await caches.open("quiz-voice")).keys()).map((request) => new URL(request.url).pathname))
           return paths.filter((path) => !stored.has(path)).length
         }, wanted),
-      { message: "every voice clip is stored on the device" },
+      // Storing every clip into a cold WebKit cache can take longer than the 15 s an ordinary expect waits; the test's own limit is 60 s.
+      { message: "every voice clip is stored on the device", timeout: 45_000 },
     )
     .toBe(0)
 }
