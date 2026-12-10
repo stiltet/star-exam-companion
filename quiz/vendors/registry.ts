@@ -29,7 +29,12 @@ export function checkReading(reading: unknown, id: string): void {
 // it. The page layout asks this for the exam being served, so an exam that names no vendor, or hosts its vendor refuses, is shown as
 // a named error instead of being read from.
 export function readingProblem(root: string = repoRoot(), id: string = examId(root)): string | null {
-  const file = path.join(examDir(root, id), "reading.json")
+  return readingFileProblem(examDir(root, id), id)
+}
+
+// The same answer for an exam folder wherever it is, public or private; exam:check asks it of every exam it checks.
+export function readingFileProblem(dir: string, id: string): string | null {
+  const file = path.join(dir, "reading.json")
   if (!existsSync(file)) return null
   try {
     checkReading(JSON.parse(readFileSync(file, "utf8")), id)

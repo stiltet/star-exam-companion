@@ -5,6 +5,7 @@
 import { repoRoot } from "../lib/exam.ts"
 import { checkExams } from "../lib/exam-check.ts"
 import { parseFlags } from "../lib/flags.ts"
+import { readingFileProblem } from "../vendors/registry.ts"
 
 try {
   const { words } = parseFlags(process.argv.slice(2), { values: [], switches: [] })
@@ -13,6 +14,9 @@ try {
   if (results.length === 0) console.log("No exam found.")
   let failed = 0
   for (const result of results) {
+    // The reading file is held to the rules of the vendor it names, which only the vendor knows.
+    const reading = readingFileProblem(result.dir, result.id)
+    if (reading !== null) result.problems.push(reading)
     if (result.problems.length === 0) {
       console.log(`${result.id} (${result.where}): ok, ${result.facts}`)
       continue
