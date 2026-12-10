@@ -22,7 +22,7 @@ export type Scene = {
   // The course that teaches this, when the exam has a courses list. Absent otherwise.
   course?: string
   correct: string
-  distractors: [string, string, string]
+  distractors: string[]
   scene: string
   constraint: string
   // Exam-guide section for a study-guide term the exam guide does not name.

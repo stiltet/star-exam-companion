@@ -23,7 +23,7 @@ test("practice keeps the last question and its choices, per filter", () => {
   assert.notEqual(practiceKey("all"), practiceKey("section=2"))
   const ids = ["a", "b", "c"]
   assert.deepEqual(practicePlace(ids, { id: "b", picked: { a: 1, b: 3 } }), { index: 1, picked: { a: 1, b: 3 } })
-  assert.deepEqual(practicePlace(ids, { id: "gone", picked: { gone: 1, a: 9, c: 0 } }), { index: 0, picked: { c: 0 } })
+  assert.deepEqual(practicePlace(ids, { id: "gone", picked: { gone: 1, a: 99, c: 0 } }), { index: 0, picked: { c: 0 } })
   assert.deepEqual(practicePlace(ids, null), { index: 0, picked: {} })
 })
 

@@ -47,11 +47,11 @@ for (const id of ids) {
     assert.equal(sections.reduce((total, section) => total + section.weight, 0), 100, `${id}/sections.json: weights must add up to 100`)
     assert.equal(new Set(sections.map((section) => section.id)).size, sections.length, `${id}/sections.json: a section number repeats`)
 
-    // Scenes: unique ids, three distractors, each term in the glossary, no scene names its answer.
+    // Scenes: unique ids, two to five distractors, each term in the glossary, no scene names its answer.
     const ids = exam.scenes.map((scene) => scene.id)
     assert.equal(new Set(ids).size, ids.length, `${id}/scenes.json: a scene id repeats`)
     for (const scene of exam.scenes) {
-      assert.equal(scene.distractors.length, 3, `${scene.id}: needs three distractors`)
+      assert.ok(scene.distractors.length >= 2 && scene.distractors.length <= 5, `${scene.id}: needs two to five distractors`)
       assert.ok(scene.scene.trim() && scene.constraint.trim(), `${scene.id}: needs a scene and a constraint`)
       const name = new RegExp(`\\b${scene.correct.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i")
       assert.equal(name.test(scene.scene) || name.test(scene.constraint), false, `${scene.id}: the scene names its own answer`)
