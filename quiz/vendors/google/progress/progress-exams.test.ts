@@ -23,10 +23,10 @@ test("every exam with a learning path is listed, in id order, and the others are
       mkdirSync(path.join(root, "exams", folder), { recursive: true })
       if (meta !== null) writeFileSync(path.join(root, "exams", folder, "exam.json"), typeof meta === "string" ? meta : JSON.stringify(meta))
     }
-    exam("beta-test", { id: "beta-test", title: "Beta exam", learningPath: "https://skills.example.test/paths/222" })
-    exam("alpha-test", { id: "alpha-test", title: "Alpha exam", learningPath: "https://skills.example.test/paths/111" })
+    exam("beta-test", { id: "beta-test", title: "Beta exam", certification: { learningPath: "https://skills.example.test/paths/222" } })
+    exam("alpha-test", { id: "alpha-test", title: "Alpha exam", certification: { learningPath: "https://skills.example.test/paths/111" } })
     exam("no-path", { id: "no-path", title: "No path" })
-    exam("wrong-id", { id: "other", title: "Wrong id", learningPath: "https://skills.example.test/paths/333" })
+    exam("wrong-id", { id: "other", title: "Wrong id", certification: { learningPath: "https://skills.example.test/paths/333" } })
     exam("broken", "{ not json")
     exam("no-file", null)
     writeFileSync(path.join(root, "exams", "README.md"), "not a folder")
@@ -40,4 +40,11 @@ test("every exam with a learning path is listed, in id order, and the others are
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
+})
+
+test("the exams the repo ships are listed with their learning paths, so a change of exam format cannot silently skip them", async () => {
+  const { testRoot } = await import("../../../lib/test-exam.ts")
+  const listed = progressExams(testRoot, "www.skills.google")
+  assert.deepEqual(listed.skipped, [])
+  assert.ok(listed.exams.length >= 3, "every shipped exam has a learning path")
 })

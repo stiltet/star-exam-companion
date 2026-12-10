@@ -30,7 +30,8 @@ export function progressExams(root: string, siteHost: string = skillsHost()): { 
     if (!entry.isDirectory()) continue
     try {
       const meta = JSON.parse(readFileSync(path.join(base, entry.name, "exam.json"), "utf8")) as Record<string, unknown>
-      const number = pathNumber(meta.learningPath, siteHost)
+      // The learning path is in the exam's certification block (format 2).
+      const number = pathNumber((meta.certification as { learningPath?: unknown } | undefined)?.learningPath, siteHost)
       if (meta.id !== entry.name || number === null) {
         skipped.push(entry.name)
         continue

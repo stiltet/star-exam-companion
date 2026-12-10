@@ -130,7 +130,7 @@ async function scratch(exams: Record<string, number | null> = { "alpha-test": 11
   for (const [id, number] of Object.entries(exams)) {
     await mkdir(path.join(base, "root", "exams", id), { recursive: true })
     const meta: Record<string, unknown> = { id, title: `Made-up ${id}` }
-    if (number !== null) meta.learningPath = `${siteUrl}/paths/${number}`
+    if (number !== null) meta.certification = { learningPath: `${siteUrl}/paths/${number}` }
     await writeFile(path.join(base, "root", "exams", id, "exam.json"), JSON.stringify(meta))
   }
   return {
