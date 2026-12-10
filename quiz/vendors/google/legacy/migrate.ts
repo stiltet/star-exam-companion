@@ -1,10 +1,10 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
+import { readFileSync } from "node:fs"
 import path from "node:path"
 import { stringify as stringifyYaml } from "yaml"
-import { SCHEMA_VERSION } from "./exam-schema.ts"
-import type { FileSet } from "./exam-v2.ts"
-import { parseSections } from "./learn.ts"
-import { SOURCE_URLS } from "./sources.ts"
+import { SCHEMA_VERSION } from "../../../lib/exam-schema.ts"
+import type { FileSet } from "../../../lib/exam-v2.ts"
+import { parseSections } from "../../../lib/learn.ts"
+import { SOURCE_URLS } from "../../../lib/sources.ts"
 
 // The migrator from exam format v1 (exam.json without schemaVersion, glossary.md, sections.md, courses.json) to v2. Every
 // migrator has a deep-equal test: the exam that v2 loads from the migrated files equals the exam v1 loaded. Version 1 exams are
@@ -130,25 +130,4 @@ export function migrateV1(dir: string, id: string): FileSet {
   }
   if (meta.reading) files["reading.json"] = { source: "google", ...(JSON.parse(read("courses.json")) as object) }
   return files
-}
-
-// Writes a file set into a folder: JSON with two-space indent and a final newline, the YAML and the text as they are.
-export function writeFileSet(files: FileSet, dir: string): void {
-  mkdirSync(dir, { recursive: true })
-  const put = (name: string, value: unknown) => writeFileSync(path.join(dir, name), typeof value === "string" ? value : `${JSON.stringify(value, null, 2)}\n`)
-  // exam.json last: it is the file that says the folder is format 2, so a write that stops half way leaves a folder a second run can still migrate.
-  for (const [name, value] of Object.entries(files)) if (name !== "exam.json") put(name, value)
-  if ("exam.json" in files) put("exam.json", files["exam.json"])
-}
-
-// True when the folder is in format v1: it has an exam.json that names no schemaVersion.
-export function isV1Folder(dir: string): boolean {
-  const file = path.join(dir, "exam.json")
-  if (!existsSync(file)) return false
-  try {
-    return (JSON.parse(readFileSync(file, "utf8")) as { schemaVersion?: unknown } | null)?.schemaVersion === undefined
-  } catch {
-    // A file that is not JSON is not a folder the migrator can read.
-    return false
-  }
 }

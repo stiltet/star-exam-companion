@@ -32,7 +32,7 @@ invented: content with no official source is left out and named in the exam's `h
 
 Every file is checked against a zod schema (`quiz/lib/exam-schema.ts`) when the exam loads, and an error names the file and the
 place, such as `Exam sample: study.json questions.0: correctIndex is past the last option`. An exam folder without a `schemaVersion`
-(format 1: `glossary.yaml`, `sections.json`, `reading.json`) still loads; `quiz/lib/exam-migrate.ts` turns one into the files above.
+(format 1: `glossary.md`, `sections.md`, `courses.json`) still loads; `quiz/vendors/google/legacy/migrate.ts` turns one into the files above.
 
 An exam that has an official course to read aloud has a `reading.json`:
 `{ source, path, bundleBase, courses: [{ id, template, title, provider?, folder?, format? }] }`. `path` is
@@ -63,8 +63,8 @@ opening one shows `why` and a link to the course on Google Skills. Say in `why` 
 
 `scenes.json` is a list. Each scene: `id` (unique), `correct` (a glossary term), `distractors`
 (three other glossary terms), `scene` (a short situation), `constraint` (the one fact that decides
-it) and optionally `guide` and `course`. The scene's section comes from the `Guide` column of the
-correct term's glossary row. A term whose row has "—" there needs `"guide": "3.1"` (its exam-guide
+it) and optionally `guide` and `course`. The scene's section comes from the `guides` list of the
+correct term's glossary entry. A term whose entry has `guides: []` needs `"guide": "3.1"` (its exam-guide
 section) on every scene that asks it, or the exam test fails with "its guide section is not in
 sections.json".
 
@@ -80,7 +80,7 @@ sections.json".
 
 ## The rules an exam follows
 
-- Every glossary entry names an official source, and a changed row is checked against that page.
+- Every glossary entry names an official source, and a changed entry is checked against that page.
 - A scene never names its own answer, and each answer is a glossary term.
 - Section weights add up to 100.
 - Google's course text, PDFs and logos are not copied in.
@@ -167,7 +167,7 @@ You need git and [Node 22](https://nodejs.org) with pnpm. No app code changes, o
 
 ### The checklist
 
-- [ ] Every glossary row has a source, an official Google page or document, and its meaning was
+- [ ] Every glossary entry has a source, an official Google page or document, and its meaning was
       checked against that page.
 - [ ] Scenes are decisions with one binding constraint. A scene never names its own answer, and the
       three wrong options are real terms from the glossary.
