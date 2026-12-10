@@ -3,7 +3,8 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from "node:
 import { tmpdir } from "node:os"
 import path from "node:path"
 import test from "node:test"
-import { crawlProfileFolder, insideCheckout, progressCardsWaitMs, progressOutFolder, progressPort, progressProfileFolder, wrongProfileReason } from "./progress-settings.ts"
+import { SITE_DEFAULT } from "../reading/site.ts"
+import { crawlProfileFolder, insideCheckout, progressCardsWaitMs, progressOutFolder, progressPort, progressProfileFolder, skillsHost, wrongProfileReason } from "./progress-settings.ts"
 
 // The settings progress-browser and progress-login use. The progress commands must never share a browser, a profile or a port with the reading crawl, which signs in with another account.
 
@@ -65,7 +66,15 @@ test("progress-browser guards against the crawl's real defaults: the folder name
   const crawl = readFileSync(new URL("../../../scripts/reading-browser.mts", import.meta.url), "utf8")
   assert.match(crawl, /return path\.join\(base, "star-exam-companion", "cft-profile"\)/)
   assert.match(crawl, /export const ENDPOINT = process\.env\.READING_CDP_URL \|\| "http:\/\/127\.0\.0\.1:9222"/)
-  assert.match(crawl, /export const SITE = process\.env\.READING_SITE \|\| "https:\/\/www\.skills\.google"/)
+  // The crawl and the progress browser take their default site from the same constant, so they cannot disagree.
+  assert.match(crawl, /export const SITE = process\.env\.READING_SITE \|\| SITE_DEFAULT/)
+  const site = process.env.READING_SITE
+  delete process.env.READING_SITE
+  try {
+    assert.equal(skillsHost(), new URL(SITE_DEFAULT).host)
+  } finally {
+    if (site !== undefined) process.env.READING_SITE = site
+  }
   assert.match(crawl, /if \(process\.env\.READING_PROFILE_DIR\) return process\.env\.READING_PROFILE_DIR/)
 })
 

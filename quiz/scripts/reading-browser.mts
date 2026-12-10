@@ -7,9 +7,10 @@ import { homedir } from "node:os"
 import path from "node:path"
 import { chromium, type Browser, type BrowserContext, type Page } from "@playwright/test"
 import { maskAddress, maskEmail } from "../lib/debug-log.ts"
+import { SITE_DEFAULT } from "../vendors/google/reading/site.ts"
 import { debug, log } from "./reading-log.mts"
 
-export const SITE = process.env.READING_SITE || "https://www.skills.google"
+export const SITE = process.env.READING_SITE || SITE_DEFAULT
 export const ENDPOINT = process.env.READING_CDP_URL || "http://127.0.0.1:9222"
 
 export function sleep(ms: number): Promise<void> {

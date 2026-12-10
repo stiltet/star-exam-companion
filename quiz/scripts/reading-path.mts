@@ -16,7 +16,7 @@ log("run.start", { input: input ?? "", json, debug: verbose })
 const address = input ? pathAddress(input, SITE) : null
 if (!address) {
   console.error("Usage: pnpm reading:path <learning-path address or number> [--json]")
-  console.error("  Example: pnpm reading:path https://www.skills.google/paths/4525")
+  console.error(`  Example: pnpm reading:path ${SITE}/paths/4525`)
   process.exit(2)
 }
 
