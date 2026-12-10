@@ -105,7 +105,7 @@ is always visible.
       each with `renamed: [{ from: Old, to: New }]`; set `validated` to the date checked. Example: its `glossary.yaml`. Every term in
       `terms.txt` needs an entry.
    4. **Voice scenes.** `scenes.json` gets scenes that each make one decision with one binding constraint: `id`, `correct` (a glossary
-      term), three `distractors` (other glossary terms), `scene`, `constraint`, optionally `guide` and `course`. A scene never names its own
+      term), two to five `distractors` (other glossary terms; three is usual), `scene`, `constraint`, optionally `guide` and `course`. A scene never names its own
       answer. Every term in `terms.txt` must be the correct answer of at least one scene, so write the scenes for the terms in order until
       none is left. Example: its `scenes.json`. The test `quiz/lib/round.test.ts` fails for each term no scene answers.
    5. **Study sections, topics and practice questions.** `study.json` gets one section per exam section with its weight, and for each

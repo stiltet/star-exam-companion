@@ -16,7 +16,7 @@ import type { ParseResult } from "./sources.ts"
 export { DEFAULT_EXAM } from "./scope.ts"
 
 
-// One voice scene: a decision with one right term and three wrong ones that sound plausible.
+// One voice scene: a decision with one right term and two to five wrong ones that sound plausible.
 export type Scene = {
   id: string
   // The course that teaches this, when the exam has a courses list. Absent otherwise.

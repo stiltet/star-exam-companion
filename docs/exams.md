@@ -26,7 +26,7 @@ invented: content with no official source is left out and named in the exam's `h
 | `sources.json` | The sources a glossary entry can cite: `[{ id, title, url, licence? }]`. An entry's `source` starts with one of these ids (`SG p.3` cites `SG`), or holds a link in parentheses. |
 | `glossary.yaml` | `validated` (the day the whole glossary was last read against its sources) and `entries`: one per term, `{ term, meaning, guides, source, examNames?, renamed? }`, each with its source: an official page or document. Never invent a definition. `renamed` lists `{ from, to }` pairs, so a renamed product's two entries point at each other. |
 | `terms.txt` | Every term the exam guide names, one per line. The validator checks each has a glossary entry and is the answer to a voice scene, even if it is listed in `notAsked`. |
-| `scenes.json` | The voice quiz's questions: `id`, `correct`, `distractors` (three), `scene`, `constraint`, and optionally `guide` and `course`. |
+| `scenes.json` | The voice quiz's questions: `id`, `correct`, `distractors` (two to five), `scene`, `constraint`, and optionally `guide` and `course`. |
 | `reading.json` | Only for an exam with a course to read aloud: `source` (the vendor module that reads it, which also checks that `path` and `bundleBase` are on its own hosts: an exam whose file it refuses is shown as a named error, and a `source` no vendor reads is refused the same way) and the learning path's courses for Read Aloud, below. |
 | `study.json` | `sections` (the Study pages: topics, study Q and A, official docs) and `questions` (the written practice questions). |
 
@@ -63,7 +63,7 @@ opening one shows `why` and a link to the course on Google Skills. Say in `why` 
 ### Shapes of the data files
 
 `scenes.json` is a list. Each scene: `id` (unique), `correct` (a glossary term), `distractors`
-(three other glossary terms), `scene` (a short situation), `constraint` (the one fact that decides
+(two to five other glossary terms), `scene` (a short situation), `constraint` (the one fact that decides
 it) and optionally `guide` and `course`. The scene's section comes from the `guides` list of the
 correct term's glossary entry. A term whose entry has `guides: []` needs `"guide": "3.1"` (its exam-guide
 section) on every scene that asks it, or the exam test fails with "its guide section is not in
@@ -210,7 +210,7 @@ You need git and [Node 22](https://nodejs.org) with pnpm. No app code changes, o
 - [ ] Every glossary entry has a source, an official Google page or document, and its meaning was
       checked against that page.
 - [ ] Scenes are decisions with one binding constraint. A scene never names its own answer, and the
-      three wrong options are real terms from the glossary.
+      two to five wrong options are real terms from the glossary.
 - [ ] `sections.json` weights add up to 100, and `terms.txt` lists every term the exam guide names.
 - [ ] No copied course text, PDFs or logos. Short summaries in your own words, with links.
 - [ ] `node --test` passes.
