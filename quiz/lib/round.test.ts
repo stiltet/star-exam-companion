@@ -5,8 +5,9 @@ import { isLearned, parseWeights, sectionCleared, voiceProgress, type ScoreLine 
 import { acceptBatch, answerAloud, discussText, localVoices, PAUSE_BEFORE_OPTIONS_MS, PAUSE_BETWEEN_OPTIONS_MS, questionClips } from "./score.ts"
 import { preferredName, applyNames, displayTerm, label, plainNames } from "./sources.ts"
 import { parseGlossary } from "../vendors/google/legacy/glossary-md.ts"
-import { itemsFromGlossary, takeRound } from "./round.ts"
-import { testBank, testExam } from "./test-exam.ts"
+import { itemsFromGlossary, takeRound, unaskedNames } from "./round.ts"
+import { listExams, loadExam } from "./exam.ts"
+import { testBank, testExam, testRoot } from "./test-exam.ts"
 
 const glossaryText = `
 | Term | Meaning | Guide | Source |
@@ -166,16 +167,26 @@ test("every glossary row is the answer to at least one voice scene", () => {
   assert.equal(parsed.ok, true)
   if (!parsed.ok) return
   const glossary = parsed.glossary
-  const answers = new Set(testExam.scenes.map((scene) => scene.correct.toLowerCase()))
-  const asked = (name: string) => {
-    if (answers.has(name.toLowerCase())) return true
-    const pair = glossary.renames.find((item) => [item.oldName, item.newName].some((other) => other.toLowerCase() === name.toLowerCase()))
-    return pair !== undefined && (answers.has(pair.oldName.toLowerCase()) || answers.has(pair.newName.toLowerCase()))
+  assert.deepEqual(unaskedNames(glossary.terms.map((term) => term.term), testExam.scenes, glossary.renames, NOT_ASKED), [])
+  assert.deepEqual(unaskedNames(testExam.terms, testExam.scenes, glossary.renames, NOT_ASKED), [])
+})
+
+// Rule 15 for every exam the repository ships, not only the one the other tests run on: a term of terms.txt that no scene asks is a gap.
+test("every term of every shipped exam is the answer to a voice scene, or says it is not asked", () => {
+  for (const { id } of listExams(testRoot)) {
+    const exam = loadExam(testRoot, id)
+    if (!exam.glossary.ok || exam.scenes.length === 0) continue
+    const glossary = exam.glossary.glossary
+    const notAsked = exam.meta.notAsked ?? []
+    assert.deepEqual(unaskedNames(exam.terms, exam.scenes, glossary.renames, notAsked), [], `${id}: terms.txt`)
+    assert.deepEqual(unaskedNames(glossary.terms.map((term) => term.term), exam.scenes, glossary.renames, notAsked), [], `${id}: glossary rows`)
   }
-  const missing = glossary.terms.map((term) => term.term).filter((name) => !NOT_ASKED.includes(name) && !asked(name))
-  assert.deepEqual(missing, [])
-  const examTerms = testExam.terms
-  assert.deepEqual(examTerms.filter((name) => !NOT_ASKED.includes(name) && !asked(name)), [])
+})
+
+test("a name no scene asks is found, through the other name of a renamed pair and without regard to case, and notAsked skips it the same way", () => {
+  const scenes = [{ correct: "New Name" }, { correct: "plain" }]
+  const renames = [{ oldName: "Old Name", newName: "New Name" }]
+  assert.deepEqual(unaskedNames(["Old Name", "NEW NAME", "Plain", "Other", "Beta"], scenes, renames, ["beta"]), ["Other"])
 })
 
 test("no voice scene names its own answer", () => {

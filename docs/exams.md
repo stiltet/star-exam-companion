@@ -32,8 +32,11 @@ invented: content with no official source is left out and named in the exam's `h
 
 Every file is checked against a zod schema (`quiz/lib/exam-schema.ts`) when the exam loads, and an error names the file and the
 place, such as `Exam sample: study.json questions.0: correctIndex is past the last option`. An exam folder without a `schemaVersion`
-(format 1: `glossary.md`, `sections.md`, `courses.json`) is refused until `pnpm exam:migrate [exam]` upgrades it in place to the files above;
-with no name it upgrades every format 1 exam in `exams/`.
+(format 1: `glossary.md`, `sections.md`, `courses.json`) is refused until `pnpm exam:migrate [exam]` upgrades it where it stands to the files above;
+with no name it upgrades every format 1 exam in `exams/`. The upgrade is one way: the format 1 files are removed once the new ones are written, so they come
+back only from git. It writes a licence on the sources only when `pnpm exam:migrate <exam> ... --licence="<text>"` gives one, and then only for the exams named (only the
+author knows what lets the text be published). The licence comes last, and a word after it is refused, so an unquoted licence is never read as exam names. A public exam needs a licence on every source, so `pnpm exam:check` names each source that lacks one, and the
+exam stays unfinished until it has one in `sources.json` or is kept private with `pnpm exam:move <exam> --private`.
 
 An exam that has an official course to read aloud has a `reading.json`:
 `{ source, path, bundleBase, courses: [{ id, template, title, provider?, folder?, format? }] }`. `path` is
@@ -103,7 +106,7 @@ A feature whose content the exam has not written still has its page, and the pag
 - Every glossary entry names an official source, and a changed entry is checked against that page.
 - A scene never names its own answer, and each answer is a glossary term.
 - Section weights add up to 100.
-- Google's course text, PDFs and logos are not copied in.
+- A vendor's course text, PDFs and logos are not copied in beyond what its licence and brand guidelines allow (the vendor's own page, `docs/vendors.md`, says which).
 
 ## Private exams
 
@@ -203,7 +206,7 @@ You need git and [Node 22](https://nodejs.org) with pnpm. No app code changes, o
 
 3. **Fill in the files**, from the table above. Start with `exam.json` (names, links, the exam's real
    length) and `sections.json` (the exam guide's sections and their weights). Then write the glossary,
-   the scenes and the study topics from Google's own exam guide and documentation. `id` in
+   the scenes and the study topics from the exam's own official sources (the kind `officialSources` in `exam.json` says counts as official). `id` in
    `exam.json` must be the folder name. If the exam has no official course to read aloud, delete
    `reading.json`.
 4. **Check it.** Install, then run the tests. The exam test names the file and row that breaks a rule:
@@ -235,8 +238,8 @@ You need git and [Node 22](https://nodejs.org) with pnpm. No app code changes, o
 
 ### The checklist
 
-- [ ] Every glossary entry has a source, an official Google page or document, and its meaning was
-      checked against that page.
+- [ ] Every glossary entry has a source listed in `sources.json`, an official source of this exam as `officialSources` defines it,
+      and its meaning was checked against that source.
 - [ ] Scenes are decisions with one binding constraint. A scene never names its own answer, and the
       two to five wrong options are real terms from the glossary.
 - [ ] `sections.json` weights add up to 100, and `terms.txt` lists every term the exam guide names.
@@ -249,4 +252,4 @@ have covered in `terms.txt`, set `homeNotice` and `notice` in `exam.json` to a p
 quiz shows `homeNotice` on Home and on the pages whose data is missing), and say the same in the pull request. Remove both
 when nothing is missing. Keep a pull request to one exam; split a large exam into one pull
 request per file group (for example glossary and scenes first, study data after). A maintainer reviews the
-content against Google's pages, and runs the full gate before merging.
+content against the sources the exam cites, and runs the full gate before merging.

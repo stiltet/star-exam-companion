@@ -7,7 +7,7 @@ import test, { type TestContext } from "node:test"
 import { loadPlay } from "./load.ts"
 import { listExams, loadExam } from "./exam.ts"
 import { checkExamFolder, checkExams, loaderProblems } from "./exam-check.ts"
-import { csvRows, importExam, newExam, parseCsv, parseMarkdown, type Basics } from "./exam-import.ts"
+import { csvLines, csvRows, importExam, newExam, parseCsv, parseMarkdown, type Basics } from "./exam-import.ts"
 import { sourceRuleProblems } from "./exam-move.ts"
 import { writeFileSet } from "./exam-v2.ts"
 import { plainFiles } from "./plain-exam-fixture.ts"
@@ -146,12 +146,58 @@ test("an import refuses a bad id, a missing file and a source the schema rejects
   assert.deepEqual(existsSync(path.join(store, "exams")) ? readdirSync(path.join(store, "exams")) : [], [])
 })
 
+test("an import never writes into or removes a folder that is already there, even one with no exam.json", async (t) => {
+  const { repo, store, write } = world(t)
+  const file = write("deck.csv", DECKS[0].csv)
+  for (const dir of [path.join(store, "exams", "old-format"), path.join(repo, "exams", "hand-made")]) {
+    mkdirSync(dir, { recursive: true })
+    writeFileSync(path.join(dir, "pack.json"), "{}")
+    const visibility = dir.startsWith(repo) ? "public" : "private"
+    const id = path.basename(dir)
+    await assert.rejects(importExam(repo, { basics: basics(id, "Maths", visibility), file, format: "csv", deck: deck("Maths", "CC BY 4.0") }), /already exists, so nothing was written/, id)
+    assert.deepEqual(readdirSync(dir), ["pack.json"], `${id} keeps its file`)
+    if (visibility === "private") {
+      await assert.rejects(newExam(repo, basics(id, "Maths")), /already exists, so nothing was written/, id)
+      assert.deepEqual(readdirSync(dir), ["pack.json"], `${id} keeps its file after exam:new`)
+    }
+  }
+})
+
+test("a message names the line of the file, also after a blank line or a line break inside a quoted cell", () => {
+  const text = 'term,meaning\n\nPrime,"two\nfactors"\n,Orphan\nSquare,\n'
+  assert.deepEqual(csvLines(text).map((row) => row.line), [1, 3, 5, 6])
+  assert.deepEqual(parseCsv(text).problems, ["row 5: the term is empty", 'row 6: "Square" has no meaning'])
+  assert.deepEqual(csvLines("a,b\r\n\r\nc,d\r\n").map((row) => row.line), [1, 3])
+  assert.match(parseCsv("\n\nname,text\nA,B\n").problems.join(), /row 3: the first row must name the columns/)
+  assert.throws(() => csvRows('term,meaning\nA,"open'), /starts on line 2 is never closed/)
+})
+
+test("text after a closing quote is refused rather than glued onto the cell, and spaces after it are fine", () => {
+  assert.throws(() => csvRows('term,meaning\n"a"b,c\n'), /Line 2: text follows a closing quote/)
+  assert.deepEqual(csvRows('term,meaning\n"a" ,c\n'), [["term", "meaning"], ["a", "c"]])
+})
+
+test("a deck far larger than any real one is refused before it is read", async (t) => {
+  const { repo, store, write } = world(t)
+  const big = write("big.csv", "term,meaning\n")
+  writeFileSync(big, Buffer.alloc(9 * 1024 * 1024, "a"))
+  await assert.rejects(importExam(repo, { basics: basics("deck-big", "Big"), file: big, format: "csv", deck: deck("Big") }), /over 8 MB/)
+  assert.equal(existsSync(store), false)
+  // A path that is not a plain file (a folder here; a pipe or a device reports no size) is never read.
+  await assert.rejects(importExam(repo, { basics: basics("deck-dir", "Dir"), file: path.dirname(big), format: "csv", deck: deck("Dir") }), /is not a plain file/)
+  assert.equal(existsSync(store), false)
+})
+
 test("exam:new makes an empty private exam that says it is unfinished and passes the check", async (t) => {
   const { repo, store } = world(t)
   const made = await newExam(repo, basics("blank-maths", "Maths"))
   assert.equal(made.dir, path.join(store, "exams", "blank-maths"))
   const exam = loadExam(repo, "blank-maths")
   assert.match(exam.meta.notice ?? "", /Unfinished/)
+  assert.match(exam.meta.homeNotice ?? "", /Unfinished/, "Home shows the unfinished line of a new exam")
+  assert.doesNotMatch(exam.meta.homeNotice ?? "", /pnpm|\.yaml/, "a learner is shown plain words, not a command")
+  assert.match(exam.meta.notice ?? "", /pnpm exam:import/, "exam:check says how to fix it")
+  assert.match(noticeFor("study", exam) ?? "", /Unfinished/)
   assert.deepEqual((await checkExams(repo, "blank-maths"))[0]?.problems, [])
   await assert.rejects(newExam(repo, basics("blank-maths", "Maths")), /already exists/)
   await assert.rejects(newExam(repo, basics("blank-history", "History", "public")), /starts private/)
@@ -243,6 +289,56 @@ test("exam:check says what is wrong with a missing file, bad JSON and the wrong 
   await assert.rejects(checkExams(repo, "nothing-here"), /There is no exam "nothing-here"/)
 })
 
+test("exam:check names a term of terms.txt that no voice scene asks, and an exam with no scenes yet is not held to it", async (t) => {
+  const { repo } = world(t)
+  const files = plainFiles("scene-maths", "Maths")
+  files["glossary.yaml"] = "entries:\n  - term: Alpha\n    meaning: The first.\n    source: N\n  - term: Beta\n    meaning: The second.\n    source: N\n  - term: Gamma\n    meaning: The third.\n    source: N\n"
+  files["terms.txt"] = "Alpha\nBeta\nGamma\n"
+  const dir = path.join(repo, "exams", "scene-maths")
+  writeFileSet(files, dir)
+  const noScenes = (await checkExamFolder({ id: "scene-maths", dir, where: "public" })).problems
+  assert.equal(noScenes.some((problem) => /voice scene/.test(problem)), false, "no scenes yet: nothing to cover")
+  files["scenes.json"] = [{ id: "first", correct: "Alpha", distractors: ["Beta", "Gamma"], scene: "A pupil needs the first thing.", constraint: "Nothing else will do." }]
+  writeFileSet(files, dir)
+  const problems = (await checkExamFolder({ id: "scene-maths", dir, where: "public" })).problems.filter((problem) => /voice scene/.test(problem))
+  assert.deepEqual(problems, [
+    'terms.txt: "Beta" is not the answer to any voice scene (add a scene for it, or list it in notAsked in exam.json)',
+    'terms.txt: "Gamma" is not the answer to any voice scene (add a scene for it, or list it in notAsked in exam.json)',
+  ])
+  files["exam.json"] = { ...(files["exam.json"] as object), notAsked: ["beta", "GAMMA"] }
+  writeFileSet(files, dir)
+  assert.equal((await checkExamFolder({ id: "scene-maths", dir, where: "public" })).problems.some((problem) => /voice scene/.test(problem)), false, "notAsked names the terms no scene asks, without regard to case")
+})
+
+test("exam:check treats a section called constructor or toString as unlisted, not as the object's own inherited property", async (t) => {
+  const { repo } = world(t)
+  const files = plainFiles("proto-maths", "Maths")
+  files["study.json"] = {
+    sections: [{ id: "constructor", title: "Odd", weight: 100, description: "Named like an inherited property.", topics: [] }],
+    questions: [{ id: "q1", sectionId: "toString", topicId: "t", question: "Q?", options: ["a", "b"], correctIndex: 0, explanation: "e", whyOthersWrong: ["w"], difficulty: "easy" }],
+  }
+  const dir = path.join(repo, "exams", "proto-maths")
+  writeFileSet(files, dir)
+  const text = (await checkExamFolder({ id: "proto-maths", dir, where: "public" })).problems.join("\n")
+  assert.match(text, /study\.json: section "constructor" is not listed in any section's studySections/)
+  assert.match(text, /question "q1" is in section "toString", which is not listed in sections\.json/)
+})
+
+test("a study section called __proto__ that sections.json lists is listed, not dropped by the assignment", async (t) => {
+  const { repo } = world(t)
+  const files = plainFiles("dunder-maths", "Maths")
+  files["sections.json"] = [{ id: "1", title: "One", studySections: ["__proto__"] }, { id: "2", title: "Two", studySections: [] }]
+  files["study.json"] = {
+    sections: [{ id: "__proto__", title: "Odd", weight: 100, description: "Named like the prototype.", topics: [] }],
+    questions: [{ id: "q1", sectionId: "__proto__", topicId: "t", question: "Q?", options: ["a", "b"], correctIndex: 0, explanation: "e", whyOthersWrong: ["w"], difficulty: "easy" }],
+  }
+  const dir = path.join(repo, "exams", "dunder-maths")
+  writeFileSet(files, dir)
+  const text = (await checkExamFolder({ id: "dunder-maths", dir, where: "public" })).problems.join("\n")
+  assert.doesNotMatch(text, /not listed/, "the listed section is not reported as unlisted")
+  assert.equal(Object.hasOwn(loadExam(repo, "dunder-maths").meta.sectionOf, "__proto__"), true)
+})
+
 test("exam:check with no name checks every exam, and an id in both roots is a problem", async (t) => {
   const { repo, store } = world(t)
   writeFileSet(plainFiles("one-maths", "Maths"), path.join(repo, "exams", "one-maths"))
@@ -256,6 +352,10 @@ test("exam:check with no name checks every exam, and an id in both roots is a pr
   assert.deepEqual(results[1]?.problems, [])
   writeFileSet(privateFiles, path.join(store, "exams", "one-maths"))
   assert.ok((await checkExams(repo)).some((result) => result.problems.some((problem) => /is in both exams\/ and the private store/.test(problem))))
+  const both = (await checkExams(repo)).flatMap((result) => result.problems).filter((problem) => /is in both/.test(problem))
+  assert.ok(both.length > 0)
+  assert.ok(both.every((problem) => !/exam:move/.test(problem)), "the message does not send the author to a command that cannot help")
+  assert.throws(() => loadExam(repo, "one-maths"), /keep the one you want and move the other out of the way by hand, either its exams\/<id> folder or its folder in the private store \(pnpm exam:move cannot choose between two copies\)/)
 })
 
 test("every exam the repository ships passes exam:check, public source rule included", async (t) => {

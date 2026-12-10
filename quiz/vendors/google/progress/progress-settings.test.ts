@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from "node:
 import { tmpdir } from "node:os"
 import path from "node:path"
 import test from "node:test"
+import { appDataFolder, privateStoreRoot } from "../../../lib/exam-roots.ts"
 import { SITE_DEFAULT } from "../reading/site.ts"
 import { crawlProfileFolder, insideCheckout, progressCardsWaitMs, progressOutFolder, progressPort, progressProfileFolder, skillsHost, wrongProfileReason } from "./progress-settings.ts"
 
@@ -64,7 +65,7 @@ test("progress-browser: the settings replace the defaults, and a shared profile 
 test("progress-browser guards against the crawl's real defaults: the folder name and the port are still the ones reading-browser uses", () => {
   // The guard copies two facts from the crawl's file. If the crawl changes either, this fails and the guard is updated with it.
   const crawl = readFileSync(new URL("../../../scripts/reading-browser.mts", import.meta.url), "utf8")
-  assert.match(crawl, /return path\.join\(base, "star-exam-companion", "cft-profile"\)/)
+  assert.match(crawl, /return path\.join\(appDataFolder\(\), "cft-profile"\)/)
   assert.match(crawl, /export const ENDPOINT = process\.env\.READING_CDP_URL \|\| "http:\/\/127\.0\.0\.1:9222"/)
   // The crawl and the progress browser take their default site from the same constant, so they cannot disagree.
   assert.match(crawl, /export const SITE = process\.env\.READING_SITE \|\| SITE_DEFAULT/)
@@ -129,5 +130,14 @@ test("a profile or output folder inside a repository checkout is refused, also t
 test("a malformed crawl address is a clear refusal, not a crash", async () => {
   await withEnv({ ...clean, READING_CDP_URL: "not a url" }, () => {
     assert.match(wrongProfileReason() ?? "", /READING_CDP_URL is not an address/)
+  })
+})
+
+test("the private store and both browser profiles sit in the one per-user data folder", async () => {
+  await withEnv({ ...clean, QUIZ_PRIVATE_DIR: undefined }, () => {
+    const base = appDataFolder()
+    assert.equal(privateStoreRoot(), path.join(base, "private-reading"))
+    assert.equal(progressProfileFolder(), path.join(base, "progress-profile"))
+    assert.equal(crawlProfileFolder(), path.join(base, "cft-profile"))
   })
 })

@@ -73,3 +73,14 @@ test("practice progress counts every question Practice asks, written ones includ
   assert.equal(progress.correct, 1)
   assert.equal(progress.sections.reduce((sum, section) => sum + section.total, 0), pool.length)
 })
+
+test("a study section named like an inherited object property is not read as an exam section", () => {
+  const first = testExam.study.questions[0]
+  assert.ok(first)
+  for (const name of ["constructor", "toString", "__proto__"]) {
+    const bank = { questions: [{ ...first, sectionId: name }], sectionOf: { ...testBank.sectionOf } }
+    assert.equal(writtenPool(bank)[0]?.section, 0, `${name}: not in sectionOf, so it counts in no exam section`)
+    const asked = quizQuestions(glossary, items, bank).find((question) => question.id === first.id)
+    assert.equal(asked?.sectionId, name, `${name}: keeps its own section id`)
+  }
+})

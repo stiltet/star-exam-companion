@@ -3,7 +3,14 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import test from "node:test"
+// These tests list the exams of a scratch repository: the machine's own private exams must not be among them.
+import { emptyPrivateStore } from "../../../lib/empty-private-store.ts"
+import { privateStoreRoot } from "../../../lib/exam-roots.ts"
 import { pathNumber, progressExams } from "./progress-exams.ts"
+
+test("this file lists exams against an empty private store of its own", () => {
+  assert.equal(privateStoreRoot(), emptyPrivateStore)
+})
 
 const HOST = "skills.example.test"
 

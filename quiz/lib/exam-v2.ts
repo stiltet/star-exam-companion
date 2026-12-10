@@ -32,9 +32,9 @@ function check<T>(file: string, schema: ZodType<T>, value: unknown, id: string):
   throw new Error(`Exam ${id}: ${describeIssues(file, result.error).join("; ")}`)
 }
 
-// A link in parentheses wins; otherwise the first word of the source, without a page, names an entry of sources.json.
+// An https link in parentheses wins (sources.json takes https only, so an inline http link is not an address either); otherwise the first word of the source, without a page, names an entry of sources.json.
 export function sourceUrlFrom(source: string, sources: SourcesJson): string {
-  const link = source.match(/\((https?:\/\/[^)]+)\)/)
+  const link = source.match(/\((https:\/\/[^)]+)\)/)
   if (link?.[1]) return link[1]
   const key = (source.split(",")[0]?.trim() ?? "").replace(/\s+p\..*$/, "")
   return sources.find((entry) => entry.id === key)?.url ?? ""
@@ -63,7 +63,8 @@ export function examFromFiles(files: FileSet, id: string, dir: string): Exam {
   if (weighted !== 0 && Math.abs(total - 100) > 0.001) throw new Error(`Exam ${id}: sections.json: the weights add up to ${total}, not 100`)
   const sections: ExamSection[] = sectionsJson.map((section) => ({ id: Number(section.id), title: section.title, weight: section.weight ?? 100 / sectionsJson.length }))
   const sectionOf: Record<string, string> = {}
-  for (const section of sectionsJson) for (const studyId of section.studySections) sectionOf[studyId] = section.id
+  // Defined, not assigned: assigning to a study section called __proto__ would change the object's prototype and drop the entry.
+  for (const section of sectionsJson) for (const studyId of section.studySections) Object.defineProperty(sectionOf, studyId, { value: section.id, enumerable: true, writable: true, configurable: true })
 
   const cert = json.certification
   const meta: ExamMeta = {

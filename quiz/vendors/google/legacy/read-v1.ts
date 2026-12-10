@@ -74,8 +74,8 @@ export function readExamV1(dir: string, id: string): Exam {
   if (!study || !Array.isArray(study.sections) || !Array.isArray(study.questions)) {
     throw new Error(`Exam ${id}: study.json needs sections and questions`)
   }
-  const courses = meta.reading ? coursesFrom(readJson(dir, "courses.json"), id) : []
-  const noReading = meta.reading ? noReadingFrom(readJson(dir, "courses.json"), id) : []
+  const courses = meta.reading ? coursesFrom(readJson(dir, "courses.json"), id, "courses.json") : []
+  const noReading = meta.reading ? noReadingFrom(readJson(dir, "courses.json"), id, "courses.json") : []
   const terms = readText(dir, "terms.txt")
     .split("\n")
     .map((line) => line.trim())

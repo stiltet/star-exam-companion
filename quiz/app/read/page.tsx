@@ -6,7 +6,7 @@ import { Heading } from "@/components/atoms/heading"
 import { CourseCard } from "@/components/reading-progress"
 import { FinishReadingNote } from "@/components/finish-reading-note"
 import { courseBundle } from "@/lib/reading-provider"
-import { brandingFor } from "@/vendors/registry-data"
+import { brandingFor, GENERIC_BRANDING } from "@/vendors/registry-data"
 import { readingCompletion } from "@/lib/reading-completion"
 import { activeExam } from "@/lib/exam"
 
@@ -17,6 +17,8 @@ export default async function ReadPage() {
   // kept a day on the Mac; a course Google does not send just shows without its total.
   const exam = activeExam()
   const { learningSite } = brandingFor(exam.meta.vendor)
+  // A vendor names its learning site; an exam with none says the path is linked, rather than "on the official course".
+  const vendorNamesSite = learningSite !== GENERIC_BRANDING.learningSite
   const courses = exam.courses
   const loaded = await Promise.all(courses.map((course) => courseBundle(course)))
   const completion = readingCompletion(exam, loaded)
@@ -27,7 +29,7 @@ export default async function ReadPage() {
         <Heading variant="page" placement="sr-only">Read Aloud</Heading>
         {!exam.meta.reading && (
           <>
-            <Text variant="muted" placement="mb-6">Read Aloud has no course for {exam.meta.title} yet: this exam has no readable course text in the quiz.{exam.meta.learningPath ? ` The official learning path is on ${learningSite}.` : ""}</Text>
+            <Text variant="muted" placement="mb-6">Read Aloud has no course for {exam.meta.title} yet: this exam has no readable course text in the quiz.{exam.meta.learningPath ? (vendorNamesSite ? ` The official learning path is on ${learningSite}.` : " The official learning path is linked below.") : ""}</Text>
             {exam.meta.learningPath && <ActionLink variant="filled" href={exam.meta.learningPath} newTab>OFFICIAL LEARNING PATH</ActionLink>}
           </>
         )}

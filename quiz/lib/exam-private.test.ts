@@ -1,17 +1,18 @@
 import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
 import { spawnSync } from "node:child_process"
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs"
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import test, { type TestContext } from "node:test"
 import { progressExams } from "../vendors/google/progress/progress-exams.ts"
+import { insideCheckout } from "../vendors/google/progress/progress-settings.ts"
 import { assertNoPrivateExamInExams, privateExamParts } from "./check-static-exams.ts"
 import { checkedParts, indexParts, leakIn } from "./check-static-exams.ts"
 import { migrateExams } from "../vendors/registry.ts"
 import { examDir, listExams, loadExam, publicAchievements } from "./exam.ts"
 import { moveExam, sourceRuleProblems } from "./exam-move.ts"
-import { examFolders, privateExamsProblem } from "./exam-roots.ts"
+import { examFolders, physicalPath, privateExamsProblem } from "./exam-roots.ts"
 import { allPrivateReadings } from "./private-reading.ts"
 import { postScores } from "./scores-route.ts"
 import { testRoot } from "./test-exam.ts"
@@ -124,6 +125,49 @@ test("a private store inside the repository, a relative one, and the static demo
   assert.deepEqual(listExams(repo), [])
 })
 
+test("a relative link that points nowhere is read from where its folder really is, so a store behind it is found inside the repository", (t) => {
+  const { scratch, repo } = world(t)
+  // <scratch>/data/link is a link to the real folder <repo>/inner, and <repo>/inner/dangling points at ../gitdir, which is <repo>/gitdir.
+  // Read from the name it was reached by, the link would lead to <scratch>/data/gitdir, outside the repository.
+  mkdirSync(path.join(repo, "inner"), { recursive: true })
+  mkdirSync(path.join(scratch, "data"), { recursive: true })
+  symlinkSync(path.join(repo, "inner"), path.join(scratch, "data", "link"))
+  symlinkSync("../gitdir", path.join(repo, "inner", "dangling"))
+  const store = path.join(scratch, "data", "link", "dangling", "store")
+  assert.equal(physicalPath(store), path.join(realpathSync(repo), "gitdir", "store"))
+  process.env.QUIZ_PRIVATE_DIR = store
+  assert.match(privateExamsProblem(repo) ?? "", /outside the repository/)
+  assert.equal(insideCheckout(store), false, "the repository here has no .git, so only the store check above applies")
+  mkdirSync(path.join(repo, ".git"))
+  assert.equal(insideCheckout(store), true)
+})
+
+test("links add up across a whole path: one chain whose target runs through another is refused when together they pass twenty", (t) => {
+  const { scratch } = world(t)
+  const chain = (prefix: string, count: number, end: string) => {
+    for (let index = 0; index < count; index += 1) symlinkSync(index === count - 1 ? end : path.join(scratch, `${prefix}${index + 1}`), path.join(scratch, `${prefix}${index}`))
+    return path.join(scratch, `${prefix}0`)
+  }
+  // b0 .. b11 lead to a folder that does not exist; a0 .. a11 lead into b0. Each chain alone is twelve links, together twenty-four.
+  const second = chain("b", 12, path.join(scratch, "nowhere"))
+  const first = chain("a", 12, path.join(second, "inside"))
+  assert.throws(() => physicalPath(path.join(first, "deeper")), /more than 20 links/)
+  assert.doesNotThrow(() => physicalPath(second), "twelve links on their own are resolved")
+})
+
+test("a path through more than twenty links is refused, never treated as being where its last name says", (t) => {
+  const { scratch, repo } = world(t)
+  mkdirSync(path.join(repo, ".git"), { recursive: true })
+  // l0 -> l1 -> ... -> l21 -> <repo>/inside, where l21 points at a folder that does not exist yet.
+  const links = Array.from({ length: 22 }, (_, index) => path.join(scratch, `l${index}`))
+  links.forEach((link, index) => symlinkSync(index === links.length - 1 ? path.join(repo, "inside") : links[index + 1] as string, link))
+  assert.throws(() => physicalPath(links[0] as string), /more than 20 links/)
+  process.env.QUIZ_PRIVATE_DIR = links[0] as string
+  assert.match(privateExamsProblem(repo) ?? "", /more than 20 links/)
+  assert.deepEqual(listExams(repo), [])
+  assert.equal(insideCheckout(links[0] as string), true, "a folder whose place cannot be told is refused")
+})
+
 test("the static build's check refuses a private exam in exams/ and finds private exam text in a source file", (t) => {
   const { scratch, repo, put } = world(t)
   const long = "A private definition long enough to be compared against the static build's source files."
@@ -139,6 +183,22 @@ test("the static build's check refuses a private exam in exams/ and finds privat
   writeFileSync(clean, "nothing of the private exam is here")
   assert.equal(leakIn(clean, "/nowhere", indexParts(parts)), null)
   assert.ok(checkedParts(long).length > 0)
+})
+
+test("exam:move refuses an exam folder that holds a link, in either direction, and leaves the exam where it was", async (t) => {
+  const { scratch, repo, store, put } = world(t)
+  put("public", "open-maths", "Maths")
+  const outside = path.join(scratch, "outside.txt")
+  writeFileSync(outside, "text outside the exam folder")
+  symlinkSync(outside, path.join(repo, "exams", "open-maths", "linked.txt"))
+  await assert.rejects(() => moveExam(repo, "open-maths", "private"), /must not contain linked files|holds a link[\s\S]*never links/)
+  assert.equal(existsSync(path.join(repo, "exams", "open-maths", "exam.json")), true, "still in exams/")
+  assert.equal(existsSync(path.join(store, "exams", "open-maths")), false, "nothing was left in the store")
+  put("private", "own-history", "History")
+  symlinkSync(outside, path.join(store, "exams", "own-history", "linked.txt"))
+  await assert.rejects(() => moveExam(repo, "own-history", "public"), /must not contain linked files|holds a link/)
+  assert.equal(existsSync(path.join(store, "exams", "own-history", "exam.json")), true, "still private")
+  assert.equal(existsSync(path.join(repo, "exams", "own-history")), false, "nothing was left in exams/")
 })
 
 test("exam:move makes an exam private and back, rewriting its visibility, and the public move runs the source rule first", async (t) => {

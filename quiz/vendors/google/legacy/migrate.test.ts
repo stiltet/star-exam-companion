@@ -8,6 +8,7 @@ import { SCHEMA_VERSION } from "../../../lib/exam-schema.ts"
 import { examFromFiles, isV1Folder, readExamV2, writeFileSet, type FileSet } from "../../../lib/exam-v2.ts"
 import { listExams, loadExam } from "../../../lib/exam.ts"
 import { testRoot } from "../../../lib/test-exam.ts"
+import { sourceRuleProblems } from "../../../lib/exam-move.ts"
 import { migrateExams, migrateInPlace, migrateV1 } from "./migrate.ts"
 import { readExamV1 } from "./read-v1.ts"
 
@@ -185,43 +186,6 @@ test("a v2 exam with no weights splits the exam equally, and a missing file is n
   assert.equal(readFileSync(path.join(dir, "terms.txt"), "utf8"), files["terms.txt"])
 })
 
-test("a v2 exam is refused when its section weights do not add up to 100, two section ids are the same number, or an explanation count does not match the wrong options", () => {
-  const files = v2Files("rules")
-  const id = "rules-src"
-  const bad = (change: (copy: FileSet) => void) => {
-    const copy = structuredClone(files)
-    change(copy)
-    return () => examFromFiles(copy, id, scratch)
-  }
-  assert.doesNotThrow(bad(() => undefined))
-  assert.throws(bad((copy) => { for (const section of copy["sections.json"] as { weight?: number }[]) section.weight = 30 }), /sections\.json: the weights add up to 60, not 100/)
-  assert.throws(bad((copy) => { (copy["sections.json"] as { id: string }[])[0]!.id = "01" }), /sections\.json 0\.id/)
-  assert.throws(bad((copy) => { ((copy["study.json"] as { questions: { whyOthersWrong: string[] }[] }).questions[0] as { whyOthersWrong: string[] }).whyOthersWrong = [] }), /study\.json questions\.0: whyOthersWrong must explain each wrong option once/)
-})
-
-test("a migration that stops half way leaves no exam.json, so the folder is still format 1 and can be migrated again", () => {
-  const files = v2Files("halfway")
-  const dir = path.join(scratch, "halfway-root", "exams", "halfway-src")
-  // A folder where terms.txt must go makes the write stop after the files before it.
-  mkdirSync(path.join(dir, "terms.txt"), { recursive: true })
-  assert.throws(() => writeFileSet(files, dir))
-  assert.equal(existsSync(path.join(dir, "exam.json")), false)
-})
-
-test("a v2 exam is listed only under the folder its exam.json names, and a private exam inside exams/ is neither listed nor loaded", () => {
-  const files = v2Files("listed")
-  const root = path.join(scratch, "listed-root")
-  writeFileSet(files, path.join(root, "exams", "listed-src"))
-  writeFileSet(files, path.join(root, "exams", "other-folder"))
-  const priv = structuredClone(files)
-  ;(priv["exam.json"] as Record<string, unknown>).id = "private-src"
-  ;(priv["exam.json"] as Record<string, unknown>).visibility = "private"
-  writeFileSet(priv, path.join(root, "exams", "private-src"))
-  assert.deepEqual(listExams(root).map((exam) => exam.id), ["listed-src"])
-  assert.throws(() => loadExam(root, "other-folder"), /exam\.json id is "listed-src", the folder is "other-folder"/)
-  assert.throws(() => loadExam(root, "private-src"), /private/)
-})
-
 for (const [id, reading] of [["sample-one", true], ["sample-two", false]] as const) {
   test(`${id}: the loader refuses a format 1 folder and names the command, and the command upgrades it in place`, () => {
     const root = sampleV1(`${id}-upgrade`, { reading })
@@ -252,7 +216,7 @@ test("an upgrade whose result does not read as a format 2 exam leaves the folder
   const root = sampleV1("sample-unread", { reading: false })
   const dir = path.join(root, "exams", "sample-unread")
   const before = readdirSync(dir).sort()
-  assert.throws(() => migrateInPlace(dir, "sample-unread", (staged) => writeFileSync(path.join(staged, "exam.json"), "{ not json")))
+  assert.throws(() => migrateInPlace(dir, "sample-unread", undefined, (staged) => writeFileSync(path.join(staged, "exam.json"), "{ not json")))
   assert.equal(isV1Folder(dir), true)
   assert.deepEqual(readdirSync(dir).sort(), before)
   assert.deepEqual(readdirSync(path.join(root, "exams")), ["sample-unread"])
@@ -272,7 +236,7 @@ test("exam:migrate upgrades the exams named, or every format 1 exam when none is
   const outside = sampleV1("sample-outside", { reading: false })
   cpSync(path.join(outside, "exams", "sample-outside"), path.join(first, "stray"), { recursive: true })
   for (const name of ["../stray", "..", "/tmp", "Sample", "a/b"]) {
-    assert.throws(() => migrateExams(first, [name]), /is not an exam name/, name)
+    assert.throws(() => migrateExams(first, [name]), /is not an exam id/, name)
   }
   assert.equal(isV1Folder(path.join(first, "stray")), true, "a refused name changed nothing")
 })
@@ -282,7 +246,7 @@ test("exam:migrate refuses an option it does not know, and upgrades nothing", ()
   const dir = path.join(root, "exams", "sample-flag")
   const run = spawnSync(process.execPath, [path.join(testRoot, "quiz/scripts/exam-migrate.mts"), "--bogus"], { encoding: "utf8", env: { ...process.env, QUIZ_ROOT: root } })
   assert.equal(run.status, 1, run.stdout)
-  assert.match(run.stderr, /not an option exam:migrate knows/)
+  assert.match(run.stderr, /--bogus is not an option of exam:migrate/)
   assert.equal(isV1Folder(dir), true)
 })
 
@@ -308,4 +272,88 @@ test("an upgrade never deletes a folder that already carries its staging name", 
   assert.equal(readFileSync(path.join(`${dir}.migrating`, "keep.txt"), "utf8"), "someone else's data")
   assert.equal(isV1Folder(dir), false)
   assert.deepEqual(readdirSync(path.join(root, "exams")).sort(), ["sample-staged", "sample-staged.migrating"])
+})
+
+test("exam:migrate with a licence refuses an exam that does not exist before it changes any exam, so no exam is stamped by a command that names a missing one", () => {
+  const root = sampleV1("sample-stamp", { reading: false })
+  const dir = path.join(root, "exams", "sample-stamp")
+  // An exam name that does not exist stops the whole command before anything is written, whatever put it there (a typo, say).
+  assert.throws(() => migrateExams(root, ["sample-stamp", "work"], "Own"), /Exam work has no folder/)
+  assert.equal(isV1Folder(dir), true, "the exam that was named first is still in format 1")
+  assert.equal(existsSync(path.join(dir, "glossary.md")), true)
+  assert.equal(existsSync(path.join(dir, "sources.json")), false, "no licence was written on it")
+})
+
+test("a migration that stops half way leaves a format 1 folder, and the second run finishes it", () => {
+  const root = sampleV1("sample-half", { reading: false })
+  const dir = path.join(root, "exams", "sample-half")
+  // A folder where scenes.json should be makes that write fail after some files are down and before exam.json.
+  const blocker = path.join(dir, "scenes.json")
+  const kept = readFileSync(blocker, "utf8")
+  rmSync(blocker)
+  mkdirSync(blocker)
+  assert.throws(() => migrateInPlace(dir, "sample-half"))
+  assert.equal(isV1Folder(dir), true, "exam.json still says format 1, so the folder is not stranded")
+  assert.equal(existsSync(path.join(dir, "glossary.md")), true, "the format 1 inputs are still there")
+  rmSync(blocker, { recursive: true })
+  writeFileSync(blocker, kept)
+  assert.deepEqual(migrateExams(root, ["sample-half"]), [{ id: "sample-half", migrated: true }])
+  assert.equal(isV1Folder(dir), false)
+  assert.equal(existsSync(path.join(dir, "glossary.md")), false)
+  assert.ok(loadExam(root, "sample-half").glossary.ok)
+})
+
+test("a migrated source carries no licence unless the author names one, and the source rule says so until then", () => {
+  const root = sampleV1("sample-licence", { reading: false })
+  const dir = path.join(root, "exams", "sample-licence")
+  const bare = migrateV1(dir, "sample-licence")["sources.json"] as { id: string; licence?: string }[]
+  assert.ok(bare.length > 0)
+  assert.ok(bare.every((source) => source.licence === undefined), "the migrator claims nothing about what lets a source be published")
+  assert.equal(sourceRuleProblems(bare as never).length, bare.length, "every source is named by the source rule")
+  const named = migrateV1(dir, "sample-licence", "CC BY 4.0")["sources.json"] as { id: string; licence?: string }[]
+  assert.ok(named.every((source) => source.licence === "CC BY 4.0"))
+  assert.deepEqual(sourceRuleProblems(named as never), [])
+})
+
+test("a source named like an inherited property is not taken for a listed one, and an http source link is refused with the row named", () => {
+  const root = sampleV1("sample-proto", { reading: false })
+  const dir = path.join(root, "exams", "sample-proto")
+  const markdown = readFileSync(path.join(dir, "glossary.md"), "utf8")
+  const withRow = (row: string) => markdown.replace("| Delta | The fourth thing | 2.1 | SG p.5–6 |", `| Delta | The fourth thing | 2.1 | SG p.5–6 |\n${row}`)
+  writeFileSync(path.join(dir, "glossary.md"), withRow("| Epsilon | The fifth thing | 2.2 | constructor |"))
+  const sources = migrateV1(dir, "sample-proto")["sources.json"] as { id: string; url: unknown }[]
+  assert.ok(sources.every((source) => typeof source.url === "string"), "no source takes an inherited function for its address")
+  assert.ok(sources.every((source) => source.id !== "constructor"))
+  writeFileSync(path.join(dir, "glossary.md"), withRow("| Zeta | The sixth thing | 2.3 | (http://example.com/zeta) |"))
+  assert.throws(() => migrateV1(dir, "sample-proto"), /row "Zeta": the source link is http/)
+  writeFileSync(path.join(dir, "glossary.md"), withRow("| Eta | The seventh thing | 2.4 | (HTTP://example.com/eta) |"))
+  assert.throws(() => migrateV1(dir, "sample-proto"), /row "Eta": the source link is http/, "the scheme is read in any case")
+})
+
+test("exam:migrate takes exam ids, never a path out of exams/", () => {
+  const root = sampleV1("sample-id", { reading: false })
+  for (const bad of ["../sample-id", "/tmp", "Sample", "a/b"]) assert.throws(() => migrateExams(root, [bad]), /is not an exam id/, bad)
+})
+
+test("a source row with an upper case https link keeps its source key, because the format 2 reader reads only a lower case https link", () => {
+  const root = sampleV1("sample-upper", { reading: false })
+  const dir = path.join(root, "exams", "sample-upper")
+  const markdown = readFileSync(path.join(dir, "glossary.md"), "utf8")
+  writeFileSync(path.join(dir, "glossary.md"), markdown.replace(/\| SG p\.([^|]+)\|/g, "| SG p.$1(HTTPS://example.com/x) |"))
+  const sources = migrateV1(dir, "sample-upper")["sources.json"] as { id: string }[]
+  assert.ok(sources.some((source) => source.id === "SG"), "SG is still written to sources.json, where the reader looks it up")
+})
+
+test("a v2 exam is refused when its section weights do not add up to 100, two section ids are the same number, or an explanation count does not match the wrong options", () => {
+  const files = v2Files("rules")
+  const id = "rules-src"
+  const bad = (change: (copy: FileSet) => void) => {
+    const copy = structuredClone(files)
+    change(copy)
+    return () => examFromFiles(copy, id, scratch)
+  }
+  assert.doesNotThrow(bad(() => undefined))
+  assert.throws(bad((copy) => { for (const section of copy["sections.json"] as { weight?: number }[]) section.weight = 30 }), /sections\.json: the weights add up to 60, not 100/)
+  assert.throws(bad((copy) => { (copy["sections.json"] as { id: string }[])[0]!.id = "01" }), /sections\.json 0\.id/)
+  assert.throws(bad((copy) => { ((copy["study.json"] as { questions: { whyOthersWrong: string[] }[] }).questions[0] as { whyOthersWrong: string[] }).whyOthersWrong = [] }), /study\.json questions\.0: whyOthersWrong must explain each wrong option once/)
 })
