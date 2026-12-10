@@ -18,7 +18,7 @@ export type Glossary = {
 
 export type ParseResult = { ok: true; glossary: Glossary } | { ok: false; row: string; error: string }
 
-const SOURCE_URLS: Record<string, string> = {
+export const SOURCE_URLS: Record<string, string> = {
   SG: "https://services.google.com/fh/files/misc/generative_ai_leader_study_guide_english.pdf",
   EG: "https://services.google.com/fh/files/misc/generative_ai_leader_exam_guide_english.pdf",
   MLG: "https://developers.google.com/machine-learning/glossary/generative",
