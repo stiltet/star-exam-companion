@@ -1,4 +1,5 @@
 import assert from "node:assert/strict"
+import { spawnSync } from "node:child_process"
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
@@ -263,4 +264,13 @@ test("exam:migrate upgrades the exams named, or every format 1 exam when none is
     assert.throws(() => migrateExams(first, [name]), /is not an exam name/, name)
   }
   assert.equal(isV1Folder(path.join(first, "stray")), true, "a refused name changed nothing")
+})
+
+test("exam:migrate refuses an option it does not know, and upgrades nothing", () => {
+  const root = sampleV1("sample-flag", { reading: false })
+  const dir = path.join(root, "exams", "sample-flag")
+  const run = spawnSync(process.execPath, [path.join(testRoot, "quiz/scripts/exam-migrate.mts"), "--bogus"], { encoding: "utf8", env: { ...process.env, QUIZ_ROOT: root } })
+  assert.equal(run.status, 1, run.stdout)
+  assert.match(run.stderr, /not an option exam:migrate knows/)
+  assert.equal(isV1Folder(dir), true)
 })
