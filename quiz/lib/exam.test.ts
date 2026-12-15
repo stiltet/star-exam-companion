@@ -283,3 +283,14 @@ test("a chosen exam whose reading.json no longer loads is refused by name too, n
     }
   }
 })
+
+test("an exam's vendor reaches the loaded exam when its exam.json names one, and is absent when it names none", () => {
+  for (const id of ids) {
+    const named = JSON.parse(readFileSync(path.join(examDir(testRoot, id), "exam.json"), "utf8")).vendor
+    assert.equal(loadExam(testRoot, id).meta.vendor, named, `${id}: meta.vendor is not the vendor its exam.json names`)
+  }
+  const renamed = examWith((files) => { files.meta.vendor = "sample-vendor" })
+  assert.equal(loadExam(renamed, "agentic-architect").meta.vendor, "sample-vendor")
+  const unnamed = examWith((files) => { delete files.meta.vendor })
+  assert.equal(loadExam(unnamed, "agentic-architect").meta.vendor, undefined)
+})

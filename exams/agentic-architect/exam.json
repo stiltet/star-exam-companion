@@ -7,6 +7,7 @@
   "kind": "certification",
   "visibility": "public",
   "officialSources": "The vendor's own certification pages, exam guide, study guide, course text and product documentation.",
+  "vendor": "google",
   "certification": {
     "name": "Google Cloud Professional Agentic Architect",
     "examPage": "https://cloud.google.com/learn/certification/agentic-architect",
