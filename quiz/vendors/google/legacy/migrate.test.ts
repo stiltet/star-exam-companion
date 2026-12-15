@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import test, { after } from "node:test"
@@ -245,6 +245,16 @@ test("an upgrade that fails leaves the folder as it was", () => {
   assert.equal(isV1Folder(dir), true)
   assert.equal(existsSync(path.join(dir, "glossary.md")), true)
   assert.equal(existsSync(path.join(dir, "glossary.yaml")), false)
+})
+
+test("an upgrade whose result does not read as a format 2 exam leaves the folder as it was, with no copy beside it", () => {
+  const root = sampleV1("sample-unread", { reading: false })
+  const dir = path.join(root, "exams", "sample-unread")
+  const before = readdirSync(dir).sort()
+  assert.throws(() => migrateInPlace(dir, "sample-unread", (staged) => writeFileSync(path.join(staged, "exam.json"), "{ not json")))
+  assert.equal(isV1Folder(dir), true)
+  assert.deepEqual(readdirSync(dir).sort(), before)
+  assert.deepEqual(readdirSync(path.join(root, "exams")), ["sample-unread"])
 })
 
 test("exam:migrate upgrades the exams named, or every format 1 exam when none is named, and says which were already format 2", () => {

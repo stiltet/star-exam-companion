@@ -1,9 +1,9 @@
-import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs"
+import { cpSync, existsSync, readdirSync, readFileSync, renameSync, rmSync } from "node:fs"
 import path from "node:path"
 import { stringify as stringifyYaml } from "yaml"
 import { isExamId } from "../../../lib/exam-roots.ts"
 import { SCHEMA_VERSION } from "../../../lib/exam-schema.ts"
-import { isV1Folder, writeFileSet, type FileSet } from "../../../lib/exam-v2.ts"
+import { isV1Folder, readExamV2, writeFileSet, type FileSet } from "../../../lib/exam-v2.ts"
 import { parseSections } from "../../../lib/learn.ts"
 import { knownSourceUrl } from "./glossary-md.ts"
 
@@ -136,12 +136,35 @@ export function migrateV1(dir: string, id: string): FileSet {
 // The files format v1 had and format v2 replaces.
 const V1_ONLY_FILES = ["glossary.md", "sections.md", "courses.json"]
 
-// Upgrades a v1 folder to v2 where it stands: the new files are built first, so a folder that cannot be migrated is left untouched,
-// then written over the old exam.json, and the files v2 replaces are removed.
-export function migrateInPlace(dir: string, id: string): void {
+// Upgrades a v1 folder to v2 where it stands. The new files are built first, then written over a copy of the folder beside it, and the
+// copy is read as a format 2 exam. Only a copy that reads replaces the folder, by two renames, so a folder that cannot be migrated, a
+// write that fails part way and an upgrade that does not read all leave the original exactly as it was, with no copy left behind.
+// `afterWrite` is for a test: it runs on the copy before it is read.
+export function migrateInPlace(dir: string, id: string, afterWrite?: (staged: string) => void): void {
   const files = migrateV1(dir, id)
-  writeFileSet(files, dir)
-  for (const name of V1_ONLY_FILES) rmSync(path.join(dir, name), { force: true })
+  // Names that are no exam id, so no listing reads them as exams while the upgrade runs.
+  const staged = `${dir}.migrating`
+  const old = `${dir}.replaced`
+  rmSync(staged, { recursive: true, force: true })
+  try {
+    cpSync(dir, staged, { recursive: true, errorOnExist: true, force: false, verbatimSymlinks: true })
+    writeFileSet(files, staged)
+    for (const name of V1_ONLY_FILES) rmSync(path.join(staged, name), { force: true })
+    afterWrite?.(staged)
+    readExamV2(staged, id)
+  } catch (error) {
+    rmSync(staged, { recursive: true, force: true })
+    throw error
+  }
+  renameSync(dir, old)
+  try {
+    renameSync(staged, dir)
+  } catch (error) {
+    renameSync(old, dir)
+    rmSync(staged, { recursive: true, force: true })
+    throw error
+  }
+  rmSync(old, { recursive: true, force: true })
 }
 
 // What `pnpm exam:migrate [exam ...]` does: upgrades the named exams under root/exams, or every exam still in format v1 when none is named.
