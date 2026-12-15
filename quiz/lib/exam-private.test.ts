@@ -1,14 +1,15 @@
 import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
 import { spawnSync } from "node:child_process"
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import test, { type TestContext } from "node:test"
 import { progressExams } from "../vendors/google/progress/progress-exams.ts"
 import { assertNoPrivateExamInExams, privateExamParts } from "./check-static-exams.ts"
 import { checkedParts, indexParts, leakIn } from "./check-static-exams.ts"
-import { listExams, loadExam, publicAchievements } from "./exam.ts"
+import { migrateExams } from "../vendors/registry.ts"
+import { examDir, listExams, loadExam, publicAchievements } from "./exam.ts"
 import { moveExam, sourceRuleProblems } from "./exam-move.ts"
 import { examFolders, privateExamsProblem } from "./exam-roots.ts"
 import { allPrivateReadings } from "./private-reading.ts"
@@ -256,4 +257,120 @@ test("an answer to a private exam is saved as ids and a mode alone, with none of
   const text = readFileSync(scores, "utf8")
   assert.deepEqual(Object.keys(JSON.parse(text.trim()) as object).sort(), ["asked", "at", "date", "id", "missed", "mode", "session"])
   for (const content of ["History basics", "A made-up History exam", "The teacher's own notes"]) assert.equal(text.includes(content), false, content)
+})
+
+// Review round on the move, the store and the listings. Each test names the claim it settles.
+
+// Runs the body with a path made unwritable, and puts its mode back before the test's own clean-up deletes the scratch folder.
+async function whileLocked(target: string, mode: number, body: () => Promise<void>): Promise<void> {
+  chmodSync(target, mode)
+  try {
+    await body()
+  } finally {
+    chmodSync(target, 0o755)
+  }
+}
+
+test("a move that fails part way leaves the exam where it was, with no staged copy and no half-made one", async (t) => {
+  const { repo, store, put } = world(t)
+  const dir = put("public", "open-maths", "Maths")
+  // The copy goes wrong after it was made (a file too many in it): the staged copy goes, and the exam stays where it was.
+  await assert.rejects(() => moveExam(repo, "open-maths", "private", { afterCopy: (staged) => writeFileSync(path.join(staged, "stray.txt"), "x") }), /different number of files/)
+  assert.deepEqual(existsSync(path.join(store, "exams")) ? readdirSync(path.join(store, "exams")) : [], [])
+  assert.equal(existsSync(path.join(dir, "exam.json")), true)
+})
+
+test("a move whose old folder cannot be removed puts the exam back as one copy where it was", async (t) => {
+  const { repo, store, put } = world(t)
+  const dir = put("public", "open-maths", "Maths")
+  await whileLocked(dir, 0o500, async () => {
+    await assert.rejects(() => moveExam(repo, "open-maths", "private"), /nothing was moved/)
+    assert.deepEqual(existsSync(path.join(store, "exams")) ? readdirSync(path.join(store, "exams")) : [], [])
+    assert.equal(existsSync(path.join(dir, "exam.json")), true)
+    assert.deepEqual(listExams(repo).map((exam) => [exam.id, exam.visibility]), [["open-maths", "public"]])
+  })
+})
+
+test("the checks of a move to public run on the copy that is published, not on the folder it was made from", async (t) => {
+  const { repo, put } = world(t)
+  put("private", "own-history", "History", (files) => { files["sources.json"] = [{ id: "N", title: "Notes", url: "https://example.com/notes", licence: "own words" }] })
+  const text = "Synthetic late sentence that appears in the copy after the first look at the folder."
+  const course = path.join(process.env.QUIZ_PRIVATE_DIR!, "some-exam", "1")
+  mkdirSync(course, { recursive: true })
+  writeFileSync(path.join(course, `${createHash("sha256").update("2").digest("hex")}.json`), JSON.stringify({ pageId: "2", title: "T", text, savedAt: "2026-01-01T00:00:00.000Z" }))
+  await assert.rejects(
+    () => moveExam(repo, "own-history", "public", { afterCopy: (staged) => writeFileSync(path.join(staged, "glossary.yaml"), `entries:\n  - term: Alpha\n    meaning: ${text}\n    source: N\n`) }),
+    /glossary\.yaml holds text from a private reading/,
+  )
+  assert.equal(existsSync(path.join(repo, "exams", "own-history")), false)
+  assert.deepEqual(readdirSync(path.join(repo, "exams")), [])
+})
+
+test("an exam still in format 1 is not moved, and nothing is left of the attempt", async (t) => {
+  const { repo, store, put } = world(t)
+  const dir = put("public", "old-maths", "Maths", (files) => { files["exam.json"] = { ...(files["exam.json"] as object), schemaVersion: undefined } })
+  await assert.rejects(() => moveExam(repo, "old-maths", "private"))
+  assert.equal(existsSync(path.join(dir, "exam.json")), true)
+  assert.deepEqual(existsSync(path.join(store, "exams")) ? readdirSync(path.join(store, "exams")) : [], [])
+})
+
+test("an exam moved to the private store is readable by its owner alone", async (t) => {
+  const { repo, store, put } = world(t)
+  put("public", "open-maths", "Maths")
+  const moved = await moveExam(repo, "open-maths", "private")
+  for (const folder of [path.join(store, "exams"), moved.dir]) assert.equal(statSync(folder).mode & 0o077, 0, `${folder} is open to other accounts`)
+  for (const name of readdirSync(moved.dir)) assert.equal(statSync(path.join(moved.dir, name)).mode & 0o077, 0, `${name} is open to other accounts`)
+})
+
+test("a private exams folder that is a link into the repository is refused, as the store itself would be", (t) => {
+  const { scratch, repo, store } = world(t)
+  const inside = path.join(repo, "inside")
+  mkdirSync(inside, { recursive: true })
+  mkdirSync(store, { recursive: true })
+  symlinkSync(inside, path.join(store, "exams"))
+  assert.match(privateExamsProblem(repo) ?? "", /outside the repository/)
+  assert.deepEqual(listExams(repo), [])
+  assert.equal(existsSync(path.join(scratch, "store", "exams")), true)
+})
+
+test("the reserved exams folder is not an exam name when an exam is named directly, migrated or read", (t) => {
+  const { repo, put } = world(t)
+  put("public", "exams", "Reserved")
+  assert.throws(() => examDir(repo, "exams"), /not an exam name/)
+  assert.throws(() => migrateExams(repo, ["exams"]), /not an exam name/)
+})
+
+test("the progress listing takes only the exams the loader would serve, and names every other folder as skipped", (t) => {
+  const { repo, put } = world(t)
+  const path5 = { certification: { name: "Cert", examPage: "https://example.com/e", examGuide: "https://example.com/g", learningPath: "https://skills.example.test/paths/5" } }
+  const withPath = (visibility: string) => (files: ReturnType<typeof plainFiles>) => { files["exam.json"] = { ...(files["exam.json"] as object), ...path5, visibility } }
+  put("public", "open-maths", "Maths", withPath("public"))
+  put("public", "twin-exam", "Maths", withPath("public"))
+  put("private", "twin-exam", "Maths", withPath("private"))
+  put("public", "wrongly-private", "Maths", withPath("private"))
+  const badName = path.join(repo, "exams", "Bad_Name")
+  writeFileSet(plainFiles("open-maths", "Maths"), badName)
+  const listed = progressExams(repo, "skills.example.test")
+  assert.deepEqual(listed.exams.map((exam) => exam.id), ["open-maths"])
+  assert.deepEqual(listed.skipped, ["Bad_Name", "twin-exam", "wrongly-private"])
+})
+
+test("the static build's check compares private exams even when the demo variable is set in its environment", (t) => {
+  const { scratch, repo, put } = world(t)
+  const long = "A private definition long enough to be compared against the static build's source files."
+  put("public", "open-maths", "Maths")
+  put("private", "own-history", "History", (files) => { files["glossary.yaml"] = `entries:\n  - term: Alpha\n    meaning: ${long}\n    source: N\n` })
+  for (const folder of ["quiz", "pages-static"]) mkdirSync(path.join(repo, folder), { recursive: true })
+  writeFileSync(path.join(repo, "quiz", "copy.txt"), `copied: ${long}`)
+  const run = spawnSync(process.execPath, [path.join(testRoot, "quiz/lib/check-static-exams.ts"), repo], { encoding: "utf8", env: { ...process.env, QUIZ_PRIVATE_DIR: process.env.QUIZ_PRIVATE_DIR, NEXT_PUBLIC_DEMO_ROOT: "/demo" } })
+  assert.equal(run.status, 1, run.stderr)
+  assert.match(run.stderr, /text from a private exam/)
+  assert.ok(scratch.length > 0)
+})
+
+test("the About page reads its achievements from the public listing alone", () => {
+  const source = readFileSync(path.join(testRoot, "quiz/app/about/page.tsx"), "utf8")
+  assert.match(source, /const achievements = publicAchievements\(\)/)
+  assert.doesNotMatch(source, /listExams|loadExam|activePack/)
+  assert.deepEqual([...source.matchAll(/\.achievement\b/g)].length > 0, true)
 })

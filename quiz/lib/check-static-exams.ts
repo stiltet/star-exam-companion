@@ -111,6 +111,8 @@ export function privateExamParts(root: string): string[] {
 
 async function checkStaticExams(root: string): Promise<void> {
   process.env.QUIZ_ROOT = root
+  // The check reads the private exams to compare them, which the demo's setting would hide from every listing: it never runs under it.
+  delete process.env.NEXT_PUBLIC_DEMO_ROOT
   await assertPrivateReadingOutsideRepo(root)
   assertNoPrivateExamInExams(root)
 

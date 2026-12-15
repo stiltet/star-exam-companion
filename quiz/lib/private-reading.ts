@@ -3,10 +3,9 @@ import type { Dirent } from "node:fs"
 import { chmod, lstat, mkdir, readFile, readdir, realpath, rename, rm, stat, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { repoRoot } from "./exam.ts"
-import { PRIVATE_EXAMS_FOLDER, privateStoreRoot } from "./exam-roots.ts"
+import { ID_PATTERN, isExamId, privateStoreRoot } from "./exam-roots.ts"
 import { PRIVATE_PAGE_ID } from "./page-id.ts"
 
-const EXAM_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const COURSE_ID = /^\d+$/
 const PAGE_ID = PRIVATE_PAGE_ID
 const MAX_TITLE_CHARS = 500
@@ -133,7 +132,7 @@ export async function assertPrivateReadingOutsideRepo(repositoryRoot: string): P
 }
 
 function courseDirectory(root: string, examId: string, courseId: string): string {
-  if (!EXAM_ID.test(examId) || examId === PRIVATE_EXAMS_FOLDER) throw new Error("The private reading exam id is invalid.")
+  if (!isExamId(examId)) throw new Error("The private reading exam id is invalid.")
   if (!COURSE_ID.test(courseId)) throw new Error("The private reading course id is invalid.")
   return path.join(root, examId, courseId)
 }
@@ -248,9 +247,9 @@ export async function allPrivateReadings(): Promise<PrivateReadingRecord[]> {
     return entries.filter((entry) => entry.isDirectory() && pattern.test(entry.name)).map((entry) => entry.name)
   }
   const records: PrivateReadingRecord[] = []
-  for (const exam of await directories(root, EXAM_ID)) {
+  for (const exam of await directories(root, ID_PATTERN)) {
     // The private exams sit in the same store: their folder is not an exam's readings.
-    if (exam === PRIVATE_EXAMS_FOLDER) continue
+    if (!isExamId(exam)) continue
     for (const course of await directories(path.join(root, exam), COURSE_ID)) {
       records.push(...await readPrivateReadings(exam, course))
     }

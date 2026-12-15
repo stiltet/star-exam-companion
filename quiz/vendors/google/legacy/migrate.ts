@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs"
 import path from "node:path"
 import { stringify as stringifyYaml } from "yaml"
-import { ID_PATTERN } from "../../../lib/exam-roots.ts"
+import { isExamId } from "../../../lib/exam-roots.ts"
 import { SCHEMA_VERSION } from "../../../lib/exam-schema.ts"
 import { isV1Folder, writeFileSet, type FileSet } from "../../../lib/exam-v2.ts"
 import { parseSections } from "../../../lib/learn.ts"
@@ -151,7 +151,7 @@ export function migrateExams(root: string, ids: string[]): { id: string; migrate
   const named = ids.length > 0 ? ids : readdirSync(exams, { withFileTypes: true }).filter((entry) => entry.isDirectory() && isV1Folder(path.join(exams, entry.name))).map((entry) => entry.name)
   return named.map((id) => {
     // A name is an exam id, never a path: the folder is rewritten and its old files removed.
-    if (!ID_PATTERN.test(id)) throw new Error(`"${id}" is not an exam name: use lower case words joined by hyphens`)
+    if (!isExamId(id)) throw new Error(`"${id}" is not an exam name: use lower case words joined by hyphens`)
     const dir = path.join(exams, id)
     if (!existsSync(path.join(dir, "exam.json"))) throw new Error(`Exam ${id} has no folder with an exam.json under exams/`)
     if (!isV1Folder(dir)) return { id, migrated: false }

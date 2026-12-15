@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync, renameSync, statSync, writeFileS
 import path from "node:path"
 import type { Question, StudySection } from "./exam-data.ts"
 import { examJsonSchema } from "./exam-schema.ts"
-import { ID_PATTERN, examFolders, findExamFolder, publicExamsDir, type Where } from "./exam-roots.ts"
+import { examFolders, findExamFolder, isExamId, publicExamsDir, type Where } from "./exam-roots.ts"
 import { V2_FILES, readExamV2 } from "./exam-v2.ts"
 import type { Course } from "./reading-view.ts"
 import type { NoReading } from "./exam-courses.ts"
@@ -189,7 +189,7 @@ export function setActiveExam(id: string, root: string = repoRoot()): boolean {
 
 export function examDir(root: string, id: string = examId(root)): string {
   // The id becomes a path, so it is a plain slug: no separators, no dots.
-  if (!ID_PATTERN.test(id)) throw new Error(`QUIZ_EXAM "${id}" is not an exam name: use lower case words joined by hyphens`)
+  if (!isExamId(id)) throw new Error(`QUIZ_EXAM "${id}" is not an exam name: use lower case words joined by hyphens`)
   // An exam no root holds still gets a path in exams/, so the error says which file is missing.
   return (findExamFolder(root, id) ?? { dir: path.join(publicExamsDir(root), id) }).dir
 }

@@ -27,18 +27,23 @@ export function progressExams(root: string, siteHost: string = skillsHost()): { 
   const exams: ProgressExam[] = []
   const skipped: string[] = []
   // Public and private exams alike: a private exam's progress is the learner's own too. Only ids and counts leave it.
-  // A folder of exams/ with no exam.json is named as skipped, as before; a private store holds only what the owner put there.
+  // Only what the loader would serve is fetched: an id held by both roots, or an exam whose own visibility disagrees with its root, is
+  // refused by the loader and so is named as skipped here. So is every public folder the listing leaves out (no exam.json, or a name
+  // that is no exam id); a private store holds only what the owner put there.
+  const folders = examFolders(root)
+  const listed = new Set(folders.map((folder) => folder.dir))
   if (existsSync(publicExamsDir(root))) {
     for (const entry of readdirSync(publicExamsDir(root), { withFileTypes: true })) {
-      if (entry.isDirectory() && !existsSync(path.join(publicExamsDir(root), entry.name, "exam.json"))) skipped.push(entry.name)
+      if (entry.isDirectory() && !listed.has(path.join(publicExamsDir(root), entry.name))) skipped.push(entry.name)
     }
   }
-  for (const entry of examFolders(root)) {
+  for (const entry of folders) {
     try {
       const meta = JSON.parse(readFileSync(path.join(entry.dir, "exam.json"), "utf8")) as Record<string, unknown>
       // The learning path is in the exam's certification block (format 2).
       const number = pathNumber((meta.certification as { learningPath?: unknown } | undefined)?.learningPath, siteHost)
-      if (meta.id !== entry.id || number === null) {
+      const held = folders.filter((folder) => folder.id === entry.id).length
+      if (meta.id !== entry.id || (meta.visibility !== undefined && meta.visibility !== entry.where) || held > 1 || number === null) {
         skipped.push(entry.id)
         continue
       }
@@ -49,5 +54,5 @@ export function progressExams(root: string, siteHost: string = skillsHost()): { 
     }
   }
   exams.sort((a, b) => a.id.localeCompare(b.id))
-  return { exams, skipped: skipped.sort() }
+  return { exams, skipped: [...new Set(skipped)].sort() }
 }

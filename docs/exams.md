@@ -94,13 +94,17 @@ operating system's data folder, as for the readings). The quiz lists both kinds 
 
 - `exam.json` says `visibility`, and the folder it is in must agree, both ways: a private exam inside `exams/`, or a public one in the
   store, is not listed and is refused when loaded. An id found in both roots is refused too.
-- The store must be outside the repository. A store inside one, or in a folder with a `.git`, gives no private exams.
+- The store must be outside the repository. A store inside one, or in a folder with a `.git`, gives no private exams, and neither does a store
+  whose `exams` folder is a link into one. The name `exams` is the store's own folder, so no exam can be called that.
 - The online demo is built from `exams/` alone: `scripts/build-pages.sh` refuses a private exam inside `exams/`, never reads the store's
   exams, and fails if a private exam's text is found in a source file.
 - `pnpm exam:move <exam> --private` or `--public` moves an exam between the two and rewrites its `visibility`. A move to public first
   checks that every source in `sources.json` says what lets it be published (a `licence`, or "own words" when the text is the author's
-  own) and that no private reading text or store path is in the exam, and refuses on any problem. A move to private of an exam that was
-  committed leaves its removal to commit, and earlier commits still hold it.
+  own) and that no private reading text or store path is in the exam, and refuses on any problem. The exam is copied to a staging folder
+  beside its destination, every check runs on that copy, and only then is it renamed into place and the old folder removed, so a
+  failed move leaves the exam where it was and the checks cover exactly what is published. A private exam's folders and files are
+  made readable by their owner alone. A move to private of an exam that was committed leaves its removal to commit, and earlier
+  commits still hold it. `pnpm exam:migrate` takes exam names only and refuses any option.
 
 ## Checking an exam
 

@@ -11,6 +11,12 @@ export const ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 // an exam id: it would put an exam's readings among the exams.
 export const PRIVATE_EXAMS_FOLDER = "exams"
 
+// The one test of whether a name can be an exam: a plain slug that is not the reserved folder. Every place that takes an exam's
+// name from a person, a file or a folder listing asks this, so none of them can accept what another refuses.
+export function isExamId(id: string): boolean {
+  return ID_PATTERN.test(id) && id !== PRIVATE_EXAMS_FOLDER
+}
+
 export type Where = "public" | "private"
 export type ExamFolder = { id: string; dir: string; where: Where }
 
@@ -68,11 +74,13 @@ export function privateExamsProblem(root: string): string | null {
     // Reported, not dropped: the message is returned as the reason the private store cannot be used.
     return error instanceof Error ? error.message : "The private store is not usable."
   }
-  const where = physical(store)
-  if (within(physical(root), where)) return "Private exams must be stored outside the repository."
-  for (let ancestor = where; ; ancestor = path.dirname(ancestor)) {
-    if (existsSync(path.join(ancestor, ".git"))) return "Private exams must be stored outside the repository."
-    if (path.dirname(ancestor) === ancestor) break
+  // The store and its exams folder are each looked up where they really are: either can be a link that leads into a repository.
+  for (const where of [physical(store), physical(path.join(store, PRIVATE_EXAMS_FOLDER))]) {
+    if (within(physical(root), where)) return "Private exams must be stored outside the repository."
+    for (let ancestor = where; ; ancestor = path.dirname(ancestor)) {
+      if (existsSync(path.join(ancestor, ".git"))) return "Private exams must be stored outside the repository."
+      if (path.dirname(ancestor) === ancestor) break
+    }
   }
   return null
 }
@@ -86,7 +94,7 @@ export function privateExamsDir(root: string): string | null {
 function foldersIn(dir: string, where: Where): ExamFolder[] {
   if (!existsSync(dir)) return []
   return readdirSync(dir, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && ID_PATTERN.test(entry.name) && entry.name !== PRIVATE_EXAMS_FOLDER && existsSync(path.join(dir, entry.name, "exam.json")))
+    .filter((entry) => entry.isDirectory() && isExamId(entry.name) && existsSync(path.join(dir, entry.name, "exam.json")))
     .map((entry) => ({ id: entry.name, dir: path.join(dir, entry.name), where }))
 }
 
@@ -98,7 +106,7 @@ export function examFolders(root: string): ExamFolder[] {
 
 // The folder of an exam: null when no root holds it. An id in both roots is an error, never a choice made quietly.
 export function findExamFolder(root: string, id: string): ExamFolder | null {
-  if (!ID_PATTERN.test(id) || id === PRIVATE_EXAMS_FOLDER) return null
+  if (!isExamId(id)) return null
   const found = examFolders(root).filter((folder) => folder.id === id)
   if (found.length > 1) {
     throw new Error(`Exam ${id} is in both exams/ and the private store: move or remove one of them (pnpm exam:move ${id}).`)
