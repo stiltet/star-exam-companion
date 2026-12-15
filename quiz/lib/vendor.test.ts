@@ -49,6 +49,13 @@ test("the registry hands the app the vendor's reading functions", () => {
   }
 })
 
+// A function of the right name that returns nothing would pass the check above, and the reading page would link to no course.
+test("the registry's course link is the vendor's own, built from the course", () => {
+  const course = { id: "2", template: "1265", title: "Course two", examId: "sample", provider: "google" as const, bundleBase: "https://files.example/bucket", path: "https://courses.example/paths/7", folder: "T-X/2.0" }
+  assert.equal(registry.coursePageUrl(course), "https://www.skills.google/course_templates/1265")
+  assert.notEqual(registry.coursePageUrl(course), registry.coursePageUrl({ ...course, template: "1266" }), "the link follows the course")
+})
+
 // The words the pages said before they read them from the manifest, copied from those pages as they stood. A page that says
 // something else for the Google exams has changed, and this fails.
 const GOOGLE_WORDING_BEFORE = {
