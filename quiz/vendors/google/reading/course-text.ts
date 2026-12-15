@@ -45,7 +45,8 @@ async function ids(course: Course): Promise<string[]> {
 // host check reads: a course the check refuses must not share an entry, or a refusal, with a course on Google's hosts.
 function key(course: Course): string {
   if (!course.folder) throw new Error(`Course ${course.id} has no public bundle folder.`)
-  return `${course.template}:${course.folder}:${course.bundleBase}:${course.path}`
+  // A list as JSON, not fields joined by a colon: "1" with folder "T:x" and "1:T" with folder "x" join to the same text.
+  return JSON.stringify([course.template, course.folder, course.bundleBase, course.path])
 }
 
 // Nothing is fetched from a bucket that is not Google's, whatever the exam's file says.

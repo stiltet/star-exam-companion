@@ -150,3 +150,14 @@ test("a course on another host is refused even when a course with the same folde
   const again = await courseBundle(spoofed)
   assert.equal(again.ok, false, "a fresh copy of the valid course is not served to the course on another host")
 })
+
+test("two courses whose fields run together into the same text are still two courses", async () => {
+  const asked = stubFetch(healthy)
+  // "1:T:x" can be a template "1" with folder "T:x", or a template "1:T" with folder "x": the key must tell them apart.
+  const first = { ...course, template: "1", folder: "T:x" }
+  const second = { ...course, template: "1:T", folder: "x" }
+  await courseBundle(first)
+  const afterFirst = asked.length
+  await courseBundle(second)
+  assert.ok(asked.length > afterFirst, "the second course was read, not served the first one's bundle")
+})
