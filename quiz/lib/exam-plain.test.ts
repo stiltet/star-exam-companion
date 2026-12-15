@@ -92,3 +92,9 @@ test("the page description names a certification only for an exam that has one",
   const layout = readFileSync(path.join(quizRoot, "app", "layout.tsx"), "utf8")
   assert.match(layout, /exam\.examPage !== undefined \? `the \$\{exam\.certification\} certification` : exam\.title/)
 })
+
+test("the Certification keyword is added only for an exam that has a certification page", () => {
+  const layout = readFileSync(path.join(quizRoot, "app", "layout.tsx"), "utf8")
+  assert.match(layout, /\.\.\.\(exam\.examPage !== undefined \? \["Certification"\] : \[\]\)/)
+  assert.doesNotMatch(layout, /,\s*"Certification",/)
+})

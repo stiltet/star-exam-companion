@@ -42,7 +42,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: APP_NAME,
     description: `Open-source exam preparation for ${exam.examPage !== undefined ? `the ${exam.certification} certification` : exam.title}. Brutalist. Minimal. Exam Focused.`,
-    keywords: [...(keyword ? [keyword] : []), ...(exam.keywords ?? []), "Certification", "Exam Prep", exam.title],
+    keywords: [...(keyword ? [keyword] : []), ...(exam.keywords ?? []), ...(exam.examPage !== undefined ? ["Certification"] : []), "Exam Prep", exam.title],
     icons: {
       icon: `${base}/favicon.png`,
       shortcut: `${base}/favicon.png`,
