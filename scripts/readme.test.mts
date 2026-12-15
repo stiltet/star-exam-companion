@@ -73,6 +73,14 @@ describe('the README', () => {
     }
   });
 
+  test('the setup uses a host name for the certificate and the quiz setting', () => {
+    assert.match(readme, /echo "QUIZ_LAN_HOST=quiz-mac\.local"/);
+    assert.match(readme, /bash scripts\/make-cert\.sh certs quiz-mac\.local/);
+    assert.match(readme, /Prefer that name over an address/);
+    assert.doesNotMatch(readme, /QUIZ_LAN_HOST=ADDRESS/);
+    assert.doesNotMatch(readme, /make-cert\.sh certs ADDRESS/);
+  });
+
   test('no real home-network address is published in a public file', () => {
     for (const file of ['README.md', 'NOTICE', 'docs/https.md', 'scripts/make-cert.sh', 'scripts/build-pages.sh', '.github/workflows/pages.yml']) {
       const found = read(file).match(/\b(?:192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})\b(?!\/\d)/g);

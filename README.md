@@ -325,7 +325,7 @@ in the shell that starts the quiz.
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `QUIZ_LAN_HOST` | unset | The one address or name, without a port, that other devices open. Unset, only pages opened on this machine (`localhost`, `127.0.0.1`, `[::1]`) can save answers. |
+| `QUIZ_LAN_HOST` | unset | The host name, without a port, that other devices open. Prefer the machine's local name, such as `quiz-mac.local`, over an address. Unset, only pages opened on this machine (`localhost`, `127.0.0.1`, `[::1]`) can save answers. |
 | `QUIZ_EXAM` | `generative-ai-leader` | The exam to serve: a folder name under `exams/`. Only the starting exam: once you switch on the Progress page, that choice wins. |
 | `QUIZ_EXAM_SETTING_FILE` | `quiz/active-exam.json` | Where the exam chosen on the Progress page is saved. |
 | `QUIZ_SCORES_FILE` | `quiz/scores-<exam>.jsonl` | Where answers are saved. The default name carries the exam, such as `scores-generative-ai-leader.jsonl`. |
@@ -342,20 +342,19 @@ This sets the quiz up the way its author runs it, with every feature working: at
 and over HTTPS on your phone, offline, with the voice. It takes about 20 minutes.
 
 **You need** everything under [Requirements](#requirements), plus [nginx](https://nginx.org) and
-`openssl`. The voice needs a Mac. `ADDRESS` below is your machine's address on your home
-network, the one the command in step 2 prints; give it a fixed address in your router so the
-certificate keeps matching.
+`openssl`. The voice needs a Mac. `quiz-mac.local` below stands for the machine's local host
+name. Prefer that name over an address: the certificate keeps matching when the address changes.
 
 **1. Clone, install and build.** Run the clone, install and build commands of
 [Quick start](#quick-start), but not its start command.
 
-**2. Tell the quiz your address.** Find it with `ipconfig getifaddr en0` (macOS), `hostname -I`
-(Linux) or `ipconfig` (Windows). If that prints nothing, look under System Settings > Network; if it
-prints several, use the one on your home network, usually starting with 192.168 or 10. Then, with
-`ADDRESS` replaced, add it to `quiz/.env.local` (the `>>` keeps any settings already there):
+**2. Tell the quiz its host name.** On macOS, `scutil --get LocalHostName` prints it; add `.local`.
+On Linux, `hostname` prints it; add `.local`. On Windows, use the computer name when the other
+device can resolve it. An address is only for a device that cannot resolve the name. Then, with
+the name replaced, add it to `quiz/.env.local` (the `>>` keeps any settings already there):
 
 ```bash
-echo "QUIZ_LAN_HOST=ADDRESS" >> quiz/.env.local
+echo "QUIZ_LAN_HOST=quiz-mac.local" >> quiz/.env.local
 ```
 
 **3. Make the certificate** that lets your phone use HTTPS. It is yours alone: the root key that
@@ -363,7 +362,7 @@ could sign other certificates is deleted as soon as it is made. Keep `certs/quiz
 never commit or share it; it is the one secret.
 
 ```bash
-bash scripts/make-cert.sh certs ADDRESS
+bash scripts/make-cert.sh certs quiz-mac.local
 ```
 
 **4. Keep the quiz running** on port 47830, and start it again at login. Build first (step 1): the
@@ -495,9 +494,10 @@ If nginx already has a default site on port 80, as Debian and Ubuntu do, remove 
 for **iOS, Android, macOS, Windows and Linux** are in
 [`docs/https.md`](docs/https.md#5-trust-the-certificate-on-each-device).
 
-**7. Check it.** Open `https://ADDRESS/` on your phone. It loads with no warning. Add it to the home
-screen, tap the laptop icon in the header, and check that **Secure / Offline** says *Yes / Ready*. The
-same address works over plain HTTP at `http://ADDRESS/`, without offline mode.
+**7. Check it.** Open `https://quiz-mac.local/` on your phone, using the name from step 2. It loads
+with no warning. Add it to the home screen, tap the laptop icon in the header, and check that
+**Secure / Offline** says *Yes / Ready*. The same name works over plain HTTP at
+`http://quiz-mac.local/`, without offline mode.
 
 **Update, restart, stop and remove.** The running server keeps serving the build it started with,
 and building underneath it can break pages, so to update: stop it, `git pull`, install, build,
@@ -512,7 +512,9 @@ start.
 To go back to an earlier version, check it out with git, install, build and restart. Your answers in
 `quiz/scores-<exam>.jsonl` are not touched by any of this; copy that file before you re-clone. An install that studied before exams were named had its scores file renamed on the first run of this version, so read [Running an exam](docs/exams.md#running-an-exam) before going back. The
 certificate lasts 825 days; see [Renewing or removing it](docs/https.md#renewing-or-removing-it) in
-the guide. If `ADDRESS` ever changes, repeat steps 2 and 3 and trust the new certificate.
+the guide. A host name keeps working when the address changes. If a device cannot resolve the
+name and the certificate had to use an address, repeat steps 2 and 3 and trust the new certificate
+when that address changes.
 
 ## Data and privacy
 
