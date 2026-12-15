@@ -1,4 +1,4 @@
-# CodeQL code scanning for every push to main and every pull request into main or an epic branch.
+# CodeQL code scanning for every push to main and every pull request, whatever its base branch (epic and stacked pull requests included).
 # It replaces GitHub's default setup, which scans pull requests into main only; the default setup
 # must be switched off (Settings > Code security > Code scanning) because both cannot upload.
 name: CodeQL
@@ -7,7 +7,6 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main, 'epic/**']
   schedule:
     - cron: '17 4 * * 1'
 
