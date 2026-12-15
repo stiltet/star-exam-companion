@@ -541,7 +541,7 @@ the guide. If `ADDRESS` ever changes, repeat steps 2 and 3 and trust the new cer
 ├── exams/                One folder per exam: glossary, scenes, sections, study questions
 ├── docs/https.md         HTTPS, certificates and offline mode on every platform
 ├── scripts/              make-cert.sh (HTTPS certificate), build-pages.sh (online demo)
-├── .github/workflows/    Builds and deploys the online demo to GitHub Pages
+├── .github/workflows/    Online demo (GitHub Pages) and CodeQL scanning
 ├── LICENSE               MIT, for this repository's own files
 └── NOTICE                Third-party code, dependencies, trademarks and Google's material
 ```
