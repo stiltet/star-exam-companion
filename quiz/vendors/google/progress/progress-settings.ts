@@ -3,6 +3,7 @@
 import { existsSync, readlinkSync, realpathSync } from "node:fs"
 import { homedir } from "node:os"
 import path from "node:path"
+import { SITE_DEFAULT } from "../reading/site.ts"
 
 const SUPPORT = (): string => {
   const base = process.platform === "darwin"
@@ -34,7 +35,7 @@ export function progressPort(): number {
 
 // The Skills site's host, from the same setting the crawl reads (READING_SITE).
 export function skillsHost(): string {
-  return new URL(process.env.READING_SITE || "https://www.skills.google").host
+  return new URL(process.env.READING_SITE || SITE_DEFAULT).host
 }
 
 // The folder with every link in its path resolved, also where the folder or a link's target does not exist yet: the deepest part that

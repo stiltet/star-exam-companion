@@ -93,7 +93,8 @@ export function loadVoiceIndex(): Map<string, string> | null {
   try {
     const id = examId(repoRoot())
     const dir = examDir(repoRoot(), id)
-    const glossary = path.join(dir, "glossary.md")
+    // The glossary is glossary.yaml in format v2 and glossary.md in format v1.
+    const glossary = path.join(dir, existsSync(path.join(dir, "glossary.yaml")) ? "glossary.yaml" : "glossary.md")
     const scenes = path.join(dir, "scenes.json")
     // An exam file missing mid-checkout is a 404 for the clip, not a crash.
     if (!existsSync(glossary) || !existsSync(scenes)) return null

@@ -84,6 +84,7 @@ test("the path command lists a learning path's courses in Google's order, as tex
     assert.equal(run.code, 0, run.err)
     assert.deepEqual(JSON.parse(run.out), {
       title: "Made-up Certification",
+      source: "google",
       path: address,
       bundleBase: BUNDLE_BASE,
       courses: [

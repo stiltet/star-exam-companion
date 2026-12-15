@@ -31,8 +31,9 @@ export async function scratch(): Promise<string> {
   await cp(path.join(testRoot, "exams", "agentic-architect"), exam, { recursive: true })
   const meta = JSON.parse(await readFile(path.join(exam, "exam.json"), "utf8"))
   await writeFile(path.join(exam, "exam.json"), JSON.stringify({ ...meta, id: "crawl-test", title: "Crawl Test Exam" }))
-  const courses = JSON.parse(await readFile(path.join(exam, "courses.json"), "utf8"))
-  await writeFile(path.join(exam, "courses.json"), JSON.stringify({
+  const courses = JSON.parse(await readFile(path.join(exam, "reading.json"), "utf8"))
+  await writeFile(path.join(exam, "reading.json"), JSON.stringify({
+    source: courses.source,
     path: courses.path,
     bundleBase: courses.bundleBase,
     courses: [

@@ -12,7 +12,7 @@ import { STATIC_DEMO } from "@/lib/static-demo"
 // a link with spaces and a stray percent sign that a phone may fail to follow.
 const anchorId = (category: string): string => category.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "category"
 
-// Rendered per request, so an edit to glossary.md shows without a rebuild. The online demo is
+// Rendered per request, so an edit to glossary.yaml shows without a rebuild. The online demo is
 // built once, as plain files, so it does not wait for a request.
 export default async function GlossaryPage() {
   if (!STATIC_DEMO) await connection()

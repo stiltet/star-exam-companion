@@ -2,7 +2,7 @@ import { z } from "zod"
 
 // Exam format v2 (docs/architecture.md, section 3): the schema of each file of an exam folder. The loader and `pnpm exam:check`
 // share it, so an error names the file and the place exactly. Version 1 folders (the format before schemaVersion existed) are
-// brought to this shape by exam-migrate.ts.
+// brought to this shape by the migrator in vendors/google/legacy/.
 
 export const SCHEMA_VERSION = 2
 

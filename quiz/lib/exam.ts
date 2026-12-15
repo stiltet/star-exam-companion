@@ -70,16 +70,16 @@ export type Study = { sections: StudySection[]; questions: Question[] }
 export type Exam = {
   meta: ExamMeta
   dir: string
-  // The glossary and the sections, read from the exam's files when it loads. A glossary row that cannot be read is
+  // The glossary and the sections, read from the exam's files when it loads. A glossary entry that cannot be read is
   // reported here, so the pages say so instead of the whole exam failing.
   glossary: ParseResult
   sections: ExamSection[]
   terms: string[]
   scenes: Scene[]
   study: Study
-  // The learning path's courses for Read Aloud, from courses.json. Empty when the exam has none.
+  // The learning path's courses for Read Aloud, from reading.json (format 1: courses.json). Empty when the exam has none.
   courses: Course[]
-  // Courses of the same path that Read Aloud cannot read, each with the plain reason, from courses.json.
+  // Courses of the same path that Read Aloud cannot read, each with the plain reason, from reading.json (format 1: courses.json).
   noReading: NoReading[]
 }
 
@@ -251,7 +251,7 @@ function readNoReading(file: string, id: string): NoReading[] {
   return noReadingFrom(readJson(file), id)
 }
 
-// An exam.json that names schemaVersion 2 is in format v2; one with no schemaVersion is format v1 (exam-migrate.ts).
+// An exam.json that names schemaVersion 2 is in format v2; one with no schemaVersion is format v1 (the migrator in vendors/google/legacy/).
 function isV2(value: unknown): boolean {
   return typeof value === "object" && value !== null && (value as { schemaVersion?: unknown }).schemaVersion === 2
 }
@@ -300,7 +300,7 @@ function examStamp(dir: string): string {
       const stat = statSync(path.join(dir, name))
       return `${stat.mtimeMs}:${stat.size}`
     } catch {
-      // A file that is not there (courses.json of an exam with no course) has no stamp; one that appears changes the key.
+      // A file that is not there (reading.json, or courses.json in format 1, of an exam with no course) has no stamp; one that appears changes the key.
       return "-"
     }
   }).join("|")

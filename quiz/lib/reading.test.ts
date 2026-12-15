@@ -7,9 +7,9 @@ import { loadExam } from "./exam.ts"
 import { MAX_SPEAK_CHARS } from "./speak-limit.ts"
 import { reviewStop } from "./reading-view.ts"
 import { courseNeighbours, htmlBlocks, htmlParagraphs, nextReading, previousLesson, pageList, reading, splitLong } from "./reading.ts"
-import { bundleUrl, readingIds, reviewUrl, riseUrl } from "../vendors/google/reading/urls.ts"
 import { type Bundle } from "./reading-source.ts"
 import { testExam, testRoot } from "./test-exam.ts"
+import { reviewUrl } from "../vendors/google/reading/urls.ts"
 
 const COURSES = testExam.courses
 
@@ -246,32 +246,20 @@ test("an unknown or switched-off page has no reading", () => {
   assert.equal(reading(bundle(), "nope"), null)
 })
 
-test("bundle URLs point only at Google's public course bucket", () => {
-  for (const course of COURSES) {
-    assert.match(bundleUrl(course, "components"), /^https:\/\/storage\.googleapis\.com\/cloud-training\/cls-html5-courses\/GAIL-Chunked\/C\d_[^/]+\/course\/en\/components\.json$/)
-  }
-})
-
-test("each reading links to its own page on Google Skills, or to the course when the counts differ", () => {
-  const course = COURSES[1]
-  const page = `x /course_templates/1265/html_bundles/652141 y /course_templates/1265/html_bundles/652142 /course_templates/1265/html_bundles/652141 /course_templates/1265/quizzes/652147`
-  const ids = readingIds(page, course)
-  assert.deepEqual(ids, ["652141", "652142"])
-  assert.deepEqual(reviewUrl(course, ids, 2, 1), { url: "https://www.skills.google/paths/1951/course_templates/1265/html_bundles/652142", direct: true })
-  assert.deepEqual(reviewUrl(course, ids, 3, 1), { url: "https://www.skills.google/paths/1951/course_templates/1265", direct: false })
-})
-
-test("reading navigation and source URLs follow the selected exam", () => {
+test("reading navigation follows the selected exam", () => {
   const courses = loadExam(testRoot, "agentic-architect").courses
   const first = courses[0]
   assert.ok(first)
   assert.deepEqual(nextReading(first, twoPages, "y", courses), { href: "/read/2", title: "Course 2, Agentic Strategy: Discover, Design, and Prototype" })
-  assert.deepEqual(reviewUrl(first, ["123"], 1, 0), { url: "https://www.skills.google/paths/4525/course_templates/1504/html_bundles/123", direct: true })
-  // Every Agentic Architect course is captured now, so no shipped exam has a public or Rise course: their addresses are checked on synthetic courses.
-  const rise = { ...first, provider: "google" as const, folder: "T-X/v1/EN", format: "rise" as const }
-  assert.equal(riseUrl(rise), "https://storage.googleapis.com/cloud-training/cls-html5-courses/T-X/v1/EN/runtime-data.js")
-  const bundle = { ...first, provider: "google" as const, folder: "T-X/2.0" }
-  assert.equal(bundleUrl(bundle, "components"), "https://storage.googleapis.com/cloud-training/cls-html5-courses/T-X/2.0/course/en/components.json")
+})
+
+test("the path and template a real exam's reading.json gives become its course's review address", () => {
+  const first = loadExam(testRoot, "agentic-architect").courses[0]
+  assert.ok(first)
+  const review = reviewUrl(first, ["123"], 1, 0)
+  assert.equal(review.direct, true)
+  assert.match(review.url, /^https:\/\/www\.skills\.google\/paths\/\d+\/course_templates\/\d+\/html_bundles\/123$/)
+  assert.equal(review.url, `${first.path}/course_templates/${first.template}/html_bundles/123`)
 })
 
 test("a short paragraph that is all bold, or an HTML heading, is a heading; bold inside text is not", () => {

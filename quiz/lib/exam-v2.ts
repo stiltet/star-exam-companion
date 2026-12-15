@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs"
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import path from "node:path"
 import { parse as parseYaml } from "yaml"
 import type { ZodType } from "zod"
@@ -116,8 +116,8 @@ export function examFromFiles(files: FileSet, id: string, dir: string): Exam {
     terms: files["terms.txt"].split("\n").map((line) => line.trim()).filter((line) => line && !line.startsWith("#")),
     scenes: scenes as Scene[],
     study: { sections: study.sections, questions: study.questions },
-    courses: reading ? coursesFrom(reading, id) : [],
-    noReading: reading ? noReadingFrom(reading, id) : [],
+    courses: reading ? coursesFrom(reading, id, "reading.json") : [],
+    noReading: reading ? noReadingFrom(reading, id, "reading.json") : [],
   }
 }
 
@@ -147,4 +147,25 @@ export function readExamV2(dir: string, id: string): Exam {
     ...(existsSync(path.join(dir, "reading.json")) ? { "reading.json": json("reading.json") } : {}),
   }
   return examFromFiles(files, id, dir)
+}
+
+// Writes a file set into a folder: JSON with two-space indent and a final newline, the YAML and the text as they are.
+export function writeFileSet(files: FileSet, dir: string): void {
+  mkdirSync(dir, { recursive: true })
+  const put = (name: string, value: unknown) => writeFileSync(path.join(dir, name), typeof value === "string" ? value : `${JSON.stringify(value, null, 2)}\n`)
+  // exam.json last: it is the file that says the folder is format 2, so a write that stops half way leaves a folder a second run can still migrate.
+  for (const [name, value] of Object.entries(files)) if (name !== "exam.json") put(name, value)
+  if ("exam.json" in files) put("exam.json", files["exam.json"])
+}
+
+// True when the folder is in format v1: it has an exam.json that names no schemaVersion.
+export function isV1Folder(dir: string): boolean {
+  const file = path.join(dir, "exam.json")
+  if (!existsSync(file)) return false
+  try {
+    return (JSON.parse(readFileSync(file, "utf8")) as { schemaVersion?: unknown } | null)?.schemaVersion === undefined
+  } catch {
+    // A file that is not JSON is not a folder the migrator can read.
+    return false
+  }
 }

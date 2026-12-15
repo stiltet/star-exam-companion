@@ -1,7 +1,7 @@
 // pnpm reading:path <learning-path address or number> [--json]
 //
-// Reads a Google Skills learning path and lists its courses in Google's order, so an exam's courses.json is never typed by
-// hand. With --json it prints the whole courses.json as JSON and nothing else. It uses the same separate Chrome for Testing as the
+// Reads a Google Skills learning path and lists its courses in Google's order, so an exam's reading.json is never typed by
+// hand. With --json it prints the whole reading.json as JSON and nothing else. It uses the same separate Chrome for Testing as the
 // crawl and never changes anything: it only reads the page.
 import { coursesFile, pathAddress, pathCourses, type PathCard } from "../vendors/google/reading/reading-path.ts"
 import { NO_BROWSER_MESSAGE, SITE, acceptOfferedSignIn, openBrowser, signedInAs } from "./reading-browser.mts"
@@ -16,7 +16,7 @@ log("run.start", { input: input ?? "", json, debug: verbose })
 const address = input ? pathAddress(input, SITE) : null
 if (!address) {
   console.error("Usage: pnpm reading:path <learning-path address or number> [--json]")
-  console.error("  Example: pnpm reading:path https://www.skills.google/paths/4525")
+  console.error(`  Example: pnpm reading:path ${SITE}/paths/4525`)
   process.exit(2)
 }
 

@@ -19,6 +19,13 @@ test("a private course has no public folder or format, and a Google course needs
   assert.throws(() => coursesFrom({ ...base, courses: [{ id: "2", template: "20", title: "No folder" }] }, "sample"), /needs a folder/)
 })
 
+test("the messages name the courses file the exam format uses: courses.json by default, the file given otherwise", () => {
+  assert.throws(() => coursesFrom({ ...base, courses: [] }, "sample"), /courses\.json needs path/)
+  assert.throws(() => coursesFrom({ ...base, courses: [] }, "sample", "reading.json"), /reading\.json needs path/)
+  assert.throws(() => noReadingFrom({ ...base, courses: [course], noReading: "x" }, "sample"), /noReading in courses\.json must be a list/)
+  assert.throws(() => noReadingFrom({ ...base, courses: [course], noReading: "x" }, "sample", "reading.json"), /noReading in reading\.json must be a list/)
+})
+
 test("a course list that is empty, repeats an id, escapes its folder or points off the vendor's hosts is refused", () => {
   assert.throws(() => coursesFrom({ ...base, courses: [] }, "sample"), /needs path, bundleBase and a list of courses/)
   assert.throws(() => coursesFrom({ ...base, courses: [course, course] }, "sample"), /course id 2 repeats/)

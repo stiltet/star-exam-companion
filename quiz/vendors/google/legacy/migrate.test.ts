@@ -3,11 +3,11 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os"
 import path from "node:path"
 import test, { after } from "node:test"
-import { SCHEMA_VERSION } from "./exam-schema.ts"
-import { examFromFiles, readExamV2, type FileSet } from "./exam-v2.ts"
-import { isV1Folder, migrateV1, writeFileSet } from "./exam-migrate.ts"
-import { listExams, loadExam } from "./exam.ts"
-import { testRoot } from "./test-exam.ts"
+import { SCHEMA_VERSION } from "../../../lib/exam-schema.ts"
+import { examFromFiles, isV1Folder, readExamV2, writeFileSet, type FileSet } from "../../../lib/exam-v2.ts"
+import { listExams, loadExam } from "../../../lib/exam.ts"
+import { testRoot } from "../../../lib/test-exam.ts"
+import { migrateV1 } from "./migrate.ts"
 
 // The v1 to v2 migrator, proved by a deep-equal: the exam that format v2 loads from the migrated files equals the exam format v1
 // loaded. The exams here are made up, two of them, so nothing about one real exam is baked into the proof.
@@ -108,11 +108,16 @@ for (const [id, reading] of [["sample-one", true], ["sample-two", false]] as con
   })
 }
 
-test("the real exams still in format v1 migrate to the exam they load as", () => {
-  for (const { id } of listExams(testRoot)) {
+test("every real exam folder says it is format v2 in its own exam.json, and a real exam still in format v1 migrates to the exam it loads as", () => {
+  const exams = listExams(testRoot)
+  assert.ok(exams.length > 0)
+  for (const { id } of exams) {
     const dir = path.join(testRoot, "exams", id)
-    if (!isV1Folder(dir)) continue
-    assert.deepEqual(examFromFiles(migrateV1(dir, id), id, dir), loadExam(testRoot, id), id)
+    if (isV1Folder(dir)) {
+      assert.deepEqual(examFromFiles(migrateV1(dir, id), id, dir), loadExam(testRoot, id), id)
+    } else {
+      assert.equal((JSON.parse(readFileSync(path.join(dir, "exam.json"), "utf8")) as { schemaVersion: number }).schemaVersion, SCHEMA_VERSION, id)
+    }
   }
 })
 
