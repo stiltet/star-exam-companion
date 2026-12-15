@@ -2,7 +2,8 @@ import type { Bundle, Loaded } from "./reading-source.ts"
 import type { Course } from "./reading-view.ts"
 import { pageList } from "./reading.ts"
 import { PrivateRecordError, privateReadingRoot, readPrivateReadings } from "./private-reading.ts"
-import { cleanLessonText, manifestFile, manifestProblem, readManifest, splitKnowledgeCheck, textHash, vendorCourseBundle } from "../vendors/registry.ts"
+import { cleanLessonText, manifestFile, manifestProblem, readManifest, readingProblem, splitKnowledgeCheck, textHash, vendorCourseBundle } from "../vendors/registry.ts"
+import { repoRoot } from "./exam.ts"
 
 // Where a course's text comes from: the vendor's public bundle, or the private copy kept on this server. The vendor's own reading code
 // (its bundle, its lesson text rules and the crawl manifest the private copies are checked against) is reached through the registry.
@@ -10,8 +11,18 @@ export interface ReadingProvider {
   load(course: Course): Promise<Loaded>
 }
 
+// A course of an exam whose reading file its vendor refuses (or that names no vendor) is not read, whichever page, route or build asks:
+// the page layout shows the refusal, but the Night build and the offline worker reach the courses without it.
 export const vendorReadingProvider: ReadingProvider = {
-  load: vendorCourseBundle,
+  async load(course) {
+    const refused = readingRefusal(course.examId)
+    return refused === null ? vendorCourseBundle(course) : { ok: false, error: refused }
+  },
+}
+
+// Why the exam's vendor will not read its reading file, or null. The one place the rest of lib asks, because lib never imports the registry.
+export function readingRefusal(exam: string): string | null {
+  return readingProblem(repoRoot(), exam)
 }
 
 function escapeHtml(text: string): string {

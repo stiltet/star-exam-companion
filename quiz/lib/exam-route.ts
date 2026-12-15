@@ -2,7 +2,8 @@ import { readJsonBody } from "./body.ts"
 import { sameOrigin } from "./origin.ts"
 import { startNightPreload } from "./night-preload.ts"
 import { recordExamSwitch } from "./exam-audit.ts"
-import { examId, selectedExamProblem, setActiveExam } from "./exam.ts"
+import { examId, listExams, selectedExamProblem, setActiveExam } from "./exam.ts"
+import { readingRefusal } from "./reading-provider.ts"
 
 // Switches the exam this install serves, for every device. Like Reset, only a page on one of this Mac's own
 // names may ask, and it must name an exam that is in exams/.
@@ -15,6 +16,9 @@ export async function switchExam(request: Request, onSwitched: () => void): Prom
   if (typeof exam !== "string") return Response.json({ ok: false }, { status: 400 })
   // A choice that cannot be served is exactly when the exam is switched, so it is recorded, not thrown.
   const from = selectedExamProblem() === null ? examId() : "an exam that could not be served"
+  // An exam whose reading file its vendor refuses would be saved and then shown as an error on every page, so it is refused here, as
+  // the loader refused it before the host rule moved into the vendor's code. Only a listed exam is looked up: the name is a request's.
+  if (!listExams().some((listed) => listed.id === exam) || readingRefusal(exam) !== null) return Response.json({ ok: false }, { status: 400 })
   if (!setActiveExam(exam)) return Response.json({ ok: false }, { status: 400 })
   recordExamSwitch(from, exam)
   // The new exam's Night reading recording starts building now, not when its page is first opened.

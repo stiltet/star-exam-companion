@@ -182,3 +182,33 @@ test("a private lesson with the knowledge check last keeps its button at the end
   assert.deepEqual(page.paragraphs.map((paragraph) => paragraph.text), ["Line."])
   assert.equal(page.review, true)
 })
+
+test("a public course of an exam whose reading file names no vendor is refused before anything is fetched", async () => {
+  const { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } = await import("node:fs")
+  const { tmpdir } = await import("node:os")
+  const path = await import("node:path")
+  const root = mkdtempSync(path.join(tmpdir(), "quiz-reading-source-"))
+  const before = process.env.QUIZ_ROOT
+  try {
+    mkdirSync(path.join(root, "exams"))
+    cpSync(path.join(testRoot, "exams/generative-ai-leader"), path.join(root, "exams/generative-ai-leader"), { recursive: true })
+    const file = path.join(root, "exams/generative-ai-leader/reading.json")
+    writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, "utf8")), source: "nobody" }))
+    const course = loadExam(testRoot, "generative-ai-leader").courses.find((entry) => entry.format !== "rise")
+    assert.ok(course)
+    const asked: string[] = []
+    globalThis.fetch = (async (input: string | URL | Request) => {
+      asked.push(String(input))
+      return new Response("[]")
+    }) as typeof fetch
+    process.env.QUIZ_ROOT = root
+    const loaded = await courseBundle(course)
+    assert.equal(loaded.ok, false)
+    assert.match(loaded.ok ? "" : loaded.error, /which no vendor reads/)
+    assert.deepEqual(asked, [], "nothing was fetched")
+  } finally {
+    if (before === undefined) delete process.env.QUIZ_ROOT
+    else process.env.QUIZ_ROOT = before
+    rmSync(root, { recursive: true, force: true })
+  }
+})
