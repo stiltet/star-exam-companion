@@ -6,9 +6,10 @@
 #
 # Usage: scripts/make-cert.sh [output-dir] [host]
 #   output-dir  default certs/ at the repo root, which git ignores
-#   host        default localhost; the name or IPv4 address phones open, such as
-#               quiz-mac.local or the machine's network address. localhost and 127.0.0.1 are
-#               always included.
+#   host        default localhost. Prefer the machine's local host name, such as
+#               quiz-mac.local: a name still matches when the address changes. An IPv4
+#               address is accepted only when a device cannot resolve a name. localhost
+#               and 127.0.0.1 are always included.
 #
 # Writes quiz-ca.crt (install it on each device), quiz.crt and quiz.key (for the HTTPS server).
 # The root key is deleted before the script ends, so nothing else can ever be signed with this root.
