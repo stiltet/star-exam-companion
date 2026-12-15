@@ -68,8 +68,8 @@ export default async function ReadingPage({ params }: Props) {
           review={page.review ? (course.provider === "private" ? check : google) : null}
           reviewAt={page.reviewAt}
           video={page.videoAt.length > 0 ? watch : null}
-          source={readingSource}
           videoAt={page.videoAt}
+          source={readingSource}
         />
         {/* Every lesson can be opened on Google Skills, where it is ticked off and its videos play. */}
         <ActionLink variant="outlined" placement="mt-6 w-full" href={google.url} newTab>{`OPEN IN ${learningSite.toUpperCase()}`}</ActionLink>

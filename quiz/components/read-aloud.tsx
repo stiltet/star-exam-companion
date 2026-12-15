@@ -11,7 +11,7 @@ import { saveAnswer } from "@/components/outbox"
 import { useSnapshot } from "@/components/snapshot"
 import { needsSaving } from "@/lib/progress"
 import { readAt, readLabel } from "@/lib/read-marks"
-import { reviewStop, type Paragraph } from "@/lib/reading-view"
+import { reviewButtonLabel, reviewOnlyNote, reviewStop, type Paragraph } from "@/lib/reading-view"
 import { saidHeading, speakable } from "@/lib/score"
 import { fetchClip, macGate } from "@/lib/clip"
 import { MAX_SPEAK_CHARS } from "@/lib/speak-limit"
@@ -476,7 +476,7 @@ export function ReadAloud({ place, title, paragraphs, next, review, reviewAt, vi
   const nextId = useId()
   const reviewButton = review && (
     <ActionLink variant="filled" placement={wide} href={review.url} arrow>
-      {review.label ?? (review.direct ? `DO THE REVIEW ON ${source.toUpperCase()}` : `OPEN THE COURSE ON ${source.toUpperCase()} TO DO THE REVIEW`)}
+      {reviewButtonLabel(review, source)}
     </ActionLink>
   )
   const videoButton = video && (
@@ -511,7 +511,7 @@ export function ReadAloud({ place, title, paragraphs, next, review, reviewAt, vi
     return (
       <div className="flex flex-col gap-4">
         <Heading variant="title" placement="mb-4">{title}</Heading>
-        <p>{`This reading is a review. Do it on ${source}, where it is ticked off.`}</p>
+        <p>{reviewOnlyNote(source)}</p>
         {reviewButton}
         {nextLink}
       </div>

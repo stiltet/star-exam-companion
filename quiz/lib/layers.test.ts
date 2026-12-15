@@ -19,7 +19,7 @@ const ADAPTERS = new Set(["pdf-text", "private-reading", "reading-provider", "sa
 
 export function layerOf(file: string): Layer | null {
   const rel = file.split(path.sep).join("/")
-  if (/^vendors\/registry(-[a-z]+)?\.tsx?$/.test(rel)) return "registry"
+  if (/^vendors\/registry(-(ui|data))?\.tsx?$/.test(rel)) return "registry"
   if (rel.startsWith("vendors/")) return "vendor"
   if (/^(app|components|hooks)\//.test(rel)) return "app"
   if (rel.startsWith("scripts/")) return "scripts"

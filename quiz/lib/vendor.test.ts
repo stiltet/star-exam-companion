@@ -3,7 +3,7 @@ import { existsSync, readdirSync, statSync } from "node:fs"
 import path from "node:path"
 import test from "node:test"
 import * as registry from "../vendors/registry.ts"
-import { vendors } from "../vendors/registry.ts"
+import { GENERIC_BRANDING, brandingFor, vendors } from "../vendors/registry.ts"
 import type { VendorPort } from "./vendor.ts"
 
 // The vendor registry: the one list of vendors, and the way the app reaches a vendor's code.
@@ -44,7 +44,46 @@ test("a vendor that supplies a port has the folder for it", () => {
 })
 
 test("the registry hands the app the vendor's reading functions", () => {
-  for (const name of ["vendorCourseBundle", "cleanLessonText", "splitKnowledgeCheck", "manifestFile", "manifestProblem", "readManifest", "textHash", "knowledgeCheckLink", "reviewUrl"] as const) {
+  for (const name of ["vendorCourseBundle", "cleanLessonText", "splitKnowledgeCheck", "manifestFile", "manifestProblem", "readManifest", "textHash", "knowledgeCheckLink", "reviewUrl", "coursePageUrl"] as const) {
     assert.equal(typeof registry[name], "function", name)
+  }
+})
+
+// The words the pages said before they read them from the manifest, copied from those pages as they stood. A page that says
+// something else for the Google exams has changed, and this fails.
+const GOOGLE_WORDING_BEFORE = {
+  keyword: "Google Cloud",
+  audience: "Google Cloud certification exams",
+  certifications: "Google Cloud certifications",
+  disclaimer: "Not affiliated with, sponsored or endorsed by Google. The Google Cloud name and logo are trademarks of Google LLC.",
+  bannerDisclaimer: "Not affiliated with Google",
+  notOfficial: "Not an official Google product.",
+  checkAgainst: "Google's documentation",
+  officialDocs: "official Google docs",
+  examGuide: "Google's exam guide",
+  documentation: "official Google Cloud documentation",
+  noPassingScore: "Google does not publish a passing score.",
+  learningSite: "Google Skills",
+  readingSource: "Google",
+}
+
+test("the Google manifest says what the pages said about Google before they read it from the manifest", () => {
+  assert.deepEqual(brandingFor("google"), GOOGLE_WORDING_BEFORE)
+})
+
+test("every vendor states every piece of wording the pages read, and only those", () => {
+  for (const vendor of vendors) {
+    assert.deepEqual(Object.keys(vendor.branding).sort(), Object.keys(GENERIC_BRANDING).sort(), `${vendor.id}: wording keys`)
+    for (const [key, value] of Object.entries(vendor.branding)) assert.equal(typeof value, "string", `${vendor.id}: ${key}`)
+  }
+})
+
+test("an exam that names no vendor, or a vendor that is not registered, gets wording that names no vendor", () => {
+  assert.equal(brandingFor(undefined), GENERIC_BRANDING)
+  assert.equal(brandingFor("not-a-registered-vendor"), GENERIC_BRANDING)
+  for (const vendor of vendors) {
+    for (const [key, value] of Object.entries(GENERIC_BRANDING)) {
+      assert.ok(!value.toLowerCase().includes(vendor.id), `generic wording ${key} names ${vendor.id}`)
+    }
   }
 })

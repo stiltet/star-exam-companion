@@ -6,8 +6,8 @@ import { NOTICE_URL, SETUP_URL, STATIC_DEMO } from "@/lib/static-demo"
 // A note across the top of every page of the online demo (GitHub Pages). It says what works here
 // and where the rest runs. The local app never shows it.
 export function DemoBanner() {
-  const { bannerDisclaimer } = brandingFor(activeExam().meta.vendor)
   if (!STATIC_DEMO) return null
+  const { bannerDisclaimer } = brandingFor(activeExam().meta.vendor)
   return (
     // The same container as the header and footer; the look is the warning atom's, the same yellow as the unfinished notice.
     <div className="max-w-4xl mx-auto px-4 pt-4" data-testid="demo-banner">
