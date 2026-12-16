@@ -1,4 +1,5 @@
 import { courseCache, FAILED_MS, RETRY_MS } from "../../../lib/course-cache.ts"
+import { courseHostsProblem } from "./hosts.ts"
 import { bundleUrl, coursePageUrl, readingIds, riseUrl } from "./urls.ts"
 import { PARTS, type Bundle } from "../../../lib/reading-source.ts"
 import type { Course } from "../../../lib/reading-view.ts"
@@ -40,13 +41,21 @@ async function ids(course: Course): Promise<string[]> {
   }
 }
 
-// Two exams may list the same Skills number with different bundles, so the folder is part of the key.
+// Two exams may list the same Skills number with different bundles, so the folder is part of the key. So are the two addresses the
+// host check reads: a course the check refuses must not share an entry, or a refusal, with a course on Google's hosts.
 function key(course: Course): string {
   if (!course.folder) throw new Error(`Course ${course.id} has no public bundle folder.`)
-  return `${course.template}:${course.folder}`
+  // A list as JSON, not fields joined by a colon: "1" with folder "T:x" and "1:T" with folder "x" join to the same text. The format is
+  // part of it: it decides which files are fetched, so two formats of the same fields are two bundles.
+  return JSON.stringify([course.template, course.folder, course.bundleBase, course.path, course.format ?? null])
 }
 
-const cache = courseCache({ key, bundle: bundleOf, ids })
+// Nothing is fetched from a bucket that is not Google's, whatever the exam's file says.
+function problem(course: Course): string | null {
+  return courseHostsProblem(course.bundleBase, course.path)
+}
+
+const cache = courseCache({ key, bundle: bundleOf, ids, problem })
 
 export const courseBundle = cache.courseBundle
 export const clearCourseCache = cache.clear

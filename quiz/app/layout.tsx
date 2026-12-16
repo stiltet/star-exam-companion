@@ -12,6 +12,7 @@ import { NavProgress } from "@/components/nav-progress"
 import { PageGate } from "@/components/page-gate"
 import "./globals.css"
 import { activeExam, selectedExamProblem } from "@/lib/exam"
+import { readingProblem } from "@/vendors/registry"
 import { ExamProblem } from "@/components/exam-problem"
 import { OutboxSender } from "@/components/outbox"
 import { OfflineShell } from "@/components/offline"
@@ -28,15 +29,20 @@ import { connection } from "next/server"
 const base = BASE_PATH
 
 // Read for each request: the exam can be switched while the quiz runs.
+// What stops the exam being served: the chosen exam cannot be read, or its reading file names a vendor that does not accept it.
+function examProblem(): string | null {
+  return selectedExamProblem() ?? readingProblem()
+}
+
 export async function generateMetadata(): Promise<Metadata> {
   if (!STATIC_DEMO) await connection()
-  if (selectedExamProblem() !== null) return { title: APP_NAME }
+  if (examProblem() !== null) return { title: APP_NAME }
   const exam = activeExam().meta
   const { keyword } = brandingFor(exam.vendor)
   return {
     title: APP_NAME,
-    description: `Open-source exam preparation for the ${exam.certification} certification. Brutalist. Minimal. Exam Focused.`,
-    keywords: [...(keyword ? [keyword] : []), ...(exam.keywords ?? []), "Certification", "Exam Prep", exam.title],
+    description: `Open-source exam preparation for ${exam.examPage !== undefined ? `the ${exam.certification} certification` : exam.title}. Brutalist. Minimal. Exam Focused.`,
+    keywords: [...(keyword ? [keyword] : []), ...(exam.keywords ?? []), ...(exam.examPage !== undefined ? ["Certification"] : []), "Exam Prep", exam.title],
     icons: {
       icon: `${base}/favicon.png`,
       shortcut: `${base}/favicon.png`,
@@ -65,7 +71,7 @@ export default async function RootLayout({
   // Per request, so a switch of exam shows at once; the online demo is built once and has one exam.
   if (!STATIC_DEMO) await connection()
   // The exam chosen on the Progress page cannot be served: say which one and why, instead of showing another exam.
-  const problem = selectedExamProblem()
+  const problem = examProblem()
   if (problem !== null) {
     return (
       <html lang="en">

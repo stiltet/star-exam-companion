@@ -349,7 +349,7 @@ name. Prefer that name over an address: the certificate keeps matching when the 
 [Quick start](#quick-start), but not its start command.
 
 **2. Tell the quiz its host name.** On macOS, `scutil --get LocalHostName` prints it; add `.local`.
-On Linux, `hostname` prints it; add `.local`. On Windows, use the computer name when the other
+On Linux, `hostname` prints it; add `.local` when an mDNS responder such as Avahi publishes it, and otherwise use the machine's address. On Windows, use the computer name when the other
 device can resolve it. An address is only for a device that cannot resolve the name. Then, with
 the name replaced, add it to `quiz/.env.local` (the `>>` keeps any settings already there):
 

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"
-import { mkdtempSync, readFileSync, rmSync, existsSync, mkdirSync, writeFileSync } from "node:fs"
+import { cpSync, mkdtempSync, readFileSync, rmSync, existsSync, mkdirSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import test, { after } from "node:test"
@@ -123,4 +123,31 @@ test("a switch succeeds and reports an audit log write failure", async (t) => {
   assert.match(report, /^Could not write the exam switch audit log:/)
   assert.match(report, /Error:/)
   assert.match(report, /exam-switches\.log/)
+})
+
+test("an exam whose reading file its vendor refuses cannot be switched to, and nothing is saved", async () => {
+  const root = mkdtempSync(path.join(scratch, "root-"))
+  mkdirSync(path.join(root, "exams"))
+  const original = readFileSync(path.join(quiz, "..", "exams/agentic-architect/reading.json"), "utf8")
+  const before = process.env.QUIZ_ROOT
+  process.env.QUIZ_ROOT = root
+  try {
+    const cases: [string, (reading: Record<string, unknown>) => void][] = [
+      ["a bucket on another host", (reading) => { reading.bundleBase = "https://evil.example/bucket" }],
+      ["a source no vendor reads", (reading) => { reading.source = "nobody" }],
+    ]
+    for (const [name, change] of cases) {
+      rmSync(path.join(root, "exams/agentic-architect"), { recursive: true, force: true })
+      cpSync(path.join(quiz, "..", "exams/agentic-architect"), path.join(root, "exams/agentic-architect"), { recursive: true })
+      const reading = JSON.parse(original) as Record<string, unknown>
+      change(reading)
+      writeFileSync(path.join(root, "exams/agentic-architect/reading.json"), JSON.stringify(reading))
+      rmSync(setting, { force: true })
+      assert.equal((await post('{"exam":"agentic-architect"}')).status, 400, name)
+      assert.equal(existsSync(setting), false, `${name}: no choice was saved`)
+    }
+  } finally {
+    if (before === undefined) delete process.env.QUIZ_ROOT
+    else process.env.QUIZ_ROOT = before
+  }
 })

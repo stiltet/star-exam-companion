@@ -48,14 +48,15 @@ export type ExamMeta = {
   keywords?: string[]
   // The Glossary and Flashcards group for a term the exam guide does not number, such as "Study guide".
   unnumberedLabel: string
-  examPage: string
-  examGuide: string
+  // The exam's official pages, when it names them: an exam with no certification has none.
+  examPage?: string
+  examGuide?: string
   // Extra footer links the exam has: its learning path, sample questions.
   links: { label: string; href: string }[]
   // Glossary terms no scene asks, such as a second name for a product that is not a rename.
   notAsked?: string[]
-  // Google's official learning path for the exam: the home page's OFFICIAL LEARNING PATH button.
-  learningPath: string
+  // The exam's official learning path, when it has one: the home page's OFFICIAL LEARNING PATH button.
+  learningPath?: string
   // The Practice exam's length, as the real exam's.
   exam: { questions: number; minutes: number }
   // Whether the exam has an official course to read aloud (the /read pages).
@@ -139,8 +140,10 @@ export function examId(root: string = repoRoot()): string {
 }
 
 // Every exam in exams/, for the Progress page's switch.
-export function listExams(root: string = repoRoot()): { id: string; title: string }[] {
-  const found: { id: string; title: string }[] = []
+export type ExamListing = { id: string; title: string; achievement?: { issuer: string; result: string } }
+
+export function listExams(root: string = repoRoot()): ExamListing[] {
+  const found: ExamListing[] = []
   for (const entry of readdirSync(path.join(root, "exams"), { withFileTypes: true })) {
     if (!entry.isDirectory() || !isExamFolder(root, entry.name)) continue
     try {
@@ -149,7 +152,7 @@ export function listExams(root: string = repoRoot()): { id: string; title: strin
         const meta = examJsonSchema.parse(json)
         // The folder is the id that loadExam reads it under, and a private exam inside exams/ would be committed and published.
         if (meta.id !== entry.name || meta.visibility === "private") continue
-        found.push({ id: meta.id, title: meta.title })
+        found.push({ id: meta.id, title: meta.title, ...(meta.achievement ? { achievement: meta.achievement } : {}) })
         continue
       }
       const meta = checkMeta(json, entry.name)

@@ -21,14 +21,17 @@ export function SiteFooter({ flush = false }: { flush?: boolean } = {}) {
             <a href="https://github.com/stiltet/star-exam-companion/issues" target="_blank" rel="noopener noreferrer">
               REPORT AN ISSUE
             </a>
+            {/* An exam with no official exam page still shows the entry and says what is missing (owner, 2 Nov: a feature is never hidden). */}
             <span>|</span>
-            <a
-              href={meta.examPage}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              OFFICIAL EXAM INFO
-            </a>
+            {meta.examPage ? (
+              <a href={meta.examPage} target="_blank" rel="noopener noreferrer">
+                OFFICIAL EXAM INFO
+              </a>
+            ) : (
+              <span className="text-muted-foreground" data-testid="exam-page-missing">
+                NO OFFICIAL EXAM PAGE FOR THIS EXAM
+              </span>
+            )}
             {meta.links.map((link) => (
               <Fragment key={link.href}>
                 <span>|</span>

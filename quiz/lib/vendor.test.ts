@@ -1,9 +1,11 @@
 import assert from "node:assert/strict"
-import { existsSync, readdirSync, statSync } from "node:fs"
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
 import path from "node:path"
 import test from "node:test"
 import * as registry from "../vendors/registry.ts"
-import { GENERIC_BRANDING, brandingFor, vendors } from "../vendors/registry.ts"
+import { GENERIC_BRANDING, brandingFor, checkReading, vendors } from "../vendors/registry.ts"
+import { listExams } from "./exam.ts"
+import { testRoot } from "./test-exam.ts"
 import type { VendorPort } from "./vendor.ts"
 
 // The vendor registry: the one list of vendors, and the way the app reaches a vendor's code.
@@ -93,4 +95,26 @@ test("an exam that names no vendor, or a vendor that is not registered, gets wor
       assert.ok(!value.toLowerCase().includes(vendor.id), `generic wording ${key} names ${vendor.id}`)
     }
   }
+})
+
+test("every exam that reads aloud passes the check of the vendor its reading file names", () => {
+  let checked = 0
+  for (const { id } of listExams(testRoot)) {
+    const file = path.join(testRoot, "exams", id, "reading.json")
+    if (!existsSync(file)) continue
+    assert.doesNotThrow(() => checkReading(JSON.parse(readFileSync(file, "utf8")), id), id)
+    checked++
+  }
+  assert.ok(checked > 0, "at least one exam reads aloud")
+})
+
+test("a vendor called like a property every object has is not a vendor and has no mark", () => {
+  for (const name of ["constructor", "toString", "__proto__", "hasOwnProperty"]) {
+    assert.equal(registry.vendorOf(name), undefined, name)
+    assert.equal(registry.brandingFor(name), registry.GENERIC_BRANDING, name)
+  }
+  // registry-ui.tsx cannot be imported by a test (Node does not load .tsx), so the lookup there must not index an object by the name.
+  const source = readFileSync(path.join(quizRoot, "vendors", "registry-ui.tsx"), "utf8")
+  assert.match(source, /const LOGOS = new Map</, "the marks are kept in a Map, which has no inherited keys")
+  assert.doesNotMatch(source, /LOGOS\[/, "the marks are not looked up by indexing")
 })

@@ -3,7 +3,7 @@ import test from "node:test"
 import { coursesFrom, noReadingFrom } from "./exam-courses.ts"
 
 // The checks on an exam's course list (exam-courses.ts), on made-up data.
-const base = { path: "https://www.skills.google/paths/1", bundleBase: "https://storage.googleapis.com/sample-bucket" }
+const base = { path: "https://courses.example/paths/1", bundleBase: "https://files.example/sample-bucket" }
 const course = { id: "2", template: "20", title: "Course two", folder: "course-two" }
 
 test("a course list gives each course its exam, provider, bundle base and path", () => {
@@ -26,11 +26,10 @@ test("the messages name the courses file the exam format uses: courses.json by d
   assert.throws(() => noReadingFrom({ ...base, courses: [course], noReading: "x" }, "sample", "reading.json"), /noReading in reading\.json must be a list/)
 })
 
-test("a course list that is empty, repeats an id, escapes its folder or points off the vendor's hosts is refused", () => {
+test("a course list that is empty, repeats an id or escapes its folder is refused", () => {
   assert.throws(() => coursesFrom({ ...base, courses: [] }, "sample"), /needs path, bundleBase and a list of courses/)
   assert.throws(() => coursesFrom({ ...base, courses: [course, course] }, "sample"), /course id 2 repeats/)
   assert.throws(() => coursesFrom({ ...base, courses: [{ ...course, folder: "../up" }] }, "sample"), /may not contain empty, \. or \.\. parts/)
-  assert.throws(() => coursesFrom({ ...base, bundleBase: "https://example.com/bucket", courses: [course] }, "sample"), /bundleBase must be on/)
 })
 
 test("courses with nothing to read aloud are listed with their reason, and may not reuse a course id", () => {

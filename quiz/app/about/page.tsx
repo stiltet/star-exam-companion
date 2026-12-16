@@ -3,7 +3,7 @@ import { Heading } from "@/components/atoms/heading"
 import { Text } from "@/components/atoms/text"
 import { ActionLink } from "@/components/atoms/button"
 import { TextLink } from "@/components/atoms/text-link"
-import { activeExam } from "@/lib/exam"
+import { activeExam, listExams } from "@/lib/exam"
 import { brandingFor } from "@/vendors/registry-data"
 
 // The About page is public: it ships in the static demo. It holds no study plan and no progress figures. Those live on the Progress
@@ -19,6 +19,8 @@ const FEATURES: { name: string; what: string }[] = [
 
 export default function AboutPage() {
   const branding = brandingFor(activeExam().meta.vendor)
+  // The exams this author has passed, from each exam's own file.
+  const achievements = listExams().flatMap((exam) => (exam.achievement ? [{ ...exam, achievement: exam.achievement }] : []))
   return (
     <PageShell>
       <>
@@ -49,10 +51,13 @@ export default function AboutPage() {
 
         <section className="mb-8">
           <Heading variant="rule" placement="mb-3">Certifications</Heading>
-          <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-            <Text variant="strong">Generative AI Leader</Text>
-            <Text variant="note">Google Cloud · Passed October 2026</Text>
-          </div>
+          {achievements.length === 0 && <Text variant="muted">No certifications are listed yet.</Text>}
+          {achievements.map((exam) => (
+            <div key={exam.id} className="flex flex-wrap items-baseline justify-between gap-x-3">
+              <Text variant="strong">{exam.title}</Text>
+              <Text variant="note">{`${exam.achievement.issuer} · ${exam.achievement.result}`}</Text>
+            </div>
+          ))}
         </section>
 
         <section className="mb-8">
