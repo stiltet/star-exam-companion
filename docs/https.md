@@ -14,21 +14,25 @@ script ends, so nothing else can be signed with it afterwards. Install it only o
 
 ## 1. Pick the name devices will open
 
-Use the quiz machine's address on your home network (the commands below find it), or its local
-name, for example `quiz-mac.local`. An IP address works on every phone; some Android phones do
-not resolve `.local` names. Give the machine a fixed address in your router, or the certificate
-stops matching when the address changes.
+Use the quiz machine's local host name, for example `quiz-mac.local`. Put that same name in the
+certificate and in `QUIZ_LAN_HOST`. A host name still matches when the machine's address changes.
+An address in the certificate does not: a new address from the router, or a second network name
+for the same machine, stops the certificate matching.
 
-Find the address:
+Find the name:
 
 | System | Command |
 |---|---|
-| macOS | `ipconfig getifaddr en0` |
-| Linux | `hostname -I` |
-| Windows | `ipconfig` (the IPv4 Address line) |
+| macOS | `scutil --get LocalHostName`, then add `.local` |
+| Linux | `hostname`, then add `.local` (Avahi publishes it) |
+| Windows | The computer name, when the other device can resolve it |
 
-The examples below use `127.0.0.1` as a stand-in. Put your machine's network address in its place:
-a phone cannot reach `127.0.0.1`, which always means the device itself.
+An IP address is only for a device that cannot resolve that name. Some Android phones do not
+resolve `.local` names. For one of those, use the machine's address and give it a fixed
+reservation in the router, or the certificate stops matching when the address changes.
+
+The examples below use `quiz-mac.local`. On the machine itself, `127.0.0.1` always means that
+machine, so a phone cannot open it.
 
 ## 2. Make the certificate
 
@@ -42,8 +46,8 @@ The script needs `bash` and `openssl`.
 From the repository root:
 
 ```bash
-# Replace 127.0.0.1 with your machine's network address.
-bash scripts/make-cert.sh certs 127.0.0.1
+# The host name from step 1.
+bash scripts/make-cert.sh certs quiz-mac.local
 ```
 
 It writes three files to `certs/`, which git ignores:
@@ -68,16 +72,17 @@ pnpm build
 ```
 
 ```bash
-# Replace the first 127.0.0.1 with your machine's network address; keep -H 127.0.0.1.
-QUIZ_LAN_HOST=127.0.0.1 pnpm start:local -p 47830
+# The host name from step 1. Keep -H 127.0.0.1: that only stops the quiz listening on the network.
+QUIZ_LAN_HOST=quiz-mac.local pnpm start:local -p 47830
 ```
 
 `-H 127.0.0.1` keeps port 47830 closed to the network, so devices reach the quiz only through nginx
 and its allow list in step 4. (`pnpm start` listens on every network interface
 instead, on port 3000; if you use it, block that port in the machine's firewall.)
 
-`QUIZ_LAN_HOST` takes the host name or address only, with no `https://` and no port. Without it
-the quiz answers to `localhost` only, and refuses to save answers sent from any other address.
+`QUIZ_LAN_HOST` takes that host name only, with no `https://` and no port. Use an address here
+only when the certificate had to use one. Without it the quiz answers to `localhost` only, and
+refuses to save answers sent from any other address.
 
 The voice features need macOS (`say`), so run the quiz on a Mac to have them; everything else runs
 on Linux and Windows too.
@@ -192,7 +197,7 @@ Import**, and tick **Trust this CA to identify websites**.
 
 ## 6. Check it
 
-1. Open `https://127.0.0.1/` (your address) on the device. It loads with no certificate warning.
+1. Open `https://quiz-mac.local/` (the name from step 1) on the device. It loads with no certificate warning.
 2. Add it to the home screen: **Share › Add to Home Screen** in Safari, **⋮ › Add to Home
    screen** in Chrome.
 3. Tap the laptop icon in the header: **Secure / Offline** says *Yes / Ready*.

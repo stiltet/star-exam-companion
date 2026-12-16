@@ -1,4 +1,5 @@
 import type React from "react"
+import { brandingFor } from "@/vendors/registry-data"
 import { Suspense } from "react"
 import type { Metadata, Viewport } from "next"
 import { BackButton } from "@/components/back-button"
@@ -31,10 +32,11 @@ export async function generateMetadata(): Promise<Metadata> {
   if (!STATIC_DEMO) await connection()
   if (selectedExamProblem() !== null) return { title: APP_NAME }
   const exam = activeExam().meta
+  const { keyword } = brandingFor(exam.vendor)
   return {
     title: APP_NAME,
     description: `Open-source exam preparation for the ${exam.certification} certification. Brutalist. Minimal. Exam Focused.`,
-    keywords: ["Google Cloud", ...(exam.keywords ?? []), "Certification", "Exam Prep", exam.title],
+    keywords: [...(keyword ? [keyword] : []), ...(exam.keywords ?? []), "Certification", "Exam Prep", exam.title],
     icons: {
       icon: `${base}/favicon.png`,
       shortcut: `${base}/favicon.png`,

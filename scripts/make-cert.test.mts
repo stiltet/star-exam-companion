@@ -85,6 +85,16 @@ describe('the home certificate', () => {
     assert.match(await text(path.join(out, 'quiz.crt')), /DNS:localhost, IP Address:127\.0\.0\.1, DNS:quiz-mac\.local/);
   });
 
+  test('the guide and the script prefer a host name over an address', () => {
+    assert.match(guide, /local host name/);
+    assert.match(guide, /bash scripts\/make-cert\.sh certs quiz-mac\.local/);
+    assert.doesNotMatch(guide, /bash scripts\/make-cert\.sh certs 127\.0\.0\.1/);
+    assert.match(guide, /An IP address is only for a device that cannot resolve/);
+    const usage = readFileSync(script, 'utf8');
+    assert.match(usage, /Prefer the machine's local host name/);
+    assert.match(usage, /quiz-mac\.local/);
+  });
+
   test('make-cert.sh covers localhost alone when no host is given', async (t) => {
     const out = path.join(scratch(t), 'certs');
     const run = await make(out);

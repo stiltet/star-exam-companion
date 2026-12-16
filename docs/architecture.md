@@ -32,7 +32,7 @@ vendor boundary and the exam format need, and the import test starts by classify
 | core | `learn.ts`, `round.ts`, `score.ts`, `questions.ts`, `exam-data.ts`, `sources.ts`, `capabilities.ts`, `page-id.ts`. `outbox.ts` stays generic `lib` until its pure parts are split out of the scope and storage code it imports |
 | adapters | `pdf-text.ts`, `private-reading.ts`, `reading-provider.ts`, `say.ts`, `night.ts`, `night-build.ts` |
 | vendors/google | `rise.ts`, `course-text.ts` (only where a course's files live and how they are read), `lesson-text.ts`, `lesson-expand.ts`, `knowledge-check.ts`, `reading-crawl.ts`, `crawl-run-helpers.ts`, `reading-path.ts`, `reading-prune.ts`, `fake-lesson-site.ts`, the progress fetch and `read-marks*.ts`. The generic reader (`reading.ts`, `reading-view.ts`, `reading-completion.ts`, `course-error.ts`), the course cache (`course-cache.ts`) and the provider that picks a course's text source (`reading-provider.ts`, an adapter) stay in `lib` (owner decision R1.4, option A) |
-| registry | a new `registry.ts` (R1.4) |
+| registry | a new `registry.ts` (R1.4), with `registry-data.ts` (the vendors and the wording the pages read, light enough for any page or client component to import) and `registry-ui.tsx` |
 
 A file whose layer is unclear is named in the R1.4 slice plan, with the owner deciding it. The R1.4 slice plan lists every
 file with its target.
@@ -44,7 +44,8 @@ later vendor (AWS, say) follows the same structure.
 
 ```
 quiz/vendors/<vendor>/
-  vendor.ts           manifest: id, display name, which ports it implements, its names and hosts, brand-guideline link
+  vendor.ts           manifest: id, display name, which ports it implements, its names and hosts, brand-guideline link,
+                      and the wording the pages use about it (`branding`: disclaimer, source name, what its docs are called)
   certification.ts    schema of this vendor's `certification` block in exam.json
   reading/            the vendor's ReadingSource, and its crawler
   progress/           the vendor's ProgressSource and read marks

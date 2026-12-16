@@ -69,4 +69,13 @@ test.describe("Private readings in Read Aloud", () => {
     expect(numbers).toHaveLength(8)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
   })
+
+  test("a private course with no checked lesson order names its vendor's site where it says so and where it sends the reader", async ({ page }) => {
+    // Course 8 is the one the test server saves a private copy of, with no crawl manifest, so its order is not checked yet.
+    await page.goto("/read/8")
+    await expect(page.getByText("Order not checked against Google yet: run pnpm reading:crawl so the lessons follow Google's page.")).toBeVisible()
+    await expect(page.getByRole("link", { name: /^OPEN ON GOOGLE SKILLS/ })).toHaveAttribute("href", /^https:\/\/www\.skills\.google\/course_templates\/\d+$/)
+    // The page has started the offline worker; it must finish installing before the exam is switched back.
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined))
+  })
 })

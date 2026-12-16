@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs"
 import test from "node:test"
 import { loadExam } from "./exam.ts"
 import { MAX_SPEAK_CHARS } from "./speak-limit.ts"
-import { reviewStop } from "./reading-view.ts"
+import { reviewButtonLabel, reviewOnlyNote, reviewStop } from "./reading-view.ts"
 import { courseNeighbours, htmlBlocks, htmlParagraphs, nextReading, previousLesson, pageList, reading, splitLong } from "./reading.ts"
 import { type Bundle } from "./reading-source.ts"
 import { testExam, testRoot } from "./test-exam.ts"
@@ -484,6 +484,17 @@ test("client-facing reading modules do not import the server parser module", () 
     const source = readFileSync(new URL(file, import.meta.url), "utf8")
     assert.doesNotMatch(source, /from ["'](?:@\/lib\/reading|\.\/reading\.ts)["']/)
   }
+})
+
+test("the review words name the vendor's site, as they did when the pages said Google themselves", () => {
+  assert.equal(reviewButtonLabel({ direct: true }, "Google"), "DO THE REVIEW ON GOOGLE")
+  assert.equal(reviewButtonLabel({ direct: false }, "Google"), "OPEN THE COURSE ON GOOGLE TO DO THE REVIEW")
+  assert.equal(reviewOnlyNote("Google"), "This reading is a review. Do it on Google, where it is ticked off.")
+  assert.equal(reviewButtonLabel({ direct: true, label: "DO THE KNOWLEDGE CHECK" }, "Google"), "DO THE KNOWLEDGE CHECK", "a label the vendor gave wins")
+  assert.equal(reviewButtonLabel({ direct: false, label: "DO THE KNOWLEDGE CHECK" }, "Google"), "DO THE KNOWLEDGE CHECK")
+  // The vendor's name is a parameter, not a word in the sentence.
+  assert.equal(reviewButtonLabel({ direct: true }, "Example Vendor"), "DO THE REVIEW ON EXAMPLE VENDOR")
+  assert.equal(reviewOnlyNote("Example Vendor"), "This reading is a review. Do it on Example Vendor, where it is ticked off.")
 })
 
 test("the voice stops before a review in the middle of a page, never at its start or end", () => {
