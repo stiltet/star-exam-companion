@@ -161,3 +161,12 @@ test("two courses whose fields run together into the same text are still two cou
   await courseBundle(second)
   assert.ok(asked.length > afterFirst, "the second course was read, not served the first one's bundle")
 })
+
+test("a Rise course and a course of the same fields in the other format are two courses", async () => {
+  const asked = stubFetch(healthy)
+  // Same template, folder and addresses: only the format differs, and the format decides which files are fetched.
+  await courseBundle(course)
+  const afterFirst = asked.length
+  await courseBundle({ ...course, format: "rise" as const })
+  assert.ok(asked.length > afterFirst, "the Rise course was read, not served the other format's bundle")
+})
