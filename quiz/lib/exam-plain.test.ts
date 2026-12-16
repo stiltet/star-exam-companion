@@ -27,7 +27,7 @@ function plainFiles(id: string, subject: string): FileSet {
       practice: { questions: 5, minutes: 10 },
     },
     "sections.json": [{ id: "1", title: "One", studySections: ["one"] }, { id: "2", title: "Two", studySections: [] }],
-    "sources.json": [{ id: "N", title: "Notes", url: "https://example.com/notes" }],
+    "sources.json": [{ id: "N", title: "Notes", url: "https://example.com/notes", licence: "Written in the author's own words." }],
     "glossary.yaml": "entries:\n  - term: Alpha\n    meaning: The first.\n    source: N\n",
     "scenes.json": [],
     "study.json": { sections: [{ id: "one", title: "One", weight: 100, description: "The first section.", topics: [] }], questions: [] },
