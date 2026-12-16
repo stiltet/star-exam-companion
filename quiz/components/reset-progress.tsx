@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { ActionButton } from "@/components/atoms/button"
 import { sendNow } from "@/components/outbox"
 import { examHeaders, followWrongExam } from "@/lib/exam-header"
 import { clearDeviceSessions } from "@/lib/resume"
@@ -53,10 +54,10 @@ export function ResetProgress({ examTitle }: { examTitle: string }) {
   }
 
   return (
-    <div className="mb-6">
+    <div>
       <AlertDialog>
         <AlertDialogTrigger asChild>
-          <button type="button" className="border-2 border-foreground px-4 py-2">Reset progress</button>
+          <ActionButton variant="quick">Reset progress</ActionButton>
         </AlertDialogTrigger>
         <AlertDialogContent>
           <AlertDialogHeader>

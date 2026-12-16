@@ -5,14 +5,18 @@
 export const STATIC_DEMO = process.env.NEXT_PUBLIC_QUIZ_STATIC === "1"
 
 // What the app calls itself in the tab, the installed app and the header. The demo says DEMO first,
-// so nobody takes it for the real app.
-export function appNames(demo: boolean): { name: string; short: string } {
-  const prefix = demo ? "DEMO - " : ""
+// so nobody takes it for the real app. A build made with NEXT_PUBLIC_QUIZ_TITLE_PREFIX set (for a build under test, say
+// "NEW - ") says that first instead, so it is told apart from the app in use; the demo's own word wins.
+export function appNames(demo: boolean, label = ""): { name: string; short: string } {
+  const prefix = demo ? "DEMO - " : label
   return { name: `${prefix}Star Exam Companion`, short: `${prefix}Star Exam` }
 }
 
-export const APP_NAME = appNames(STATIC_DEMO).name
-export const APP_SHORT_NAME = appNames(STATIC_DEMO).short
+// The literal process.env name is needed: Next replaces it with the value when it builds.
+const TITLE_PREFIX = process.env.NEXT_PUBLIC_QUIZ_TITLE_PREFIX ?? ""
+
+export const APP_NAME = appNames(STATIC_DEMO, TITLE_PREFIX).name
+export const APP_SHORT_NAME = appNames(STATIC_DEMO, TITLE_PREFIX).short
 
 // Where the demo's setup instructions live.
 export const SETUP_URL = "https://github.com/stiltet/star-exam-companion#full-local-setup"
@@ -29,10 +33,20 @@ export const BASE_PATH = process.env.QUIZ_BASE_PATH ?? ""
 // scripts/build-pages.sh sets these; elsewhere they are empty.
 export type DemoExam = { id: string; title: string; href: string; current: boolean }
 
+// The titles are percent-encoded by quiz/lib/demo-list.ts, so that a semicolon or an equals sign in one cannot split the list.
+function decodeTitle(encoded: string): string {
+  try {
+    return decodeURIComponent(encoded)
+  } catch {
+    // Not encoded (a list written by hand): the text is the title as it stands.
+    return encoded
+  }
+}
+
 export function demoExams(exams: string, root: string, fallback: string, current: string): DemoExam[] {
   return exams.split(";").filter(Boolean).map((entry) => {
     const [id = "", ...title] = entry.split("=")
-    return { id, title: title.join("=") || id, href: id === fallback ? `${root}/` : `${root}/${id}/`, current: id === current }
+    return { id, title: decodeTitle(title.join("=")) || id, href: id === fallback ? `${root}/` : `${root}/${id}/`, current: id === current }
   })
 }
 

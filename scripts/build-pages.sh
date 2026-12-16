@@ -14,7 +14,7 @@
 # files (pages-static/, laid out like quiz/) over it, removes what needs a server (the API routes,
 # the service worker and the course readings), and builds the export there. Voice Quiz, Read Aloud
 # and Progress become a panel saying they run on the reader's own computer; Practice filters in the
-# browser; Study, the Practice exam, Flashcards, the Glossary and About work as they do locally.
+# browser; Study, the Test exam, Flashcards, the Glossary and About work as they do locally.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -28,37 +28,38 @@ case "$BASE" in "" | /*) ;; *) echo "build-pages: QUIZ_BASE_PATH must be empty o
 
 # Check every exam and keep the private reading store outside the static build's source tree.
 QUIZ_ROOT="$ROOT" node "$ROOT/quiz/lib/check-static-exams.ts" "$ROOT"
-
 # Only an output folder this script made, or an empty one, may be replaced.
 if [ -e "$OUT" ] && [ ! -f "$OUT/.nojekyll" ] && [ -n "$(ls -A "$OUT" 2>/dev/null)" ]; then
   echo "build-pages: $OUT exists and was not made by this script; choose another folder or remove it" >&2
   exit 1
 fi
-
 # The build folder sits inside the repository (git ignores it). Next takes the folder that holds pnpm-lock.yaml as its root,
 # and with no lockfile in the build folder that is the repository, which holds the installed dependencies linked in below;
 # Next refuses to compile through a link that leaves its root.
-mkdir -p "$ROOT/.pages-work"
-work="$(mktemp -d "$ROOT/.pages-work/build.XXXXXX")"
-# The demo is built from exams/ alone: nothing below may see the private store, so a private exam cannot reach the build. An unset
-# QUIZ_PRIVATE_DIR would fall back to the operating system's data folder, so the build is pointed at a new empty one instead.
-# It is made with the other temporary folder, just before the trap that removes both.
-empty_store="$(mktemp -d "${TMPDIR:-/tmp}/build-pages-store.XXXXXX")"
-export QUIZ_PRIVATE_DIR="$empty_store"
 # The builds below run in the background, each in a process group of its own (set -m). An interrupt, a hang-up, a TERM or an
 # error stops them, and waits for them to end, before their folder is removed. A KILL of the script cannot be caught.
+# The clean-up is installed before either folder is made, so a failure between the two cannot leave one behind.
 set -m
 ids=()
 pids=()
+work=""
+empty_store=""
 cleanup() {
   for pid in ${pids[@]+"${pids[@]}"}; do kill -TERM -- "-$pid" 2>/dev/null || true; done
   for pid in ${pids[@]+"${pids[@]}"}; do wait "$pid" 2>/dev/null || true; done
-  rm -rf "$work" "$empty_store"
+  [ -z "$work" ] || rm -rf "$work"
+  [ -z "$empty_store" ] || rm -rf "$empty_store"
 }
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 129' HUP
 trap 'exit 143' TERM
+# The demo is built from exams/ alone: nothing below may see the private store, so a private exam cannot reach the build. An unset
+# QUIZ_PRIVATE_DIR would fall back to the operating system's data folder, so the build is pointed at a new empty one instead.
+empty_store="$(mktemp -d "${TMPDIR:-/tmp}/build-pages-store.XXXXXX")"
+export QUIZ_PRIVATE_DIR="$empty_store"
+mkdir -p "$ROOT/.pages-work"
+work="$(mktemp -d "$ROOT/.pages-work/build.XXXXXX")"
 
 rsync -a --exclude node_modules --exclude '.next*' --exclude '/scores*' --exclude 'active-exam.json' --exclude '.env*' "$ROOT/quiz/" "$work/quiz/"
 cp -R "$ROOT/exams" "$work/exams"
@@ -80,13 +81,7 @@ fi
 
 # The default exam: quiz/lib/exam.ts DEFAULT_EXAM. The exams, as "id=Title" pairs for the demo's links.
 DEFAULT_EXAM="generative-ai-leader"
-exams=""
-for dir in "$ROOT"/exams/*/; do
-  id="$(basename "$dir")"
-  [ -f "$dir/exam.json" ] || continue
-  title="$(node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).title)' "$dir/exam.json")"
-  exams="${exams:+$exams;}$id=$title"
-done
+exams="$(node "$ROOT/quiz/lib/demo-list.ts" "$ROOT/exams")"
 [ -n "$exams" ] || { echo "build-pages: no exam under $ROOT/exams" >&2; exit 1; }
 
 rm -rf "$OUT"

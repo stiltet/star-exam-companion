@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
 import { spawnSync } from "node:child_process"
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import test, { type TestContext } from "node:test"
@@ -32,6 +32,16 @@ test("the static privacy guard accepts source trees with the private store outsi
   const { run } = fixture(t)
   const result = run()
   assert.equal(result.status, 0, result.stderr)
+})
+
+test("the static privacy guard still runs, and still rejects a leak, when it is started through a symbolic link", (t) => {
+  const { root, store, text } = fixture(t)
+  writeFileSync(path.join(root, "quiz", "synthetic.json"), JSON.stringify({ description: text }))
+  const link = path.join(path.dirname(root), "linked-check.ts")
+  symlinkSync(path.join(testRoot, "quiz/lib/check-static-exams.ts"), link)
+  const result = spawnSync(process.execPath, [link, root], { encoding: "utf8", env: { ...process.env, QUIZ_ROOT: root, QUIZ_PRIVATE_DIR: store } })
+  assert.equal(result.status, 1, "a guard that silently did nothing would exit 0")
+  assert.match(result.stderr, /contain text from the private reading store/)
 })
 
 for (const folder of ["quiz", "pages-static", "exams/agentic-architect"]) {

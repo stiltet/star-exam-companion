@@ -2,7 +2,6 @@
 
 import { useState } from "react"
 import { ActionButton } from "@/components/atoms/button"
-import { Heading } from "@/components/atoms/heading"
 import { Select } from "@/components/atoms/select"
 import { Text } from "@/components/atoms/text"
 import { sendNow } from "@/components/outbox"
@@ -18,14 +17,12 @@ type Props = {
 // Switches the exam every device on this Mac studies. Each exam keeps its own scores and its own
 // stored data, so a switch never mixes them and switching back finds everything where it was.
 export function ExamSwitcher({ exams, current }: Props) {
-  // The exam picked in the dropdown and waiting for the owner to confirm; null while none is.
-  const [pending, setPending] = useState<string | null>(null)
   const [switching, setSwitching] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const [loadFailed, setLoadFailed] = useState<string | null>(null)
-  // The name the dialog shows is kept while it fades out, so it never flips to the old exam's.
-  const [shown, setShown] = useState(current)
-  const target = pending ?? shown
+  // The window: whether it is open, and the exam picked in it.
+  const [open, setOpen] = useState(false)
+  const [pick, setPick] = useState(current)
   const title = (id: string) => exams.find((exam) => exam.id === id)?.title ?? id
 
   async function loadSwitchedExam(exam: string) {
@@ -36,7 +33,7 @@ export function ExamSwitcher({ exams, current }: Props) {
       return
     }
     setLoadFailed(null)
-    setMessage(`Switched to ${title(exam)}.`)
+    setMessage(`Switched to ${title(exam)}`)
     // The home page of the new exam, as a full load, so every page, table and menu is the new exam's.
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a full load, so every page, table and menu is the new exam's
     window.setTimeout(() => window.location.assign("/"), 800)
@@ -71,42 +68,35 @@ export function ExamSwitcher({ exams, current }: Props) {
   }
 
   return (
-    <div>
-      <Heading variant="label" placement="mb-4">SWITCH EXAM</Heading>
-      <label className="sr-only" htmlFor="exam-choice">Exam</label>
-      <Select
-        id="exam-choice"
-        value={pending ?? current}
-        disabled={switching}
-        onChange={(event) => {
-          const picked = event.target.value === current ? null : event.target.value
-          if (picked) setShown(picked)
-          setPending(picked)
-        }}
-      >
-        {exams.map((exam) => (
-          <option key={exam.id} value={exam.id}>{exam.title}</option>
-        ))}
-      </Select>
-      {/* Picking another exam asks at once. A tap outside, Escape or Cancel closes it and puts the dropdown back. */}
-      <Dialog open={pending !== null} onOpenChange={(open) => { if (!open) setPending(null) }}>
-        <DialogContent showCloseButton={false}>
-          <DialogHeader>
-            <DialogTitle>Switch every device to {title(target)}?</DialogTitle>
-            <DialogDescription>
-              Study, Practice, Voice Quiz, the Test exam, Flashcards and Progress all show {title(target)} from now on, on every device. {title(current)} keeps its scores and comes back as you left it when you switch back. A device that is offline changes the next time it reaches the Mac.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <ActionButton variant="outlined" onClick={() => setPending(null)}>Cancel</ActionButton>
-            <ActionButton variant="filled" onClick={() => { const chosen = pending; setPending(null); if (chosen) void switchExam(chosen) }}>Switch exam</ActionButton>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+    <div className="contents">
+      {/* One button on every device, and the dropdown is in the window it opens. Switch exam with the exam in use picked only closes the window. */}
+      <div className="shrink-0">
+        <ActionButton variant="quick" disabled={switching} onClick={() => { setPick(current); setOpen(true) }}>Switch exam</ActionButton>
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogContent showCloseButton={false}>
+            <DialogHeader>
+              <DialogTitle>Switch exam</DialogTitle>
+              <DialogDescription>
+                Study, Practice, Voice Quiz, the Test exam, Flashcards and Progress all show the exam you pick from now on, on every device. {title(current)} keeps its scores and comes back as you left it when you switch back. A device that is offline changes the next time it reaches the Mac.
+              </DialogDescription>
+            </DialogHeader>
+            <label className="sr-only" htmlFor="exam-choice">Exam</label>
+            <Select id="exam-choice" value={pick} onChange={(event) => setPick(event.target.value)}>
+              {exams.map((exam) => (
+                <option key={exam.id} value={exam.id}>{exam.title}</option>
+              ))}
+            </Select>
+            <DialogFooter>
+              <ActionButton variant="outlined" onClick={() => setOpen(false)}>Cancel</ActionButton>
+              <ActionButton variant="filled" onClick={() => { const chosen = pick; setOpen(false); if (chosen !== current) void switchExam(chosen) }}>Switch exam</ActionButton>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </div>
       {/* Announced as it changes, so a screen-reader user hears the progress and the outcome. */}
-      <Text variant="muted" role={loadFailed ? "alert" : "status"} placement={message ? "mt-4" : "sr-only"}>{message ?? ""}</Text>
+      <Text variant="strong" role={loadFailed ? "alert" : "status"} placement={message ? "min-w-0 basis-full text-left sm:flex-1 sm:basis-48 sm:text-right" : "sr-only"}>{message ?? ""}</Text>
       {loadFailed && (
-        <ActionButton variant="outlined" placement="mt-4" disabled={switching} onClick={() => {
+        <ActionButton variant="quick" disabled={switching} onClick={() => {
           setSwitching(true)
           setMessage("Checking the offline worker…")
           void loadSwitchedExam(loadFailed)

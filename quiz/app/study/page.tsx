@@ -26,11 +26,11 @@ export default function StudyPage() {
                   <Link
                     key={topic.id}
                     href={`/study/${section.id}/${topic.id}`}
-                    className="block p-4 no-underline hover:bg-muted"
+                    className="group block p-4 no-underline hover:bg-foreground hover:text-background"
                   >
                     <div className="flex justify-between items-center">
                       <span>{topic.title}</span>
-                      <span className="text-muted-foreground">→</span>
+                      <span className="text-muted-foreground group-hover:text-background/70">→</span>
                     </div>
                   </Link>
                 ))}

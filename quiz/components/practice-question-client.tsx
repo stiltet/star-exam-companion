@@ -106,7 +106,7 @@ export function PracticeQuestionClient({ questions, filter, sectionTitles }: Pro
 
         <div className="divide-y divide-foreground">
           {question.options.map((option, index) => {
-            let className = "p-4 cursor-pointer hover:bg-muted"
+            let className = "p-4 cursor-pointer hover:bg-foreground hover:text-background"
 
             if (selectedAnswer !== null) {
               if (index === question.correctIndex) {

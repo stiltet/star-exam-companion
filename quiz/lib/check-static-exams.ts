@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from "node:fs"
+import { readFileSync, readdirSync, realpathSync } from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { allPrivateReadings, assertPrivateReadingOutsideRepo, privateReadingRoot } from "./private-reading.ts"
@@ -53,7 +53,9 @@ export function indexParts(parts: string[]): Captured {
   const index = new Map<string, string[]>()
   for (const part of parts) {
     const start = part.slice(0, MIN_CHECKED_CHARS)
-    index.set(start, [...(index.get(start) ?? []), part])
+    const bucket = index.get(start)
+    if (bucket === undefined) index.set(start, [part])
+    else bucket.push(part)
   }
   return { parts, index }
 }
@@ -145,7 +147,7 @@ async function checkStaticExams(root: string): Promise<void> {
 }
 
 // Run as a script it checks the tree; imported (by a test) it only offers its functions.
-if (process.argv[1] !== undefined && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] !== undefined && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const root = path.resolve(process.argv[2] ?? "..")
   checkStaticExams(root).catch((error: unknown) => {
     const message = error instanceof Error ? error.message : "unknown error"

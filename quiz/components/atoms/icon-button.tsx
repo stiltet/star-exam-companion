@@ -12,7 +12,7 @@ const TONE: Record<IconTone, string> = {
 
 export function IconButton({ tone, children, ...props }: { tone: IconTone } & Omit<ComponentProps<"button">, "className" | "type">) {
   return (
-    <button type="button" {...props} className={["flex size-11 shrink-0 items-center justify-center", TONE[tone]].filter(Boolean).join(" ")}>
+    <button type="button" {...props} className={["flex size-11 shrink-0 items-center justify-center hover:brightness-125", TONE[tone]].filter(Boolean).join(" ")}>
       {children}
     </button>
   )

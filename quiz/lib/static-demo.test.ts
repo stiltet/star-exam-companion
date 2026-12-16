@@ -44,3 +44,9 @@ test("the demo names itself with DEMO first and the real app does not", async ()
   assert.deepEqual(appNames(true), { name: "DEMO - Star Exam Companion", short: "DEMO - Star Exam" })
   assert.deepEqual(appNames(false), { name: "Star Exam Companion", short: "Star Exam" })
 })
+
+test("a build under test puts its label first, and the demo's own word wins over it", async () => {
+  const { appNames } = await import("./static-demo.ts")
+  assert.deepEqual(appNames(false, "NEW - "), { name: "NEW - Star Exam Companion", short: "NEW - Star Exam" })
+  assert.deepEqual(appNames(true, "NEW - "), { name: "DEMO - Star Exam Companion", short: "DEMO - Star Exam" })
+})

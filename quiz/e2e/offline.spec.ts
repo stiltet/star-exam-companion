@@ -242,8 +242,9 @@ test.describe("exam changes", () => {
 
       await context.setOffline(false)
       await page.goto("/progress")
-      await page.getByLabel("Exam", { exact: true }).selectOption("generative-ai-leader")
       await page.getByRole("button", { name: "Switch exam", exact: true }).click()
+      await page.getByRole("dialog").getByLabel("Exam", { exact: true }).selectOption("generative-ai-leader")
+      await page.getByRole("dialog").getByRole("button", { name: "Switch exam", exact: true }).click()
       await expect(page.locator("html")).toHaveAttribute("data-exam", "generative-ai-leader")
       await page.goto("/read/night")
       await expect(page.getByRole("button", { name: "Play", exact: true })).toBeVisible()

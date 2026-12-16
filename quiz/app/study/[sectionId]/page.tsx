@@ -50,16 +50,16 @@ export default async function SectionPage({ params }: Props) {
               <Link
                 key={topic.id}
                 href={`/study/${sectionId}/${topic.id}`}
-                className="block p-4 no-underline hover:bg-muted"
+                className="group block p-4 no-underline hover:bg-foreground hover:text-background"
               >
                 <div className="flex justify-between items-start">
                   <div>
-                    <span className="text-muted-foreground mr-2">{String(index + 1).padStart(2, "0")}.</span>
+                    <span className="text-muted-foreground group-hover:text-background/70 mr-2">{String(index + 1).padStart(2, "0")}.</span>
                     <span className="font-medium">{topic.title}</span>
                   </div>
-                  <span className="text-muted-foreground">→</span>
+                  <span className="text-muted-foreground group-hover:text-background/70">→</span>
                 </div>
-                <p className="text-sm text-muted-foreground mt-1 ml-6">{Array.isArray(topic.concepts) ? topic.concepts.length : 0} concepts</p>
+                <p className="text-sm text-muted-foreground group-hover:text-background/70 mt-1 ml-6">{Array.isArray(topic.concepts) ? topic.concepts.length : 0} concepts</p>
               </Link>
             ))}
           </div>

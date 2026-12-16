@@ -17,7 +17,7 @@ export function ThemeToggle() {
   useEffect(() => setMounted(true), [])
   const current = mounted && theme && LABEL[theme] ? theme : "system"
   return (
-    <ActionButton variant="toggle" onClick={() => setTheme(NEXT[current] ?? "system")} aria-label={`Theme: ${LABEL[current]}. Change to ${LABEL[NEXT[current] ?? "system"]}`}>
+    <ActionButton variant="quick" onClick={() => setTheme(NEXT[current] ?? "system")} aria-label={`Theme: ${LABEL[current]}. Change to ${LABEL[NEXT[current] ?? "system"]}`}>
       ◐ Theme: {LABEL[current]}
     </ActionButton>
   )

@@ -3,6 +3,7 @@ import { brandingFor } from "@/vendors/registry-data"
 import Link from "next/link"
 import { loadPlay } from "@/lib/load"
 import { Names } from "@/components/names"
+import { TextLink } from "@/components/atoms/text-link"
 import { UnfinishedNotice } from "@/components/unfinished-notice"
 import { sectionLabel } from "@/lib/progress"
 import { applyNames, label, plainNames } from "@/lib/sources"
@@ -22,6 +23,7 @@ export default async function GlossaryPage() {
     ? play.glossary.terms.map((term) => ({
         term: label(play.glossary, term.term),
         definition: applyNames(play.glossary, term.meaning),
+        sourceUrl: term.sourceUrl,
         category: term.guides[0] ? sectionLabel(term.guides[0].split(".")[0] ?? "", play.weights[Number(term.guides[0].split(".")[0])] ?? 0) : play.exam.meta.unnumberedLabel,
       }))
     : []
@@ -55,7 +57,7 @@ export default async function GlossaryPage() {
               <a
                 key={cat}
                 href={`#${anchorId(cat)}`}
-                className="text-sm border border-foreground px-2 py-1 hover:bg-muted"
+                className="text-sm border border-foreground px-2 py-1 no-underline hover:bg-foreground hover:text-background"
               >
                 {cat.toUpperCase()} ({grouped[cat].length})
               </a>
@@ -74,6 +76,7 @@ export default async function GlossaryPage() {
                   <div key={item.term} className="p-4">
                     <dt className="font-bold"><Names text={item.term} /></dt>
                     <dd className="text-muted-foreground mt-1"><Names text={item.definition} /></dd>
+                    {item.sourceUrl && <dd className="mt-2"><TextLink href={item.sourceUrl}>Source ↗</TextLink></dd>}
                   </div>
                 ))}
             </dl>

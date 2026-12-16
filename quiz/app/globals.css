@@ -175,14 +175,23 @@
     line-height: 1.6;
   }
 
+  /* One hover for every text link (owner, 7 Dec): it keeps its underline and turns bold with a thicker line, like the credit in the footer (a link that is bold already still shows the thicker line). A link made to
+     look like a button or a row sets no-underline and has its own hover; the logo link underlines its title instead. */
   a {
-    @apply underline hover:no-underline;
+    @apply underline;
   }
 
   ::selection {
     background: #000;
     color: #fff;
   }
+}
+
+/* The link hover is outside the base layer on purpose: a link with its own weight class (font-medium) would otherwise beat it and not turn bold. */
+a:not(.no-underline):hover,
+button.underline:hover {
+  font-weight: 700;
+  text-decoration-thickness: 2px;
 }
 
 /* In the installed app only: room below the footer for the floating Back button. */
@@ -193,6 +202,15 @@ html[data-standalone] .footer-bottom {
 /* A tapped link looks pressed at once, before any loading bar shows. */
 a:active {
   opacity: 0.6;
+}
+
+/* Everything that can be pressed shows the pointer: links already do, a button does not unless it is told to (Tailwind's reset
+   gives it the arrow). A disabled one keeps the arrow, so it does not look pressable. */
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]),
+select:not(:disabled),
+summary {
+  cursor: pointer;
 }
 
 /* The link that was tapped shows its own loading state until the new page is there: its words and
