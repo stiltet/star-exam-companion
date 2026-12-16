@@ -212,3 +212,26 @@ test("a public course of an exam whose reading file names no vendor is refused b
     rmSync(root, { recursive: true, force: true })
   }
 })
+
+test("a private course of an exam whose reading file the vendor refuses is refused too, before its saved copy is read", async () => {
+  const { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } = await import("node:fs")
+  const { tmpdir } = await import("node:os")
+  const path = await import("node:path")
+  const root = mkdtempSync(path.join(tmpdir(), "quiz-reading-private-refused-"))
+  const before = process.env.QUIZ_ROOT
+  try {
+    mkdirSync(path.join(root, "exams"))
+    cpSync(path.join(testRoot, "exams/generative-ai-leader"), path.join(root, "exams/generative-ai-leader"), { recursive: true })
+    const file = path.join(root, "exams/generative-ai-leader/reading.json")
+    writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, "utf8")), source: "nobody" }))
+    const course = { ...loadExam(testRoot, "generative-ai-leader").courses[0]!, provider: "private" as const }
+    process.env.QUIZ_ROOT = root
+    const loaded = await courseBundle(course)
+    assert.equal(loaded.ok, false)
+    assert.match(loaded.ok ? "" : loaded.error, /which no vendor reads/)
+  } finally {
+    if (before === undefined) delete process.env.QUIZ_ROOT
+    else process.env.QUIZ_ROOT = before
+    rmSync(root, { recursive: true, force: true })
+  }
+})

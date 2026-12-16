@@ -11,13 +11,8 @@ export interface ReadingProvider {
   load(course: Course): Promise<Loaded>
 }
 
-// A course of an exam whose reading file its vendor refuses (or that names no vendor) is not read, whichever page, route or build asks:
-// the page layout shows the refusal, but the Night build and the offline worker reach the courses without it.
 export const vendorReadingProvider: ReadingProvider = {
-  async load(course) {
-    const refused = readingRefusal(course.examId)
-    return refused === null ? vendorCourseBundle(course) : { ok: false, error: refused }
-  },
+  load: vendorCourseBundle,
 }
 
 // Why the exam's vendor will not read its reading file, or null. The one place the rest of lib asks, because lib never imports the registry.
@@ -97,7 +92,12 @@ export const privateReadingProvider: ReadingProvider = {
   },
 }
 
+// A course of an exam whose reading file its vendor refuses (or that names no vendor) is not read, public or private, whichever page,
+// route or build asks: the page layout shows the refusal, but the Night build and the offline worker reach the courses without it.
+// The one place both providers are reached from, so the refusal cannot be skipped by choosing the other one.
 export function courseBundle(course: Course): Promise<Loaded> {
+  const refused = readingRefusal(course.examId)
+  if (refused !== null) return Promise.resolve({ ok: false, error: refused })
   return (course.provider === "private" ? privateReadingProvider : vendorReadingProvider).load(course)
 }
 
