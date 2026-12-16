@@ -5,6 +5,7 @@ import { readExamV2, isV1Folder, sourceUrlFrom } from "./exam-v2.ts"
 import { sourcesSchema } from "./exam-schema.ts"
 import { examFolders, findExamFolder, type ExamFolder, type Where } from "./exam-roots.ts"
 import { leaksIn, sourceRuleProblems } from "./exam-move.ts"
+import { unaskedNames } from "./round.ts"
 
 // `pnpm exam:check`: every rule an exam follows, reported as named problems, one line each, so a person can find and fix them all in
 // one go. The loader stops at the first fault it throws; this reads the files again to name the rest.
@@ -86,13 +87,21 @@ function crossFileProblems(folder: ExamFolder, exam: ReturnType<typeof readExamV
     if (name.test(scene.scene) || name.test(scene.constraint)) found.push(`scenes.json: scene "${scene.id}" names its own answer`)
   }
   for (const name of exam.terms) if (!seen.has(name.toLowerCase())) found.push(`terms.txt: "${name}" has no glossary entry`)
+  // Rule 15: every term the exam names is the answer to a voice scene, directly or through the other name of a renamed pair. An exam with
+  // no scenes yet has no voice quiz to cover, and says so on its pages.
+  if (exam.scenes.length > 0) {
+    const renames = exam.glossary.ok ? exam.glossary.glossary.renames : []
+    for (const name of unaskedNames(exam.terms, exam.scenes, renames, exam.meta.notAsked ?? [])) {
+      found.push(`terms.txt: "${name}" is not the answer to any voice scene (add a scene for it, or list it in notAsked in exam.json)`)
+    }
+  }
 
-  for (const section of exam.study.sections) if (!exam.meta.sectionOf[section.id]) found.push(`study.json: section "${section.id}" is not listed in any section's studySections in sections.json`)
+  for (const section of exam.study.sections) if (!Object.hasOwn(exam.meta.sectionOf, section.id)) found.push(`study.json: section "${section.id}" is not listed in any section's studySections in sections.json`)
   const questionIds = new Set<string>()
   for (const question of exam.study.questions) {
     if (questionIds.has(question.id)) found.push(`study.json: the question id "${question.id}" appears twice`)
     questionIds.add(question.id)
-    if (!exam.meta.sectionOf[question.sectionId]) found.push(`study.json: question "${question.id}" is in section "${question.sectionId}", which is not listed in sections.json`)
+    if (!Object.hasOwn(exam.meta.sectionOf, question.sectionId)) found.push(`study.json: question "${question.id}" is in section "${question.sectionId}", which is not listed in sections.json`)
   }
   return found
 }

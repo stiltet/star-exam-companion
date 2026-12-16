@@ -19,13 +19,6 @@ test("a private course has no public folder or format, and a Google course needs
   assert.throws(() => coursesFrom({ ...base, courses: [{ id: "2", template: "20", title: "No folder" }] }, "sample"), /needs a folder/)
 })
 
-test("the messages name the courses file the exam format uses: courses.json by default, the file given otherwise", () => {
-  assert.throws(() => coursesFrom({ ...base, courses: [] }, "sample"), /courses\.json needs path/)
-  assert.throws(() => coursesFrom({ ...base, courses: [] }, "sample", "reading.json"), /reading\.json needs path/)
-  assert.throws(() => noReadingFrom({ ...base, courses: [course], noReading: "x" }, "sample"), /noReading in courses\.json must be a list/)
-  assert.throws(() => noReadingFrom({ ...base, courses: [course], noReading: "x" }, "sample", "reading.json"), /noReading in reading\.json must be a list/)
-})
-
 test("a course list that is empty, repeats an id or escapes its folder is refused", () => {
   assert.throws(() => coursesFrom({ ...base, courses: [] }, "sample"), /needs path, bundleBase and a list of courses/)
   assert.throws(() => coursesFrom({ ...base, courses: [course, course] }, "sample"), /course id 2 repeats/)
@@ -38,4 +31,17 @@ test("courses with nothing to read aloud are listed with their reason, and may n
   assert.deepEqual(noReadingFrom({ ...base, courses: [course] }, "sample"), [])
   assert.throws(() => noReadingFrom({ ...base, courses: [course], noReading: [{ ...noReading, id: "2" }] }, "sample"), /course id 2 repeats/)
   assert.throws(() => noReadingFrom({ ...base, courses: [course], noReading: [{ ...noReading, why: "" }] }, "sample"), /needs a numeric id and template, a title and a why/)
+})
+
+test("an error names the file the author has: reading.json by default, courses.json for a format 1 folder", () => {
+  assert.throws(() => coursesFrom({ ...base, courses: [] }, "sample"), /Exam sample: reading\.json needs path/)
+  assert.throws(() => coursesFrom({ ...base, courses: [] }, "sample", "courses.json"), /Exam sample: courses\.json needs path/)
+  assert.throws(() => coursesFrom({ ...base, courses: [{ ...course, folder: "../up" }] }, "sample"), /course folder in reading\.json may not contain/)
+  const noText = { id: "3", template: "30", title: "No text", why: "A video." }
+  assert.throws(() => noReadingFrom({ ...base, courses: [course], noReading: [{ ...noText, why: "" }] }, "sample"), /a noReading course in reading\.json needs/)
+})
+
+test("a null or non-object entry is named, not a bare TypeError", () => {
+  assert.throws(() => coursesFrom({ ...base, courses: [null] }, "sample"), /Exam sample: every course in reading\.json must be an object/)
+  assert.throws(() => noReadingFrom({ ...base, courses: [course], noReading: [null] }, "sample"), /Exam sample: every noReading course in reading\.json must be an object/)
 })

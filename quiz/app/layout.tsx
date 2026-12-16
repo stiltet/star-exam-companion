@@ -28,12 +28,12 @@ import { connection } from "next/server"
 // which is served from /star-exam-companion on GitHub Pages.
 const base = BASE_PATH
 
-// Read for each request: the exam can be switched while the quiz runs.
 // What stops the exam being served: the chosen exam cannot be read, or its reading file names a vendor that does not accept it.
 function examProblem(): string | null {
   return selectedExamProblem() ?? readingProblem()
 }
 
+// Read for each request: the exam can be switched while the quiz runs.
 export async function generateMetadata(): Promise<Metadata> {
   if (!STATIC_DEMO) await connection()
   if (examProblem() !== null) return { title: APP_NAME }

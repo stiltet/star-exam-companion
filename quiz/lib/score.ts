@@ -7,11 +7,11 @@ export type Mode = (typeof MODES)[number]
 // What the device saves for one answer, one finished exam or one flashcard mark.
 // An exam saved since 27 Oct also keeps the option chosen per answered question and the
 // questions flagged, so it can be reviewed later. retake: a retake of missed and flagged questions,
-// reviewable but not counted as a practice exam.
+// reviewable but not counted as a Test exam.
 export type Answer = { id: string; at: string; mode: Mode; asked: string[]; missed: string[]; seconds?: number; answers?: Record<string, number>; flagged?: string[]; retake?: true }
 
 export const MAX_BATCH = 500
-// The Practice exam's length comes from the exam (exam.json "exam"), as the real exam's does.
+// The Test exam's length comes from the exam (exam.json "exam"), as the real exam's does.
 export type ExamLength = { questions: number; minutes: number }
 export const examSeconds = (length: ExamLength): number => length.minutes * 60
 // An answer is at most this far ahead of the Mac's clock, or this far behind it.

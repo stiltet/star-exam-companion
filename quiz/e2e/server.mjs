@@ -91,6 +91,9 @@ await cp(path.join(root, "exams", "agentic-architect"), termsOnly, { recursive: 
 const termsMeta = JSON.parse(await readFile(path.join(termsOnly, "exam.json"), "utf8"))
 delete termsMeta.homeNotice
 delete termsMeta.notice
+delete termsMeta.certification
+delete termsMeta.vendor
+termsMeta.kind = "notes"
 await writeFile(path.join(termsOnly, "exam.json"), JSON.stringify({ ...termsMeta, id: "terms-only-test", title: "Exam Of Terms Alone", notAsked: [] }, null, 2))
 const termsSections = JSON.parse(await readFile(path.join(termsOnly, "sections.json"), "utf8"))
 await writeFile(path.join(termsOnly, "sections.json"), JSON.stringify(termsSections.map((section) => ({ ...section, studySections: [] })), null, 2))

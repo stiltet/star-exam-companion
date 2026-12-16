@@ -1,6 +1,8 @@
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { DEFAULT_EXAM, loadExam } from "./exam.ts"
+// Importing this file also gives the test an empty private store (see the helper), so what it finds does not depend on the machine.
+import "./empty-private-store.ts"
 
 // The exam the tests run against: Generative AI Leader's, whatever QUIZ_EXAM says.
 export const testRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")

@@ -2,6 +2,20 @@ import { applyNames, label, preferredName, type Glossary, type Term } from "./so
 import { isLearned, type RoundItem, type ScoreLine } from "./learn.ts"
 import type { Scene } from "./exam.ts"
 
+// Rule 15, in one place: the names (of terms.txt or of glossary rows) that no voice scene asks. A name is asked when a scene's answer is that
+// name, or the other name of its renamed pair (scenes ask the exam-guide name, else the newest, and show the other as "also called"), compared
+// without regard to case. A name listed in notAsked in exam.json is left out, compared the same way.
+export function unaskedNames(names: string[], scenes: { correct: string }[], renames: { oldName: string; newName: string }[], notAsked: string[]): string[] {
+  const answers = new Set(scenes.map((scene) => scene.correct.toLowerCase()))
+  const skipped = new Set(notAsked.map((name) => name.toLowerCase()))
+  const asked = (name: string) => {
+    if (answers.has(name.toLowerCase())) return true
+    const pair = renames.find((item) => [item.oldName, item.newName].some((other) => other.toLowerCase() === name.toLowerCase()))
+    return pair !== undefined && (answers.has(pair.oldName.toLowerCase()) || answers.has(pair.newName.toLowerCase()))
+  }
+  return names.filter((name) => !skipped.has(name.toLowerCase()) && !asked(name))
+}
+
 function sectionOf(guideId: string): number {
   return Number(guideId.split(".")[0]) || 0
 }

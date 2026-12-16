@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { execFileSync } from "node:child_process"
-import { readFileSync } from "node:fs"
+import { existsSync, readFileSync } from "node:fs"
 import path from "node:path"
 import test from "node:test"
 import { vendors } from "../vendors/registry-data.ts"
@@ -28,6 +28,20 @@ function repoFiles(): { path: string; text: string }[] {
 test("a vendor's names and hosts appear only in its own folder, the exams and docs/vendors.md", () => {
   const leaks = findLeaks(vendors, repoFiles())
   assert.deepEqual(leaks.map((leak) => `${leak.file}:${leak.line} ${leak.vendor} ${leak.found}`), [])
+})
+
+test("docs/vendors.md exists, because the guard exempts it, and it names every field of a vendor manifest", () => {
+  const file = path.join(repoRoot, "docs", "vendors.md")
+  assert.equal(existsSync(file), true, "the guard's exempt path is a real file")
+  const text = readFileSync(file, "utf8")
+  // The fields are named in the checklist itself, not anywhere on the page: the text from "The checklist" to the next heading.
+  const checklist = /## The checklist\n([\s\S]*?)\n## /.exec(text)?.[1] ?? ""
+  assert.notEqual(checklist, "", "docs/vendors.md has a section called The checklist")
+  for (const vendor of vendors) for (const key of Object.keys(vendor)) assert.ok(checklist.includes(`\`${key}\``), `the checklist of docs/vendors.md names the manifest field ${key}`)
+  // The hosts are read from the register section, not anywhere on the page: the text from its heading to the end or the next heading.
+  const register = /## Vendors this app talks to\n([\s\S]*?)(?:\n## |$)/.exec(text)?.[1] ?? ""
+  assert.notEqual(register, "", "docs/vendors.md has a section called Vendors this app talks to")
+  for (const vendor of vendors) for (const host of vendor.hosts) assert.ok(register.includes(`\`${host}\``), `the vendor register of docs/vendors.md lists the host ${host}`)
 })
 
 // A made-up vendor, so the guard is proved by something that is not Google.

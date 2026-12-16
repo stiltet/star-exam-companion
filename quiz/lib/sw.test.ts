@@ -31,9 +31,13 @@ function load(net: Net, timer: typeof setTimeout = setTimeout) {
       keys: async () => [...stores.keys()],
       delete: async (name: string) => stores.delete(name),
     },
-    fetch: async (item: string | { url: string }) => {
+    // A request the worker aborts (its timeout) fails like a real fetch does, whatever the fake Mac is still doing.
+    fetch: async (item: string | { url: string }, init?: { signal?: AbortSignal }) => {
       calls.push(key(item))
-      return net(key(item))
+      const answer = Promise.resolve(net(key(item)))
+      const signal = init?.signal
+      if (!signal) return answer
+      return Promise.race([answer, new Promise<never>((_resolve, reject) => signal.addEventListener("abort", () => reject(new TypeError("aborted"))))])
     },
     URL,
     Response,
@@ -58,7 +62,14 @@ function load(net: Net, timer: typeof setTimeout = setTimeout) {
     handlers.message?.({ data, ports: [{ postMessage: (value: string) => { reply = value }, close: () => {} }] })
     return reply
   }
-  return { stores, store, calls, lifecycle, request, message }
+  // A message the worker answers after its own work, such as dropping stored pages.
+  const messageSoon = async (data: string) => {
+    let reply: string | null = null
+    handlers.message?.({ data, ports: [{ postMessage: (value: string) => { reply = value }, close: () => {} }] })
+    await new Promise((resolve) => setImmediate(resolve))
+    return reply
+  }
+  return { stores, store, calls, lifecycle, request, message, messageSoon }
 }
 
 const ok = (body: string) => new Response(body, { status: 200 })
@@ -101,6 +112,26 @@ test("a confirmed Mac response clears the offline backoff before the next page l
   assert.equal(sw.message("quiz-mac-reachable"), "ready")
   assert.equal(await (await sw.request("/", { mode: "navigate" }))?.text(), "current exam")
   assert.equal(sw.calls.length, 2)
+})
+
+test("after an exam switch the previous exam's pages are dropped, so a slow Mac is waited for and never answered with them", async () => {
+  // The Mac takes 100 ms to render the new exam's home page, and the worker's 2.5 s limit is shortened to 10 ms here.
+  const timer = ((fn: () => void, ms: number) => setTimeout(fn, ms === 2500 ? 10 : ms)) as typeof setTimeout
+  const slow = async () => {
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    return ok("new exam")
+  }
+  const unchanged = load(slow, timer)
+  unchanged.store("quiz-pages-b2").set(`${ORIGIN}/`, ok("previous exam"))
+  assert.equal(await (await unchanged.request("/", { mode: "navigate" }))?.text(), "previous exam", "with a copy, a slow Mac is given 2.5 s and the copy opens")
+  const sw = load(slow, timer)
+  sw.store("quiz-pages-b2").set(`${ORIGIN}/`, ok("previous exam"))
+  sw.store("quiz-pages-b2").set(`${ORIGIN}/?_rsc=a`, ok("previous flight"))
+  sw.store("quiz-voice").set(`${ORIGIN}/clip`, ok("a voice clip"))
+  assert.equal(await sw.messageSoon("quiz-exam-changed"), "ready")
+  assert.deepEqual([...sw.stores.keys()].filter((name) => name.startsWith("quiz-pages-")), [], "the previous exam's pages and page data are gone")
+  assert.equal(await sw.store("quiz-voice").get(`${ORIGIN}/clip`)?.text(), "a voice clip", "voice clips are kept")
+  assert.equal(await (await sw.request("/", { mode: "navigate" }))?.text(), "new exam")
 })
 
 test("an older failed request cannot restore backoff after the Mac responds", async () => {

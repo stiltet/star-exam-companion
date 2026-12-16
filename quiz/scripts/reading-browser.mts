@@ -3,10 +3,10 @@
 // The settings below have the real defaults; the READING_* variables exist so the tests can point the commands at a fake site
 // and a scratch profile.
 import { spawn, type ChildProcess } from "node:child_process"
-import { homedir } from "node:os"
 import path from "node:path"
 import { chromium, type Browser, type BrowserContext, type Page } from "@playwright/test"
 import { maskAddress, maskEmail } from "../lib/debug-log.ts"
+import { appDataFolder } from "../lib/exam-roots.ts"
 import { SITE_DEFAULT } from "../vendors/google/reading/site.ts"
 import { debug, log } from "./reading-log.mts"
 
@@ -20,12 +20,7 @@ export function sleep(ms: number): Promise<void> {
 // The profile folder, outside the repository. READING_PROFILE_DIR replaces it (tests).
 export function profileFolder(): string {
   if (process.env.READING_PROFILE_DIR) return process.env.READING_PROFILE_DIR
-  const base = process.platform === "darwin"
-    ? path.join(homedir(), "Library", "Application Support")
-    : process.platform === "win32"
-      ? process.env.APPDATA || path.join(homedir(), "AppData", "Roaming")
-      : process.env.XDG_DATA_HOME || path.join(homedir(), ".local", "share")
-  return path.join(base, "star-exam-companion", "cft-profile")
+  return path.join(appDataFolder(), "cft-profile")
 }
 
 // The hosts a lesson's embedded reading may come from: Google's public lesson storage, or the hosts in READING_FRAME_HOSTS (tests).

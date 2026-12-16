@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { EXAM_HEADER, EXAM_REFRESH_FAILED, examHeaders, followWrongExam } from "./exam-header.ts"
+import { EXAM_HEADER, EXAM_REFRESH_FAILED, examHeaders, followWrongExam, resumePageFetches } from "./exam-header.ts"
 
 test("exam-header: a request names the page's exam", () => {
   // Outside a browser a page has no exam of its own, so it is the default exam's.
@@ -65,7 +65,7 @@ test("exam-header: a wrong-exam reload waits for the offline worker to resume pa
   Object.defineProperty(globalThis, "navigator", {
     configurable: true,
     value: { serviceWorker: { controller: { postMessage: (message: string, transfer: MessagePort[]) => {
-      assert.equal(message, "quiz-mac-reachable")
+      assert.equal(message, "quiz-exam-changed", "the worker drops the previous exam's pages before the reload")
       ports.push(...transfer)
       posted()
     } } } },
@@ -277,6 +277,29 @@ test("exam-header: a replacement controller is acknowledged even if the older wo
       assert.equal(await followWrongExam(wrong("agentic-architect")), true)
       assert.equal(acknowledgements, 1)
       assert.equal(reloads(), 1)
+    })
+  } finally {
+    if (previous) Object.defineProperty(globalThis, "navigator", previous)
+    else Reflect.deleteProperty(globalThis, "navigator")
+  }
+})
+
+test("exam-header: a page asks the worker to drop the previous exam's pages only when the exam changed", async () => {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, "navigator")
+  const sent: string[] = []
+  Object.defineProperty(globalThis, "navigator", {
+    configurable: true,
+    value: { serviceWorker: { controller: { postMessage: (message: string, ports: MessagePort[]) => {
+      sent.push(message)
+      ports[0]?.postMessage("ready")
+      ports[0]?.close()
+    } } } },
+  })
+  try {
+    await withPage("generative-ai-leader", async () => {
+      assert.equal(await resumePageFetches(), true)
+      assert.equal(await resumePageFetches({ examChanged: true }), true)
+      assert.deepEqual(sent, ["quiz-mac-reachable", "quiz-exam-changed"])
     })
   } finally {
     if (previous) Object.defineProperty(globalThis, "navigator", previous)

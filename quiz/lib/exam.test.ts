@@ -5,6 +5,7 @@ import { tmpdir } from "node:os"
 import path from "node:path"
 import test, { after } from "node:test"
 import { examId, listExams, loadExam, examDir, selectedExamProblem, setActiveExam } from "./exam.ts"
+import { sourceUrlFrom } from "./exam-v2.ts"
 import { itemsFromGlossary } from "./round.ts"
 import { testRoot } from "./test-exam.ts"
 import { checkReading, readingProblem } from "../vendors/registry.ts"
@@ -83,10 +84,10 @@ for (const id of ids) {
     }
 
     // Study data: sections map to exam sections, questions are well formed.
-    for (const section of exam.study.sections) assert.ok(exam.meta.sectionOf[section.id], `study.json: section "${section.id}" is not in exam.json sectionOf`)
+    for (const section of exam.study.sections) assert.ok(Object.hasOwn(exam.meta.sectionOf, section.id), `study.json: section "${section.id}" is not in exam.json sectionOf`)
     for (const target of Object.values(exam.meta.sectionOf)) assert.ok(sections.some((section) => String(section.id) === target), `exam.json sectionOf: "${target}" is not a section in sections.json`)
     for (const question of exam.study.questions) {
-      assert.ok(exam.meta.sectionOf[question.sectionId], `${question.id}: section "${question.sectionId}" is not in exam.json sectionOf`)
+      assert.ok(Object.hasOwn(exam.meta.sectionOf, question.sectionId), `${question.id}: section "${question.sectionId}" is not in exam.json sectionOf`)
       assert.ok(Number.isInteger(question.correctIndex) && question.correctIndex >= 0 && question.correctIndex < question.options.length, `${question.id}: correctIndex is outside the options`)
     }
     for (const section of exam.study.sections) for (const topic of section.topics) for (const entry of topic.studyQA ?? []) assert.ok(entry.officialSource, `${topic.id}: a study answer names no official source`)
@@ -325,6 +326,13 @@ test("a chosen exam whose reading.json no longer loads is refused by name too, n
       else process.env[key] = value
     }
   }
+})
+
+test("a source's inline link must be https, like the addresses in sources.json", () => {
+  const sources = [{ id: "EG", title: "Guide", url: "https://example.com/guide", licence: "own words" }]
+  assert.equal(sourceUrlFrom("Guide (https://example.com/page)", sources), "https://example.com/page")
+  assert.equal(sourceUrlFrom("Guide (http://example.com/page)", sources), "")
+  assert.equal(sourceUrlFrom("EG p.4", sources), "https://example.com/guide")
 })
 
 test("an exam's vendor reaches the loaded exam when its exam.json names one, and is absent when it names none", () => {

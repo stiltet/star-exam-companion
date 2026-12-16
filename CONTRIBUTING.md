@@ -1,13 +1,13 @@
 # Contributing
 
-Thanks for helping. Star Exam Companion studies one Google Cloud exam per install, and each exam is a
+Thanks for helping. Star Exam Companion serves any exam, one per install at a time, and each exam is a
 data-only **exam** under [`exams/`](exams/).
 
 ## Add a new exam
 
 1. Read [`docs/exams.md`](docs/exams.md): the folder, the shape of each file, the rules and
    the pull-request steps.
-2. Copy a finished exam, fill it in from Google's own exam guide and documentation, and run
+2. Copy a finished exam, fill it in from the exam's own official sources, and run
    `node --test` until it passes.
 3. Run the quiz on your exam (`QUIZ_EXAM=<id>`), click through every page, and open one pull request
    for that exam only.
@@ -33,8 +33,8 @@ data-only **exam** under [`exams/`](exams/).
 
 ## Content rules
 
-- Every glossary entry names an official Google source, and a changed entry is checked against that page.
-- Never copy Google's course text, PDFs or logos. Write short summaries in your own words, with links.
+- Every glossary entry names an official source of its exam, listed in that exam's `sources.json`, and a changed entry is checked against that source.
+- Never copy a vendor's course text, PDFs or logos beyond what its licence allows. Write short summaries in your own words, with links.
 - Never put names, contact details, scores or other personal data in any file.
 
 ## Bugs, ideas and security

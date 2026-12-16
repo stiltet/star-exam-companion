@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs"
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync } from "node:fs"
 import path from "node:path"
 import { stringify as stringifyYaml } from "yaml"
 import { checkExamFolder } from "./exam-check.ts"
@@ -45,7 +45,8 @@ export function examFiles(basics: Basics, cards: Card[], deck?: { title: string;
       visibility: basics.visibility,
       officialSources: basics.officialSources,
       unnumberedLabel: "Terms",
-      ...(finished ? {} : { notice: "Unfinished: this exam has no content yet. Add terms to glossary.yaml, or import a deck with pnpm exam:import." }),
+      // notice is what exam:check reads, with the command that fixes it; homeNotice is what Home and the feature pages show a learner, in plain words.
+      ...(finished ? {} : { notice: UNFINISHED, homeNotice: UNFINISHED_HOME }),
       links: [],
       practice: { questions: 20, minutes: 30 },
     },
@@ -67,23 +68,36 @@ export function examFiles(basics: Basics, cards: Card[], deck?: { title: string;
 
 // ---- reading a deck ----
 
+// A deck of terms is text; this is far above any real one and stops a wrong file (a video, a disk image) from being read whole.
+const MAX_DECK_BYTES = 8 * 1024 * 1024
+
 // Comma, tab or semicolon separated values with quoted cells (a quote doubled inside a quoted cell, a line break inside one): the
 // shapes spreadsheets and Quizlet and Anki exports write. The separator is the one the first line uses most.
 export function csvRows(text: string): string[][] {
+  return csvLines(text).map((row) => row.cells)
+}
+
+// The same rows, each with the line of the file it starts on, so a message names the line an author sees in an editor (a blank line or a
+// line break inside a quoted cell does not shift the numbers).
+export function csvLines(text: string): { cells: string[]; line: number }[] {
   const body = text.replace(/^﻿/, "")
   const first = body.split(/\r?\n/, 1)[0] ?? ""
   const separator = [",", "\t", ";"].map((candidate) => ({ candidate, count: first.split(candidate).length })).sort((a, b) => b.count - a.count)[0]?.candidate ?? ","
-  const rows: string[][] = []
+  const rows: { cells: string[]; line: number }[] = []
   let row: string[] = []
   let cell = ""
   let quoted = false
+  let closed = false
+  let line = 1
+  let rowLine = 1
   const endCell = () => {
     row.push(cell)
     cell = ""
+    closed = false
   }
   const endRow = () => {
     endCell()
-    if (row.some((value) => value.trim() !== "")) rows.push(row)
+    if (row.some((value) => value.trim() !== "")) rows.push({ cells: row, line: rowLine })
     row = []
   }
   for (let index = 0; index < body.length; index += 1) {
@@ -94,21 +108,27 @@ export function csvRows(text: string): string[][] {
         index += 1
       } else if (char === '"') {
         quoted = false
+        closed = true
       } else {
+        if (char === "\n" || (char === "\r" && body[index + 1] !== "\n")) line += 1
         cell += char
       }
-    } else if (char === '"' && cell === "") {
+    } else if (char === '"' && cell === "" && !closed) {
       quoted = true
     } else if (char === separator) {
       endCell()
     } else if (char === "\n" || char === "\r") {
       if (char === "\r" && body[index + 1] === "\n") index += 1
       endRow()
+      line += 1
+      rowLine = line
+    } else if (closed) {
+      if (char.trim() !== "") throw new Error(`Line ${line}: text follows a closing quote. Put the quotes around the whole cell, and double any quote inside it.`)
     } else {
       cell += char
     }
   }
-  if (quoted) throw new Error("A quoted cell is never closed.")
+  if (quoted) throw new Error(`The quoted cell that starts on line ${rowLine} is never closed.`)
   endRow()
   return rows
 }
@@ -119,20 +139,20 @@ const MEANING_HEADERS = ["meaning", "definition", "back"]
 export type Parsed = { cards: Card[]; problems: string[] }
 
 export function parseCsv(text: string): Parsed {
-  const rows = csvRows(text)
-  const header = (rows[0] ?? []).map((cell) => cell.trim().toLowerCase())
+  const rows = csvLines(text)
+  const header = (rows[0]?.cells ?? []).map((cell) => cell.trim().toLowerCase())
   const column = (names: string[]) => header.findIndex((name) => names.includes(name))
   const term = column(TERM_HEADERS)
   const meaning = column(MEANING_HEADERS)
   const source = column(["source"])
   const section = column(["section"])
   if (term < 0 || meaning < 0) {
-    return { cards: [], problems: ["row 1: the first row must name the columns, at least term and meaning (and optionally source and section)"] }
+    return { cards: [], problems: [`row ${rows[0]?.line ?? 1}: the first row must name the columns, at least term and meaning (and optionally source and section)`] }
   }
   const cards: Card[] = []
   const problems: string[] = []
-  rows.slice(1).forEach((cells, index) => {
-    const place = `row ${index + 2}`
+  rows.slice(1).forEach(({ cells, line }) => {
+    const place = `row ${line}`
     const cell = (at: number) => (at < 0 ? "" : (cells[at] ?? "").trim())
     if (cell(term) === "") problems.push(`${place}: the term is empty`)
     if (cell(meaning) === "") problems.push(`${place}: ${cell(term) ? `"${cell(term)}"` : "the term"} has no meaning`)
@@ -222,8 +242,14 @@ function targetFolder(root: string, id: string, visibility: Where): string {
   }
   const base = visibility === "private" ? privateExamsDir(root) : publicExamsDir(root)
   if (!base) throw new Error("The private exams folder is not usable.")
-  return path.join(base, id)
+  const dir = path.join(base, id)
+  // A folder that is already there, even one with no exam.json in it (an old format, a hand-made folder), is never written into or removed.
+  if (existsSync(dir)) throw new Error(`The folder ${dir} already exists, so nothing was written: move it away or choose another id.`)
+  return dir
 }
+
+const UNFINISHED = "Unfinished: this exam has no content yet. Add terms to glossary.yaml, or import a deck with pnpm exam:import."
+const UNFINISHED_HOME = "Unfinished: this exam has no content yet."
 
 // Writes the files, checks the folder like `exam:check` does, and removes it again if anything is wrong, so a refused import leaves nothing.
 async function writeChecked(root: string, basics: Basics, files: FileSet, terms: number): Promise<Created> {
@@ -256,6 +282,10 @@ export type ImportRequest = {
 export async function importExam(root: string, request: ImportRequest): Promise<Created> {
   const { basics, file, format, deck } = request
   if (!existsSync(file)) throw new Error(`There is no file ${file}.`)
+  const info = statSync(file)
+  // A file that reports no size (a pipe, a device) is not read: a deck is a plain file.
+  if (!info.isFile()) throw new Error(`The deck ${path.basename(file)} is not a plain file.`)
+  if (info.size > MAX_DECK_BYTES) throw new Error(`The deck ${path.basename(file)} is over ${MAX_DECK_BYTES / (1024 * 1024)} MB, which is more than a deck of terms needs: split it.`)
   const problems: string[] = []
   if (basics.visibility === "public") problems.push(...sourceRuleProblems([{ id: DECK_SOURCE_ID, title: deck.title, url: deck.url, licence: deck.licence }]))
   const parsed = parseDeck(readFileSync(file, "utf8"), format)

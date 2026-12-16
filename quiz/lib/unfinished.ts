@@ -3,7 +3,7 @@ import { itemsFromGlossary } from "./round.ts"
 import type { ParseResult } from "./sources.ts"
 
 // When an exam has none of the data a feature needs, so its page can say what is missing (components/unfinished-notice.tsx).
-// need: questions (Practice, the practice exam), study (Study), glossary (Glossary, Flashcards), scenes (Voice quiz).
+// need: questions (Practice, the Test exam), study (Study), glossary (Glossary, Flashcards), scenes (Voice quiz).
 export type { Need }
 
 export type Source = {
@@ -18,7 +18,7 @@ function usableScenes(exam: Source): number {
   return exam.glossary.ok ? itemsFromGlossary(exam.glossary.glossary, exam.scenes).length : 0
 }
 
-// True when the exam has none of what this feature needs. Practice and the practice exam draw on the written questions and the usable
+// True when the exam has none of what this feature needs. Practice and the Test exam draw on the written questions and the usable
 // voice scenes together, so questions are missing only when both are.
 export function isMissing(need: Need, exam: Source): boolean {
   if (need === "questions") return exam.study.questions.length === 0 && usableScenes(exam) === 0

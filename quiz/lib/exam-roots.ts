@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, realpathSync } from "node:fs"
+import { existsSync, readdirSync, readlinkSync, realpathSync } from "node:fs"
 import { homedir } from "node:os"
 import path from "node:path"
 
@@ -20,41 +20,67 @@ export function isExamId(id: string): boolean {
 export type Where = "public" | "private"
 export type ExamFolder = { id: string; dir: string; where: Where }
 
-// The private store: QUIZ_PRIVATE_DIR, else the operating system's data folder. It holds the private readings too.
-export function privateStoreRoot(): string {
-  const configured = process.env.QUIZ_PRIVATE_DIR
-  if (configured !== undefined && !path.isAbsolute(configured)) {
-    throw new Error("QUIZ_PRIVATE_DIR must be an absolute path.")
-  }
-  if (configured) return path.resolve(configured)
+// The one place that says where this app keeps its per-user data, so the private store, the browser profiles and the progress files never
+// disagree: the operating system's data folder, then star-exam-companion in it.
+export function appDataFolder(): string {
   const base = process.platform === "darwin"
     ? path.join(homedir(), "Library", "Application Support")
     : process.platform === "win32"
       ? process.env.APPDATA || path.join(homedir(), "AppData", "Roaming")
       : process.env.XDG_DATA_HOME || path.join(homedir(), ".local", "share")
   if (!path.isAbsolute(base)) throw new Error("The operating-system data directory must be an absolute path.")
-  return path.join(base, "star-exam-companion", "private-reading")
+  return path.join(base, "star-exam-companion")
+}
+
+// The private store: QUIZ_PRIVATE_DIR, else private-reading in the app's data folder. It holds the private readings too.
+export function privateStoreRoot(): string {
+  const configured = process.env.QUIZ_PRIVATE_DIR
+  if (configured !== undefined && !path.isAbsolute(configured)) {
+    throw new Error("QUIZ_PRIVATE_DIR must be an absolute path.")
+  }
+  if (configured) return path.resolve(configured)
+  return path.join(appDataFolder(), "private-reading")
 }
 
 export function publicExamsDir(root: string): string {
   return path.join(root, "exams")
 }
 
-// The nearest part of a path that exists, resolved through links, with the rest put back: where the path really is.
-function physical(target: string): string {
-  const rest: string[] = []
-  let current = path.resolve(target)
-  for (;;) {
-    try {
-      return path.join(realpathSync(current), ...rest)
-    } catch {
-      // Not there yet, or not readable: the walk goes on from its parent.
-      const parent = path.dirname(current)
-      if (parent === current) return path.resolve(target)
-      rest.unshift(path.basename(current))
-      current = parent
-    }
+// The most links one lookup follows, counted across the whole path and every folder above it, so a deep chain of links cannot multiply the work.
+const MAX_LINKS = 20
+
+// Where a path really is, with every link resolved, also where the path or a link's target does not exist yet: the deepest part that exists
+// is resolved, and a link that points at nothing is followed to where it would lead, so a link to a folder not created yet is caught as
+// that folder. The one resolver for every containment check of private data (the exam store and the progress profile). private-reading.ts
+// has an asynchronous one that refuses a store whose parent is missing, which is a different question.
+export function physicalPath(target: string): string {
+  return resolveWithin(target, target, { left: MAX_LINKS })
+}
+
+function resolveWithin(target: string, asked: string, budget: { left: number }): string {
+  const full = path.resolve(target)
+  try {
+    return realpathSync(full)
+  } catch {
+    // Not resolvable as it stands: the parts that do not exist yet are handled below.
   }
+  const parent = path.dirname(full)
+  if (parent === full) return full
+  let link: string | null = null
+  try {
+    link = readlinkSync(full)
+  } catch {
+    // Not a link: it simply does not exist yet.
+  }
+  const where = resolveWithin(parent, asked, budget)
+  if (link !== null) {
+    // A path that cannot be resolved is refused, never returned as it stands: it could lead anywhere, including into a checkout.
+    if (budget.left <= 0) throw new Error(`${asked} passes through more than ${MAX_LINKS} links, so where it leads cannot be told.`)
+    budget.left -= 1
+    // A relative link is read from where its folder really is, not from where the path names it.
+    return resolveWithin(path.resolve(where, link), asked, budget)
+  }
+  return path.join(where, path.basename(full))
 }
 
 function within(parent: string, child: string): boolean {
@@ -75,8 +101,17 @@ export function privateExamsProblem(root: string): string | null {
     return error instanceof Error ? error.message : "The private store is not usable."
   }
   // The store and its exams folder are each looked up where they really are: either can be a link that leads into a repository.
-  for (const where of [physical(store), physical(path.join(store, PRIVATE_EXAMS_FOLDER))]) {
-    if (within(physical(root), where)) return "Private exams must be stored outside the repository."
+  let places: string[]
+  let repository: string
+  try {
+    places = [physicalPath(store), physicalPath(path.join(store, PRIVATE_EXAMS_FOLDER))]
+    repository = physicalPath(root)
+  } catch (error) {
+    // A store whose place cannot be told is not used: the message says why.
+    return error instanceof Error ? error.message : "The private store is not usable."
+  }
+  for (const where of places) {
+    if (within(repository, where)) return "Private exams must be stored outside the repository."
     for (let ancestor = where; ; ancestor = path.dirname(ancestor)) {
       if (existsSync(path.join(ancestor, ".git"))) return "Private exams must be stored outside the repository."
       if (path.dirname(ancestor) === ancestor) break
@@ -117,7 +152,7 @@ export function findExamFolder(root: string, id: string): ExamFolder | null {
   if (!isExamId(id)) return null
   const found = examFolders(root).filter((folder) => folder.id === id)
   if (found.length > 1) {
-    throw new Error(`Exam ${id} is in both exams/ and the private store: move or remove one of them (pnpm exam:move ${id}).`)
+    throw new Error(`Exam ${id} is in both exams/ and the private store: keep the one you want and move the other out of the way by hand, either its exams/<id> folder or its folder in the private store (pnpm exam:move cannot choose between two copies).`)
   }
   return found[0] ?? null
 }

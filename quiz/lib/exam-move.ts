@@ -26,8 +26,14 @@ export function sourceRuleProblems(sources: unknown): string[] {
   return found
 }
 
+// A link is refused, never followed: a link to a file in the private store would carry that file's text into the public folder without the
+// leak scan reading it as the exam's own, and a link to a folder would hide a whole tree from the scan.
 function filesUnder(dir: string): string[] {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? filesUnder(path.join(dir, entry.name)) : [path.join(dir, entry.name)]))
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const file = path.join(dir, entry.name)
+    if (entry.isSymbolicLink()) throw new Error(`The exam folder holds a link (${file}): an exam is made of files, never links, because a link could carry text from outside the folder past the leak check. Replace the link with the file.`)
+    return entry.isDirectory() ? filesUnder(file) : [file]
+  })
 }
 
 // What a move to public must not carry: the private store's path, or text from a private reading, in any of the exam's files.

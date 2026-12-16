@@ -60,7 +60,7 @@ export type ExamMeta = {
   notAsked?: string[]
   // The exam's official learning path, when it has one: the home page's OFFICIAL LEARNING PATH button.
   learningPath?: string
-  // The Practice exam's length, as the real exam's.
+  // The Test exam's length, as the real exam's.
   exam: { questions: number; minutes: number }
   // Whether the exam has an official course to read aloud (the /read pages).
   reading: boolean

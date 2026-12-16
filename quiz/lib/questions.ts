@@ -12,9 +12,15 @@ export function writtenQuestions(questions: Question[]): Question[] {
   return questions.filter((question, index) => questions.findIndex((other) => other.id === question.id) === index)
 }
 
+// The exam section a study section belongs to, read as the bank's own entry: a study section called constructor or toString is not listed,
+// whatever an ordinary object inherits under that name.
+function listedSection(bank: Bank, studyId: string): string | undefined {
+  return Object.hasOwn(bank.sectionOf, studyId) ? bank.sectionOf[studyId] : undefined
+}
+
 // The written questions as id and exam section: all a device needs to count them, without their text.
 export function writtenPool(bank: Bank): { id: string; section: number }[] {
-  return writtenQuestions(bank.questions).map((question) => ({ id: question.id, section: Number(bank.sectionOf[question.sectionId] ?? 0) }))
+  return writtenQuestions(bank.questions).map((question) => ({ id: question.id, section: Number(listedSection(bank, question.sectionId) ?? 0) }))
 }
 
 // Every question Practice asks, as id and exam section, for counting progress on the device.
@@ -43,7 +49,7 @@ export function quizQuestions(glossary: Glossary, items: RoundItem[], bank: Bank
   const names = (text: string) => applyNames(glossary, text)
   const written: Question[] = writtenQuestions(bank.questions).map((question) => ({
     ...question,
-    sectionId: bank.sectionOf[question.sectionId] ?? question.sectionId,
+    sectionId: listedSection(bank, question.sectionId) ?? question.sectionId,
     question: names(question.question),
     options: question.options.map(names),
     explanation: names(question.explanation),

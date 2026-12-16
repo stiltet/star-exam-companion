@@ -1,5 +1,6 @@
 import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync } from "node:fs"
 import path from "node:path"
+import { ID_PATTERN } from "../../../lib/exam-roots.ts"
 import { stringify as stringifyYaml } from "yaml"
 import { isExamId } from "../../../lib/exam-roots.ts"
 import { SCHEMA_VERSION } from "../../../lib/exam-schema.ts"
@@ -77,7 +78,8 @@ function legendTitles(markdown: string): Record<string, string> {
   return titles
 }
 
-export function migrateV1(dir: string, id: string): FileSet {
+// The migrator cannot know what lets a source be published, so a source gets a licence only when the author says one (the `licence` argument).
+export function migrateV1(dir: string, id: string, licence?: string): FileSet {
   const read = (name: string): string => readFileSync(path.join(dir, name), "utf8")
   const meta = JSON.parse(read("exam.json")) as V1Meta
   if ((meta as { schemaVersion?: unknown }).schemaVersion !== undefined) throw new Error(`Exam ${id} is already in a newer format`)
@@ -93,9 +95,16 @@ export function migrateV1(dir: string, id: string): FileSet {
     studySections: Object.entries(meta.sectionOf ?? {}).filter(([, number]) => number === String(section.id)).map(([studyId]) => studyId),
   }))
 
+  // Format 2 reads an inline source link only when it is https, so an http one is refused here, where the row can be named, rather than
+  // left to fail exam:check as a row with no source address.
+  for (const entry of entries) {
+    if (/\(http:\/\/[^)]+\)/i.test(entry.source)) throw new Error(`glossary.md row "${entry.term}": the source link is http, and a source address must be https`)
+  }
+
   const keyOf = (source: string) => (source.split(",")[0]?.trim() ?? "").replace(/\s+p\..*$/, "")
-  const usedKeys = [...new Set(entries.filter((entry) => !/\(https?:\/\/[^)]+\)/.test(entry.source)).map((entry) => keyOf(entry.source)))].filter((key) => knownSourceUrl(key) !== undefined)
-  const sources = usedKeys.map((key) => ({ id: key, title: titles[key] ?? key, url: knownSourceUrl(key) as string }))
+  // The same pattern the format 2 reader uses for an inline address (lower case https only), so a row it would still read by key keeps its key here.
+  const usedKeys = [...new Set(entries.filter((entry) => !/\(https:\/\/[^)]+\)/.test(entry.source)).map((entry) => keyOf(entry.source)))].filter((key) => knownSourceUrl(key) !== undefined)
+  const sources = usedKeys.map((key) => ({ id: key, title: Object.hasOwn(titles, key) ? (titles[key] as string) : key, url: knownSourceUrl(key) as string, ...(licence ? { licence } : {}) }))
 
   const examJson = {
     schemaVersion: SCHEMA_VERSION,
@@ -146,12 +155,12 @@ const V1_ONLY_FILES = ["glossary.md", "sections.md", "courses.json"]
 // Upgrades a v1 folder to v2 where it stands. The new files are built first, then written over a copy of the folder beside it, and the
 // copy is read as a format 2 exam. Only a copy that reads replaces the folder, by two renames, so a folder that cannot be migrated, a
 // write that fails part way and an upgrade that does not read all leave the original exactly as it was, with no copy left behind.
-// `afterWrite` is for a test: it runs on the copy before it is read.
-export function migrateInPlace(dir: string, id: string, afterWrite?: (staged: string) => void): void {
+// `licence` is written on every source when given. `afterWrite` is for a test: it runs on the copy before it is read.
+export function migrateInPlace(dir: string, id: string, licence?: string, afterWrite?: (staged: string) => void): void {
   // The copy keeps a link as a link and the new files are written into it, so a link would be written through to wherever it leads:
   // the loader refuses linked files in an exam, and so does the upgrade, before anything is read or written.
   assertNoLinks(dir, id)
-  const files = migrateV1(dir, id)
+  const files = migrateV1(dir, id, licence)
   // Names that are no exam id, so no listing reads them as exams while the upgrade runs. The copy is made in a holder folder that is new
   // and its own, so a folder or an upgrade already there is never touched.
   const holder = mkdtempSync(`${dir}.migrating-`)
@@ -180,17 +189,20 @@ export function migrateInPlace(dir: string, id: string, afterWrite?: (staged: st
 }
 
 // What `pnpm exam:migrate [exam ...]` does: upgrades the named exams under root/exams, or every exam still in format v1 when none is named.
-// An exam that is already format v2 is reported as not migrated, and a name with no folder is an error.
-export function migrateExams(root: string, ids: string[]): { id: string; migrated: boolean }[] {
+// An exam that is already format v2 is reported as not migrated, and a name with no folder is an error. `licence` is written on every source
+// when given; without it the sources carry none and exam:check says which one needs it.
+export function migrateExams(root: string, ids: string[], licence?: string): { id: string; migrated: boolean }[] {
   const exams = path.join(root, "exams")
+  for (const id of ids) if (!ID_PATTERN.test(id)) throw new Error(`"${id}" is not an exam id: use the folder name under exams/, such as maths-basics.`)
   const named = ids.length > 0 ? ids : readdirSync(exams, { withFileTypes: true }).filter((entry) => entry.isDirectory() && isV1Folder(path.join(exams, entry.name))).map((entry) => entry.name)
+  // Every exam named is checked before any is changed, so a name that does not exist (a licence cut at its first space by the shell, say) stops the command with nothing written.
+  for (const id of named) if (!existsSync(path.join(exams, id, "exam.json"))) throw new Error(`Exam ${id} has no folder with an exam.json under exams/`)
   return named.map((id) => {
     // A name is an exam id, never a path: the folder is rewritten and its old files removed.
     if (!isExamId(id)) throw new Error(`"${id}" is not an exam name: use lower case words joined by hyphens`)
     const dir = path.join(exams, id)
-    if (!existsSync(path.join(dir, "exam.json"))) throw new Error(`Exam ${id} has no folder with an exam.json under exams/`)
     if (!isV1Folder(dir)) return { id, migrated: false }
-    migrateInPlace(dir, id)
+    migrateInPlace(dir, id, licence)
     return { id, migrated: true }
   })
 }

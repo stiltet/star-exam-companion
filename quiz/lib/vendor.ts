@@ -1,5 +1,5 @@
-// What every vendor module declares about itself (quiz/vendors/<id>/vendor.ts). The registry lists the manifests, and the registry
-// test checks that each is complete and that the app reaches a vendor's code only through the registry.
+// What every vendor module declares about itself (quiz/vendors/<id>/vendor.ts). The registry lists the manifests, and the vendor
+// guard test reads them: a name or host a manifest lists may appear only inside that vendor's folder, exams/ and docs/vendors.md.
 export type VendorPort = "reading" | "progress" | "branding"
 
 // The words the pages use about a vendor and its exams. A page reads these, so no page names a vendor.
