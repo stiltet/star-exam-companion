@@ -5,6 +5,9 @@ const PAGE_PREFIX = "quiz-pages-"
 const PAGE_CACHE = `${PAGE_PREFIX}${CONFIG.build}`
 // The message the unreachable page's Try again sends, to clear the backoff before it reloads.
 const MAC_REACHABLE = "quiz-mac-reachable"
+// Sent after the Mac was switched to another exam: the same as MAC_REACHABLE, and the pages kept for the
+// exam that was left are dropped first, so a slow Mac is waited for and never answered with them.
+const EXAM_CHANGED = "quiz-exam-changed"
 const STATIC_CACHE = `quiz-static-${CONFIG.build}`
 // Kept across builds: the Mac's voice for every line the quiz can say, and Night reading's recording.
 const VOICE_CACHE = "quiz-voice"
@@ -122,11 +125,17 @@ self.addEventListener("activate", (event) => {
 })
 
 self.addEventListener("message", (event) => {
-  if (event.data !== MAC_REACHABLE) return
+  if (event.data !== MAC_REACHABLE && event.data !== EXAM_CHANGED) return
   downUntil = 0
   connectionGeneration += 1
-  event.ports[0]?.postMessage("ready")
-  event.ports[0]?.close()
+  const answer = () => {
+    event.ports[0]?.postMessage("ready")
+    event.ports[0]?.close()
+  }
+  if (event.data === MAC_REACHABLE) return answer()
+  // Voice clips and the night recording stay: they are kept per exam by their own keys.
+  const dropped = caches.delete(PAGE_CACHE).then(answer, () => event.ports[0]?.close())
+  event.waitUntil?.(dropped)
 })
 
 self.addEventListener("fetch", (event) => {

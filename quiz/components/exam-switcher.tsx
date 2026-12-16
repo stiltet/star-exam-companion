@@ -29,7 +29,7 @@ export function ExamSwitcher({ exams, current }: Props) {
   const title = (id: string) => exams.find((exam) => exam.id === id)?.title ?? id
 
   async function loadSwitchedExam(exam: string) {
-    if (!await resumePageFetches()) {
+    if (!await resumePageFetches({ examChanged: true })) {
       setSwitching(false)
       setLoadFailed(exam)
       setMessage(`The Mac now serves ${title(exam)}, but this device could not update its offline worker. Try loading again.`)

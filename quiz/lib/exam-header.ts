@@ -8,6 +8,9 @@ export function examHeaders(): Record<string, string> {
   return { [EXAM_HEADER]: currentExam() }
 }
 
+// What the page tells the service worker; sw-worker.js has the same two words.
+const MAC_REACHABLE = "quiz-mac-reachable"
+const EXAM_CHANGED = "quiz-exam-changed"
 const RELOADED_KEY = "quiz-exam-reloaded"
 const RELOAD_GAP_MS = 15_000
 const WORKER_ACK_MS = 2_000
@@ -26,7 +29,7 @@ function showRefreshFailure(): void {
   window.dispatchEvent(new Event(EXAM_REFRESH_FAILED))
 }
 
-async function tellWorker(worker: ServiceWorker): Promise<boolean> {
+async function tellWorker(worker: ServiceWorker, message: string): Promise<boolean> {
   if (typeof MessageChannel === "undefined") return false
   let channel: MessageChannel
   try {
@@ -48,7 +51,7 @@ async function tellWorker(worker: ServiceWorker): Promise<boolean> {
     channel.port1.onmessage = (event: MessageEvent<unknown>) => finish(event.data === "ready")
     channel.port1.onmessageerror = () => finish(false)
     try {
-      worker.postMessage("quiz-mac-reachable", [channel.port2])
+      worker.postMessage(message, [channel.port2])
     } catch {
       // Try an updated worker; if that fails, the caller offers a retry.
       channel.port2.close()
@@ -95,27 +98,30 @@ async function updatedController(container: ServiceWorkerContainer, previous: Se
   })
 }
 
+async function resume(message: string): Promise<boolean> {
+  const container = typeof navigator === "undefined" ? undefined : navigator.serviceWorker
+  const initial = container?.controller
+  if (!initial || !container) return true
+  let worker: ServiceWorker = initial
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const ready = await tellWorker(worker, message)
+    const current = container.controller
+    if (ready && current === worker) return true
+    if (!current) return false
+    const updated: ServiceWorker | null = current !== worker ? current : await updatedController(container, worker)
+    if (!updated) return false
+    worker = updated
+  }
+  return false
+}
+
 // A successful API response proves the Mac is reachable. Wait for the worker to stop using its
 // offline backoff before loading a page, or it can return the previous exam's cached HTML.
-export function resumePageFetches(): Promise<boolean> {
-  if (!resuming) {
-    resuming = (async () => {
-      const container = typeof navigator === "undefined" ? undefined : navigator.serviceWorker
-      const initial = container?.controller
-      if (!initial || !container) return true
-      let worker: ServiceWorker = initial
-      for (let attempt = 0; attempt < 3; attempt += 1) {
-        const ready = await tellWorker(worker)
-        const current = container.controller
-        if (ready && current === worker) return true
-        if (!current) return false
-        const updated: ServiceWorker | null = current !== worker ? current : await updatedController(container, worker)
-        if (!updated) return false
-        worker = updated
-      }
-      return false
-    })().finally(() => { resuming = null })
-  }
+// examChanged: the Mac now serves another exam, so the worker also drops the pages it kept for the exam
+// that was left; otherwise a Mac slower than the worker's limit is answered with them.
+export function resumePageFetches(options: { examChanged?: boolean } = {}): Promise<boolean> {
+  if (options.examChanged) return resume(EXAM_CHANGED)
+  if (!resuming) resuming = resume(MAC_REACHABLE).finally(() => { resuming = null })
   return resuming
 }
 
@@ -143,7 +149,7 @@ export async function followWrongExam(response: Response): Promise<boolean> {
     showRefreshFailure()
     return true
   }
-  if (await resumePageFetches()) {
+  if (await resumePageFetches({ examChanged: true })) {
     window.location.reload()
   } else {
     try {
