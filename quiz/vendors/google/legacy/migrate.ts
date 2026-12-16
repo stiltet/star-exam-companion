@@ -1,4 +1,4 @@
-import { cpSync, existsSync, readdirSync, readFileSync, renameSync, rmSync } from "node:fs"
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync } from "node:fs"
 import path from "node:path"
 import { stringify as stringifyYaml } from "yaml"
 import { isExamId } from "../../../lib/exam-roots.ts"
@@ -133,6 +133,13 @@ export function migrateV1(dir: string, id: string): FileSet {
   return files
 }
 
+function assertNoLinks(dir: string, id: string): void {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.isSymbolicLink()) throw new Error(`Exam ${id} must not contain linked files.`)
+    if (entry.isDirectory()) assertNoLinks(path.join(dir, entry.name), id)
+  }
+}
+
 // The files format v1 had and format v2 replaces.
 const V1_ONLY_FILES = ["glossary.md", "sections.md", "courses.json"]
 
@@ -141,11 +148,15 @@ const V1_ONLY_FILES = ["glossary.md", "sections.md", "courses.json"]
 // write that fails part way and an upgrade that does not read all leave the original exactly as it was, with no copy left behind.
 // `afterWrite` is for a test: it runs on the copy before it is read.
 export function migrateInPlace(dir: string, id: string, afterWrite?: (staged: string) => void): void {
+  // The copy keeps a link as a link and the new files are written into it, so a link would be written through to wherever it leads:
+  // the loader refuses linked files in an exam, and so does the upgrade, before anything is read or written.
+  assertNoLinks(dir, id)
   const files = migrateV1(dir, id)
-  // Names that are no exam id, so no listing reads them as exams while the upgrade runs.
-  const staged = `${dir}.migrating`
+  // Names that are no exam id, so no listing reads them as exams while the upgrade runs. The copy is made in a holder folder that is new
+  // and its own, so a folder or an upgrade already there is never touched.
+  const holder = mkdtempSync(`${dir}.migrating-`)
+  const staged = path.join(holder, id)
   const old = `${dir}.replaced`
-  rmSync(staged, { recursive: true, force: true })
   try {
     cpSync(dir, staged, { recursive: true, errorOnExist: true, force: false, verbatimSymlinks: true })
     writeFileSet(files, staged)
@@ -153,7 +164,7 @@ export function migrateInPlace(dir: string, id: string, afterWrite?: (staged: st
     afterWrite?.(staged)
     readExamV2(staged, id)
   } catch (error) {
-    rmSync(staged, { recursive: true, force: true })
+    rmSync(holder, { recursive: true, force: true })
     throw error
   }
   renameSync(dir, old)
@@ -161,9 +172,10 @@ export function migrateInPlace(dir: string, id: string, afterWrite?: (staged: st
     renameSync(staged, dir)
   } catch (error) {
     renameSync(old, dir)
-    rmSync(staged, { recursive: true, force: true })
+    rmSync(holder, { recursive: true, force: true })
     throw error
   }
+  rmSync(holder, { recursive: true, force: true })
   rmSync(old, { recursive: true, force: true })
 }
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs"
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import test, { after } from "node:test"
@@ -283,4 +283,28 @@ test("exam:migrate refuses an option it does not know, and upgrades nothing", ()
   assert.equal(run.status, 1, run.stdout)
   assert.match(run.stderr, /not an option exam:migrate knows/)
   assert.equal(isV1Folder(dir), true)
+})
+
+test("an upgrade refuses a folder that holds a linked file, so no file outside the exam is written through it", () => {
+  const root = sampleV1("sample-linked", { reading: false })
+  const dir = path.join(root, "exams", "sample-linked")
+  const outside = path.join(scratch, "sample-linked", "outside.json")
+  writeFileSync(outside, "outside the exam")
+  symlinkSync(outside, path.join(dir, "sources.json"))
+  const before = readdirSync(dir).sort()
+  assert.throws(() => migrateInPlace(dir, "sample-linked"), /must not contain linked files/)
+  assert.equal(readFileSync(outside, "utf8"), "outside the exam")
+  assert.deepEqual(readdirSync(dir).sort(), before)
+  assert.deepEqual(readdirSync(path.join(root, "exams")), ["sample-linked"])
+})
+
+test("an upgrade never deletes a folder that already carries its staging name", () => {
+  const root = sampleV1("sample-staged", { reading: false })
+  const dir = path.join(root, "exams", "sample-staged")
+  mkdirSync(`${dir}.migrating`)
+  writeFileSync(path.join(`${dir}.migrating`, "keep.txt"), "someone else's data")
+  migrateInPlace(dir, "sample-staged")
+  assert.equal(readFileSync(path.join(`${dir}.migrating`, "keep.txt"), "utf8"), "someone else's data")
+  assert.equal(isV1Folder(dir), false)
+  assert.deepEqual(readdirSync(path.join(root, "exams")).sort(), ["sample-staged", "sample-staged.migrating"])
 })
