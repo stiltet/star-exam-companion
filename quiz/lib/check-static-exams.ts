@@ -25,8 +25,11 @@ function variantsOf(file: string): string[] {
 }
 
 // Only the local files that never reach a build are skipped, by their exact names: a tracked source file whose
-// name merely starts with "scores" or ".env" is still checked.
-const LOCAL_ONLY = [/^node_modules$/, /^\.next[\w.-]*$/, /^scores(?:-[a-z0-9-]+)?\.jsonl$/, /^scores-backups$/, /^\.env(?:\.(?:local|development|production|test))*$/, /^active-exam\.json$/]
+// name merely starts with "scores" or ".env" is still checked. The build copies the quiz folder leaving out its own top-level score,
+// environment and active-exam files (rsync's anchored excludes), and node_modules and .next* at any depth; anything else is copied,
+// so a score-named file deeper down, or in another folder, is checked.
+const SKIPPED_ANYWHERE = [/^node_modules$/, /^\.next[\w.-]*$/]
+const SKIPPED_AT_QUIZ_TOP = [/^scores(?:-[a-z0-9-]+)?\.jsonl$/, /^scores-backups$/, /^\.env(?:\.(?:local|development|production|test))*$/, /^active-exam\.json$/]
 // What is compared of a capture: its whole text if that is at least this many characters, and each of its lines that is. A few
 // words such as "Continue" would match ordinary interface text and block the build, so a capture whose whole text and every
 // line are shorter than this is not compared, which the README says.
@@ -73,9 +76,10 @@ export function leakIn(file: string, storePath: string, captured: Captured): "pa
   return null
 }
 
-function filesUnder(directory: string): string[] {
+function filesUnder(directory: string, quizTop = false): string[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
-    if (LOCAL_ONLY.some((pattern) => pattern.test(entry.name))) return []
+    if (SKIPPED_ANYWHERE.some((pattern) => pattern.test(entry.name))) return []
+    if (quizTop && SKIPPED_AT_QUIZ_TOP.some((pattern) => pattern.test(entry.name))) return []
     const file = path.join(directory, entry.name)
     if (entry.isSymbolicLink()) throw new Error("Static build sources must not contain linked files.")
     return entry.isDirectory() ? filesUnder(file) : [file]
@@ -128,7 +132,7 @@ async function checkStaticExams(root: string): Promise<void> {
     return [...addresses.filter((address): address is string => typeof address === "string"), ...exam.courses.map((course) => course.title), ...exam.noReading.flatMap((course) => [course.title, course.why]), ...termNames]
   }).join("\n"))
   const records = await allPrivateReadings()
-  const files = ["exams", "quiz", "pages-static"].flatMap((folder) => filesUnder(path.join(root, folder)))
+  const files = ["exams", "quiz", "pages-static"].flatMap((folder) => filesUnder(path.join(root, folder), folder === "quiz"))
   const storePath = normalizeText(privateReadingRoot())
   const captured = indexParts([...new Set(records.flatMap((record) => checkedParts(record.text)))].filter((part) => !publicText.includes(part)))
   const examText = indexParts([...new Set(privateExamParts(root))].filter((part) => !publicText.includes(part)))
