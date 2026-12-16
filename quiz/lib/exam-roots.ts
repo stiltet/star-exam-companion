@@ -92,8 +92,16 @@ export function privateExamsDir(root: string): string | null {
 }
 
 function foldersIn(dir: string, where: Where): ExamFolder[] {
-  if (!existsSync(dir)) return []
-  return readdirSync(dir, { withFileTypes: true })
+  let entries
+  try {
+    entries = readdirSync(dir, { withFileTypes: true })
+  } catch (error) {
+    // Only a folder that is not there means no exams. One that is there and cannot be read (a file, no access, a broken link) is named,
+    // so the exams in it are never silently missing from every listing.
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return []
+    throw new Error(`${dir} cannot be read as a folder of exams: ${error instanceof Error ? error.message : String(error)}`)
+  }
+  return entries
     .filter((entry) => entry.isDirectory() && isExamId(entry.name) && existsSync(path.join(dir, entry.name, "exam.json")))
     .map((entry) => ({ id: entry.name, dir: path.join(dir, entry.name), where }))
 }

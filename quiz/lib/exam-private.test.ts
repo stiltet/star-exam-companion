@@ -374,3 +374,46 @@ test("the About page reads its achievements from the public listing alone", () =
   assert.doesNotMatch(source, /listExams|loadExam|activePack/)
   assert.deepEqual([...source.matchAll(/\.achievement\b/g)].length > 0, true)
 })
+
+// Second outside review of the move, the migration and the store.
+
+test("a move to private stages its copy in a folder only its owner can open, in a private exams folder made owner-only first, and never deletes another folder", async (t) => {
+  const { repo, store, put } = world(t)
+  put("public", "open-maths", "Maths")
+  // An exams folder that already exists and is open to other accounts, and a folder that happens to carry the staging name.
+  mkdirSync(path.join(store, "exams", ".moving-open-maths"), { recursive: true })
+  chmodSync(path.join(store, "exams"), 0o755)
+  writeFileSync(path.join(store, "exams", ".moving-open-maths", "keep.txt"), "someone else's data")
+  const seen: number[] = []
+  // The copy sits in a holder folder of its own inside the exams folder: neither is open to other accounts while the copy exists.
+  await moveExam(repo, "open-maths", "private", { afterCopy: (staged) => { seen.push(statSync(path.dirname(staged)).mode & 0o077, statSync(path.dirname(path.dirname(staged))).mode & 0o077) } })
+  assert.deepEqual(seen, [0, 0], "while the copy exists, neither its holder nor the folder around it is open to other accounts")
+  assert.equal(readFileSync(path.join(store, "exams", ".moving-open-maths", "keep.txt"), "utf8"), "someone else's data")
+  assert.deepEqual(readdirSync(path.join(store, "exams")).sort(), [".moving-open-maths", "open-maths"])
+})
+
+test("a move to private refuses a copy that holds linked files or private reading files, as the loader would, and leaves the exam where it was", async (t) => {
+  const { repo, store, scratch, put } = world(t)
+  const outside = path.join(scratch, "outside.txt")
+  writeFileSync(outside, "not the exam's")
+  for (const [name, plant] of [
+    ["linked", (dir: string) => symlinkSync(outside, path.join(dir, "notes.txt"))],
+    ["private reading", (dir: string) => { mkdirSync(path.join(dir, "private-readings")); writeFileSync(path.join(dir, "private-readings", "x.json"), "{}") }],
+  ] as const) {
+    const id = name === "linked" ? "linked-history" : "reading-history"
+    const dir = put("public", id, "History")
+    plant(dir)
+    await assert.rejects(() => moveExam(repo, id, "private"), /must not contain (linked files|private reading files)/, name)
+    assert.equal(existsSync(path.join(store, "exams", id)), false, name)
+    assert.equal(existsSync(path.join(dir, "exam.json")), true, name)
+  }
+  assert.deepEqual(readdirSync(path.join(store, "exams")), [])
+})
+
+test("a private exams path that is not a readable folder is reported, never read as no exams", (t) => {
+  const { repo, store, put } = world(t)
+  put("public", "open-maths", "Maths")
+  mkdirSync(store, { recursive: true })
+  writeFileSync(path.join(store, "exams"), "a file where the folder should be")
+  assert.throws(() => listExams(repo), /exams.*cannot be read as a folder of exams/)
+})

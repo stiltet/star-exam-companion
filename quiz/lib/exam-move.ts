@@ -1,8 +1,8 @@
 import { spawnSync } from "node:child_process"
-import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs"
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs"
 import path from "node:path"
 import { checkedParts, indexParts, leakIn } from "./check-static-exams.ts"
-import { loadExam } from "./exam.ts"
+import { assertNoPrivateReadingFiles, loadExam } from "./exam.ts"
 import { readExamV2 } from "./exam-v2.ts"
 import { findExamFolder, privateExamsDir, privateExamsProblem, publicExamsDir, type Where } from "./exam-roots.ts"
 import { allPrivateReadings, privateReadingRoot } from "./private-reading.ts"
@@ -81,12 +81,17 @@ export async function moveExam(root: string, id: string, to: Where, options: { a
   const wasTracked = folder.where === "public" && trackedByGit(root, folder.dir)
 
   mkdirSync(base, { recursive: true, mode: 0o700 })
-  // A name that is no exam id, so no listing reads it as an exam while it is being made.
-  const staging = path.join(base, `.moving-${id}`)
-  rmSync(staging, { recursive: true, force: true })
+  // The private exams folder is closed to other accounts before anything is copied into it, and the copy is made inside a holder folder
+  // that is new and its own (mkdtemp makes it 0700), so a folder or a move already there is never touched and an interrupted move leaves
+  // nothing readable. The holder's name is no exam id, so no listing reads it as an exam while it is being made.
+  if (to === "private") chmodSync(base, 0o700)
+  const holder = mkdtempSync(path.join(base, `.moving-${id}-`))
+  const staging = path.join(holder, id)
   try {
     cpSync(folder.dir, staging, { recursive: true, errorOnExist: true, force: false, verbatimSymlinks: true })
     options.afterCopy?.(staging)
+    // What the loader refuses in an exam folder is refused in the copy before it is installed, whichever way the exam is moving.
+    assertNoPrivateReadingFiles(staging, id)
     const file = path.join(staging, "exam.json")
     const json = JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown>
     json.visibility = to
@@ -101,9 +106,12 @@ export async function moveExam(root: string, id: string, to: Where, options: { a
       chmodSync(base, 0o700)
       ownerOnly(staging)
     }
+    // The staging folder is 0700; a public exam keeps the ordinary mode its folder had.
+    if (to === "public") chmodSync(staging, statSync(folder.dir).mode & 0o777)
     renameSync(staging, target)
+    rmSync(holder, { recursive: true, force: true })
   } catch (error) {
-    rmSync(staging, { recursive: true, force: true })
+    rmSync(holder, { recursive: true, force: true })
     throw error
   }
   try {

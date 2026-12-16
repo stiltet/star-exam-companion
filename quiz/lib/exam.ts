@@ -233,7 +233,7 @@ function containsPrivateReadingRecord(value: unknown): boolean {
   return Object.values(record).some(containsPrivateReadingRecord)
 }
 
-function assertNoPrivateReadingFiles(dir: string, id: string): void {
+export function assertNoPrivateReadingFiles(dir: string, id: string): void {
   if (!existsSync(dir)) return
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     if (entry.isSymbolicLink()) {
