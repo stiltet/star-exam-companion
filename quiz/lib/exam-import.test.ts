@@ -6,7 +6,7 @@ import path from "node:path"
 import test, { type TestContext } from "node:test"
 import { loadPlay } from "./load.ts"
 import { listExams, loadExam } from "./exam.ts"
-import { checkExamFolder, checkExams } from "./exam-check.ts"
+import { checkExamFolder, checkExams, loaderProblems } from "./exam-check.ts"
 import { csvRows, importExam, newExam, parseCsv, parseMarkdown, type Basics } from "./exam-import.ts"
 import { sourceRuleProblems } from "./exam-move.ts"
 import { writeFileSet } from "./exam-v2.ts"
@@ -302,4 +302,12 @@ test("the scripts read their options, refuse unknown and unfinished ones, and ma
   const failing = run("exam-check.mts", ["deck-history"])
   assert.equal(failing.status, 1)
   assert.match(failing.stdout, /terms\.txt: "Nothing" has no glossary entry/)
+})
+
+test("the loader's message is split by its exact prefix, so an exam name is never read as a pattern", () => {
+  // The name of the exam comes from the command line. A dot in it must match a dot only, never any character.
+  assert.deepEqual(loaderProblems(new Error("Exam a.b: scenes.json: one; terms.txt: two"), "a.b", []), ["scenes.json: one", "terms.txt: two"])
+  assert.deepEqual(loaderProblems(new Error("Exam axb: scenes.json: one"), "a.b", []), ["Exam axb: scenes.json: one"], "another exam's message is kept whole")
+  assert.deepEqual(loaderProblems(new Error("Exam (x: one"), "(x", []), ["one"], "a bracket in the name is not an unbalanced group")
+  assert.deepEqual(loaderProblems(new Error("something else broke"), "a.b", []), ["something else broke"])
 })

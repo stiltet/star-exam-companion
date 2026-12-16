@@ -42,10 +42,12 @@ function glossaryRowProblems(dir: string): string[] {
   return found
 }
 
-function loaderProblems(error: unknown, id: string, rowProblems: string[]): string[] {
+export function loaderProblems(error: unknown, id: string, rowProblems: string[]): string[] {
   const message = error instanceof Error ? error.message : String(error)
-  const prefixed = message.match(new RegExp(`^Exam ${id}: ([\\s\\S]*)$`))
-  const parts = prefixed?.[1] ? prefixed[1].split("; ") : [message]
+  // The exam's name comes from the command line, so the prefix is compared as text and never built into a pattern.
+  const prefix = `Exam ${id}: `
+  const rest = message.startsWith(prefix) ? message.slice(prefix.length) : ""
+  const parts = rest ? rest.split("; ") : [message]
   // A row problem is named by its term above; the loader's own line for the same fault names only its number.
   return parts.filter((part) => rowProblems.length === 0 || !NAME_ISSUE.test(part))
 }
