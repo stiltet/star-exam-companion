@@ -24,7 +24,7 @@ Find the name:
 | System | Command |
 |---|---|
 | macOS | `scutil --get LocalHostName`, then add `.local` |
-| Linux | `hostname`, then add `.local` (Avahi publishes it) |
+| Linux | `hostname`, then add `.local`, when an mDNS responder such as Avahi publishes it; with none running, use the machine's address |
 | Windows | The computer name, when the other device can resolve it |
 
 An IP address is only for a device that cannot resolve that name. Some Android phones do not
