@@ -26,7 +26,7 @@ invented: content with no official source is left out and named in the exam's `h
 | `sources.json` | The sources a glossary entry can cite: `[{ id, title, url, licence? }]`. An entry's `source` starts with one of these ids (`SG p.3` cites `SG`), or holds a link in parentheses. |
 | `glossary.yaml` | `validated` (the day the whole glossary was last read against its sources) and `entries`: one per term, `{ term, meaning, guides, source, examNames?, renamed? }`, each with its source: an official page or document. Never invent a definition. `renamed` lists `{ from, to }` pairs, so a renamed product's two entries point at each other. |
 | `terms.txt` | Every term the exam guide names, one per line. The validator checks each has a glossary entry and is the answer to a voice scene, even if it is listed in `notAsked`. |
-| `scenes.json` | The voice quiz's questions: `id`, `correct`, `distractors` (three), `scene`, `constraint`, and optionally `guide` and `course`. |
+| `scenes.json` | The voice quiz's questions: `id`, `correct`, `distractors` (two to five), `scene`, `constraint`, and optionally `guide` and `course`. |
 | `reading.json` | Only for an exam with a course to read aloud: `source` (the vendor module that reads it, which also checks that `path` and `bundleBase` are on its own hosts: an exam whose file it refuses is shown as a named error, and a `source` no vendor reads is refused the same way) and the learning path's courses for Read Aloud, below. |
 | `study.json` | `sections` (the Study pages: topics, study Q and A, official docs) and `questions` (the written practice questions). |
 
@@ -63,7 +63,7 @@ opening one shows `why` and a link to the course on Google Skills. Say in `why` 
 ### Shapes of the data files
 
 `scenes.json` is a list. Each scene: `id` (unique), `correct` (a glossary term), `distractors`
-(three other glossary terms), `scene` (a short situation), `constraint` (the one fact that decides
+(two to five other glossary terms), `scene` (a short situation), `constraint` (the one fact that decides
 it) and optionally `guide` and `course`. The scene's section comes from the `guides` list of the
 correct term's glossary entry. A term whose entry has `guides: []` needs `"guide": "3.1"` (its exam-guide
 section) on every scene that asks it, or the exam test fails with "its guide section is not in
@@ -78,6 +78,25 @@ sections.json".
 - `questions`: the written practice questions, `{ id, sectionId, topicId, question, options` (four),
   `correctIndex, explanation, whyOthersWrong` (three, one per wrong option)`, officialDoc,
   difficulty }`. Build each from facts a topic already cites.
+
+## What each feature needs
+
+A feature whose content the exam has not written still has its page, and the page says what it is waiting for. This table is generated from `quiz/lib/capabilities.ts`, which a test keeps equal to it.
+
+<!-- needs-table START (generated from lib/capabilities.ts) -->
+
+| Feature | Page | Plays | Needs from the exam |
+|---|---|---|---|
+| Study | `/study` | none | the sections and topics in `study.json` |
+| Glossary | `/glossary` | none | the entries in `glossary.yaml` |
+| Flashcards | `/flashcards` | recall | the entries in `glossary.yaml` |
+| Voice quiz | `/voice` | scene | the scenes in `scenes.json`, whose terms are in the glossary |
+| Practice | `/practice` | scene, mcq | scenes in `scenes.json` or written questions in `study.json` |
+| Test exam | `/exam` | scene, mcq | scenes in `scenes.json` or written questions in `study.json` |
+| Read Aloud | `/read` | none | the courses in `reading.json` |
+| Progress | `/progress` | none | nothing |
+
+<!-- needs-table END -->
 
 ## The rules an exam follows
 
@@ -106,9 +125,37 @@ operating system's data folder, as for the readings). The quiz lists both kinds 
   made readable by their owner alone. A move to private of an exam that was committed leaves its removal to commit, and earlier
   commits still hold it. `pnpm exam:migrate` takes exam names only and refuses any option.
 
+## Making an exam from a deck
+
+Three commands make and check an exam without writing the files by hand. Each makes the exam **private** unless it says otherwise, so a
+deck whose licence does not allow publishing is never committed (decision Q37).
+
+```bash
+pnpm exam:new <id> --title "<title>" [--kind school] [--language en] [--official "<what counts as official>"]
+pnpm exam:import <file> --id <id> --title "<title>" --source-title "<where the deck comes from>" --source-url <https address> --licence "<licence, or own words>" [--format csv|markdown] [--public]
+pnpm exam:check [<id>]
+```
+
+- `exam:new` makes an empty private exam that says it is unfinished, ready to fill in.
+- `exam:import` reads a deck of terms and meanings. **CSV**: a first row names the columns, at least `term` and `meaning` (`front` and `back`,
+  or `definition`, work too) and optionally `source` and `section`; commas, tabs or semicolons separate the cells, so a spreadsheet, Quizlet
+  or Anki export that has a header row works. **Markdown**: `# Section`, then `## Term` with its meaning on the lines below, and an
+  optional `Source: ...` line. Each card becomes a glossary entry that cites the deck's source (a card's own `source` is added after it,
+  as `Deck, p.2`), so `--source-title`, `--source-url` and `--licence` are mandatory. The sections of the deck become the exam's sections.
+  A deck gives Flashcards and the Glossary; the pages that need scenes, written questions or study topics say what they wait for
+  (the table above) until the exam has them. `--public` is refused unless the licence lets the text be published (not `none`,
+  `unknown`, `all rights reserved`).
+- `exam:check` names every problem of one exam, or of every exam on the server, public and private: a glossary entry with no source or one
+  `sources.json` does not list, a term twice, a scene whose answer is not a glossary term or that names its own answer, a `terms.txt`
+  term with no entry, a question id twice, study sections that no section lists, a visibility that disagrees with the folder, and, for a public exam, a source with no
+  licence. `exam:new` and `exam:import` run the same check before they keep the exam, and remove it again when it fails.
+
+The three shipped exams cite their sources as `own words`: their text is written in the repository's own words, with a link to the page
+each entry comes from.
+
 ## Checking an exam
 
-`node --test` runs the exam validator over every folder in `exams/`. It names the file and the
+`pnpm exam:check` is the quick check, and it runs in a unit test for every shipped exam. `node --test` runs the exam validator over every folder in `exams/`. It names the file and the
 line that fails. An exam is ready when the whole run passes and `pnpm build` succeeds
 with `QUIZ_EXAM=<id>`. The validator rejects private-reading directories and stored-record shapes
 inside an exam. `scripts/build-pages.sh` also checks the exam, app and demo source trees against all
@@ -191,7 +238,7 @@ You need git and [Node 22](https://nodejs.org) with pnpm. No app code changes, o
 - [ ] Every glossary entry has a source, an official Google page or document, and its meaning was
       checked against that page.
 - [ ] Scenes are decisions with one binding constraint. A scene never names its own answer, and the
-      three wrong options are real terms from the glossary.
+      two to five wrong options are real terms from the glossary.
 - [ ] `sections.json` weights add up to 100, and `terms.txt` lists every term the exam guide names.
 - [ ] No copied course text, PDFs or logos. Short summaries in your own words, with links.
 - [ ] `node --test` passes.

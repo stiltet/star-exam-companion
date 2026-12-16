@@ -1,1 +1,8 @@
-[]
+[
+  {
+    "id": "EG",
+    "title": "Google's exam guide",
+    "url": "https://services.google.com/fh/files/misc/professional_agentic_architect_exam_guide_english.pdf",
+    "licence": "own words"
+  }
+]

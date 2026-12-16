@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { MAX_DISTRACTORS, MIN_DISTRACTORS } from "./exam-data.ts"
 
 // Exam format v2 (docs/architecture.md, section 3): the schema of each file of an exam folder. The loader and `pnpm exam:check`
 // share it, so an error names the file and the place exactly. Version 1 folders (the format before schemaVersion existed) are
@@ -83,13 +84,13 @@ export const glossarySchema = z.strictObject({
 })
 export type GlossaryYaml = z.infer<typeof glossarySchema>
 
-// scenes.json: one decision with one right term and three plausible wrong ones.
+// scenes.json: one decision with one right term and two to five plausible wrong ones.
 export const scenesSchema = z.array(
   z.strictObject({
     id: text,
     course: text.optional(),
     correct: text,
-    distractors: z.tuple([text, text, text]),
+    distractors: z.array(text).min(MIN_DISTRACTORS).max(MAX_DISTRACTORS),
     scene: text,
     constraint: text,
     guide: text.optional(),

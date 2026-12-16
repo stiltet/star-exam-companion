@@ -1,1 +1,8 @@
-[]
+[
+  {
+    "id": "Google docs",
+    "title": "Google Cloud documentation pages linked on each entry",
+    "url": "https://docs.cloud.google.com/",
+    "licence": "own words"
+  }
+]

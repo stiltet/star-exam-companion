@@ -105,7 +105,7 @@ is always visible.
       each with `renamed: [{ from: Old, to: New }]`; set `validated` to the date checked. Example: its `glossary.yaml`. Every term in
       `terms.txt` needs an entry.
    4. **Voice scenes.** `scenes.json` gets scenes that each make one decision with one binding constraint: `id`, `correct` (a glossary
-      term), three `distractors` (other glossary terms), `scene`, `constraint`, optionally `guide` and `course`. A scene never names its own
+      term), two to five `distractors` (other glossary terms; three is usual), `scene`, `constraint`, optionally `guide` and `course`. A scene never names its own
       answer. Every term in `terms.txt` must be the correct answer of at least one scene, so write the scenes for the terms in order until
       none is left. Example: its `scenes.json`. The test `quiz/lib/round.test.ts` fails for each term no scene answers.
    5. **Study sections, topics and practice questions.** `study.json` gets one section per exam section with its weight, and for each
@@ -120,6 +120,7 @@ is always visible.
 
 9. **Final checks.** All of these must pass, and each is named in the report:
    - `node --test` passes with the new exam in place.
+   - `pnpm exam:check <id>` prints `ok`: it names every problem of the exam, such as a glossary entry with no source.
    - `pnpm reading:list <id>` shows every course's lessons saved.
    - `QUIZ_EXAM=<id> pnpm build` succeeds, into its own folder (`QUIZ_DIST_DIR=.next-gate`), never over the served one.
    If any stage was left out, set `homeNotice` and `notice` in `exam.json` to the same plain statement of what is missing, as `docs/exams.md`

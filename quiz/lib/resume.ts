@@ -1,3 +1,4 @@
+import { MAX_OPTIONS } from "./exam-data.ts"
 import type { Store } from "./outbox.ts"
 import { scoped } from "./scope.ts"
 
@@ -29,7 +30,7 @@ function record(value: unknown): Record<string, unknown> | null {
 function choices(value: unknown, ids: ReadonlySet<string>): Record<string, number> {
   const out: Record<string, number> = {}
   for (const [id, choice] of Object.entries(record(value) ?? {})) {
-    if (ids.has(id) && Number.isInteger(choice) && (choice as number) >= 0 && (choice as number) < 4) out[id] = choice as number
+    if (ids.has(id) && Number.isInteger(choice) && (choice as number) >= 0 && (choice as number) < MAX_OPTIONS) out[id] = choice as number
   }
   return out
 }

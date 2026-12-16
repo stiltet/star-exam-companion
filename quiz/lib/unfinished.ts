@@ -1,9 +1,10 @@
+import { waitingFor, type Need } from "./capabilities.ts"
 import { itemsFromGlossary } from "./round.ts"
 import type { ParseResult } from "./sources.ts"
 
 // When an exam has none of the data a feature needs, so its page can say what is missing (components/unfinished-notice.tsx).
 // need: questions (Practice, the practice exam), study (Study), glossary (Glossary, Flashcards), scenes (Voice quiz).
-export type Need = "questions" | "study" | "glossary" | "scenes"
+export type { Need }
 
 export type Source = {
   study: { sections: unknown[]; questions: unknown[] }
@@ -24,4 +25,11 @@ export function isMissing(need: Need, exam: Source): boolean {
   if (need === "study") return exam.study.sections.length === 0
   if (need === "scenes") return usableScenes(exam) === 0
   return exam.glossary.ok && exam.glossary.glossary.terms.length === 0
+}
+
+// What a feature page says when its content is missing: the exam's own notice if it wrote one, else the capability table's words, so
+// no page is left empty and silent. Null when the exam has the content.
+export function noticeFor(need: Need, exam: Source & { meta: { homeNotice?: string } }): string | null {
+  if (!isMissing(need, exam)) return null
+  return exam.meta.homeNotice ?? waitingFor(need)
 }

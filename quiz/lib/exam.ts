@@ -16,13 +16,13 @@ import type { ParseResult } from "./sources.ts"
 export { DEFAULT_EXAM } from "./scope.ts"
 
 
-// One voice scene: a decision with one right term and three wrong ones that sound plausible.
+// One voice scene: a decision with one right term and two to five wrong ones that sound plausible.
 export type Scene = {
   id: string
   // The course that teaches this, when the exam has a courses list. Absent otherwise.
   course?: string
   correct: string
-  distractors: [string, string, string]
+  distractors: string[]
   scene: string
   constraint: string
   // Exam-guide section for a study-guide term the exam guide does not name.
@@ -37,7 +37,7 @@ export type ExamMeta = {
   language: string
   // Where the exam lives: public in exams/ (committed), or private in the private store (never committed or published).
   visibility: Where
-  // Shown in the page header and the About page, such as "Generative AI Leader".
+  // Shown in the page header and the About page, such as "Maths basics".
   title: string
   // The certification's full name, for the page description.
   certification: string

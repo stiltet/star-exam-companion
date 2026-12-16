@@ -14,7 +14,7 @@ const quizRoot = path.join(import.meta.dirname, "..")
 export type Layer = "core" | "adapter" | "lib" | "vendor" | "registry" | "app" | "scripts"
 
 // docs/architecture.md, "Where today's quiz/lib goes".
-const CORE = new Set(["learn", "round", "score", "questions", "exam-data", "page-id", "sources"])
+const CORE = new Set(["learn", "round", "score", "questions", "exam-data", "page-id", "sources", "capabilities"])
 const ADAPTERS = new Set(["pdf-text", "private-reading", "reading-provider", "say", "night", "night-build"])
 
 export function layerOf(file: string): Layer | null {
