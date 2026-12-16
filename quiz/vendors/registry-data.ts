@@ -8,7 +8,7 @@ export const vendors: readonly VendorManifest[] = [googleVendor]
 // What a page says when the exam names no vendor: no affiliation, no brand, nothing taken from a vendor.
 export const GENERIC_BRANDING: VendorBranding = {
   keyword: "",
-  audience: "exams",
+  audience: "any exam",
   certifications: "exams",
   disclaimer: "",
   bannerDisclaimer: "",

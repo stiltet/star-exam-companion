@@ -69,6 +69,8 @@ export function examFromFiles(files: FileSet, id: string, dir: string): Exam {
   const meta: ExamMeta = {
     id: json.id,
     title: json.title,
+    language: json.language,
+    visibility: json.visibility,
     certification: cert?.name ?? json.title,
     description: json.description,
     unnumberedLabel: json.unnumberedLabel,

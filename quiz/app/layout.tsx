@@ -84,7 +84,7 @@ export default async function RootLayout({
   const exam = activeExam().meta
   return (
     // next-themes sets the theme class on <html> before React loads, so the server's copy differs.
-    <html lang="en" suppressHydrationWarning data-exam={exam.id}>
+    <html lang={exam.language} suppressHydrationWarning data-exam={exam.id}>
       <body>
         <script dangerouslySetInnerHTML={{ __html: RESUME_SCRIPT }} />
         <div className="resume-cover"><LoadingBox kind="cover" /></div>

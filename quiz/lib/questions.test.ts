@@ -4,7 +4,7 @@ import test from "node:test"
 import { practiceItems, quizQuestions, writtenPool } from "./questions.ts"
 import { practiceProgress } from "./progress.ts"
 import { itemsFromGlossary } from "./round.ts"
-import { parseGlossary } from "./sources.ts"
+import { parseGlossary } from "../vendors/google/legacy/glossary-md.ts"
 import { testBank, testExam } from "./test-exam.ts"
 
 const parsed = testExam.glossary

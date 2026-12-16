@@ -90,7 +90,7 @@ The app is built to be accessible and neuro-friendly, so that anyone can study w
 - Everything about one exam lives in its folder, `exams/<id>/`. Questions are
   built from the exam's glossary, scenes and section weights, read at run time. One install serves
   one exam: set `QUIZ_EXAM` to its exam name. Adding an exam is adding a folder; see
-  [`docs/exams.md`](docs/exams.md).
+  [`docs/exams.md`](docs/exams.md). An exam folder in the old format 1 is refused until `pnpm exam:migrate [exam]` upgrades it in place. An exam can also be **private**: kept in `$QUIZ_PRIVATE_DIR/exams/<id>/`, outside the repository, never committed or put in the online demo; `pnpm exam:move <exam> --private|--public` moves one between the two.
 - Read Aloud parses official course HTML on the server and sends plain text to the device; its HTML parser is not shipped to browsers.
 - Answers are saved **on the device first** and then sent to the server, which appends them to
   `quiz/scores-<exam>.jsonl` on your machine. Your answers are sent nowhere else.
@@ -150,8 +150,8 @@ you pick it with `QUIZ_EXAM` when you build and start the quiz. Without it you g
 | `QUIZ_EXAM` | Exam |
 |---|---|
 | `generative-ai-leader` (default) | Google Cloud Generative AI Leader |
-| `agentic-architect` | Google Cloud Professional Agentic Architect. Read Aloud computes how many of the 8 courses of Google's learning path (`skills.google/paths/4525`, in Google's order) this server can read from its private store; it says **Unfinished** while any are unreadable. Every course is captured from Google Skills as you see it. |
-| `professional-cloud-architect` | Google Cloud Professional Cloud Architect. Its glossary, voice scenes, study topics and practice questions are written from Google's own documentation, and the exam guide's six sections carry their weights. Read Aloud counts the 17 courses of Google's learning path (`skills.google/paths/12`, in Google's order) and says **Unfinished** until the ones with reading text are captured from your own Google Skills account; six courses are labs, videos and quizzes and have no text to read. |
+| `agentic-architect` | Google Cloud Professional Agentic Architect. Read Aloud computes how many of the 8 courses of Google's learning path (learning path 4525, in Google's order) this server can read from its private store; it says **Unfinished** while any are unreadable. Every course is captured from Google Skills as you see it. |
+| `professional-cloud-architect` | Google Cloud Professional Cloud Architect. Its glossary, voice scenes, study topics and practice questions are written from Google's own documentation, and the exam guide's six sections carry their weights. Read Aloud counts the 17 courses of Google's learning path (learning path 12, in Google's order) and says **Unfinished** until the ones with reading text are captured from your own Google Skills account; six courses are labs, videos and quizzes and have no text to read. |
 
 ### Private course readings
 

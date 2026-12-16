@@ -4,7 +4,7 @@ import test from "node:test"
 import { explanationParts, explanationShown } from "./score.ts"
 import { words } from "./spoken-word.ts"
 import { itemsFromGlossary, reasonFrom, sourceText } from "./round.ts"
-import { parseGlossary } from "./sources.ts"
+import { parseGlossary } from "../vendors/google/legacy/glossary-md.ts"
 import { testBank, testExam } from "./test-exam.ts"
 
 function realItems() {

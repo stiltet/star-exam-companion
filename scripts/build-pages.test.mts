@@ -11,6 +11,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test, { type TestContext } from 'node:test';
+import { writeFileSet } from '../quiz/lib/exam-v2.ts';
+import { plainFiles } from '../quiz/lib/plain-exam-fixture.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const script = path.join(root, 'scripts/build-pages.sh');
@@ -45,13 +47,18 @@ function build(out: string, env: Record<string, string> = {}) {
 }
 
 test('it refuses to replace a folder it did not make, and leaves it alone', (t) => {
-  const out = path.join(scratch(t), 'site');
+  const base = scratch(t);
+  const out = path.join(base, 'site');
+  const temp = path.join(base, 'tmp');
   mkdirSync(out);
+  mkdirSync(temp);
   writeFileSync(path.join(out, 'precious.txt'), 'mine');
-  const run = build(out);
+  const run = build(out, { TMPDIR: temp });
   assert.notEqual(run.status, 0);
   assert.match(run.stderr, /was not made by this script/);
   assert.equal(readFileSync(path.join(out, 'precious.txt'), 'utf8'), 'mine');
+  // The script's own temporary folders (the empty private store) are removed on a refusal too.
+  assert.deepEqual(readdirSync(temp), []);
 });
 
 test('it refuses a base path that does not start with a slash', (t) => {
@@ -106,6 +113,11 @@ test(
       text: privateText,
       savedAt: '2026-01-01T00:00:00.000Z',
     }));
+    // A private exam in the same store: made up, with a title and a definition no other file holds. The demo is built from exams/ alone.
+    const privateExam = plainFiles('private-notes', 'Quartz');
+    privateExam['exam.json'] = { ...(privateExam['exam.json'] as object), visibility: 'private' };
+    privateExam['glossary.yaml'] = 'entries:\n  - term: Alpha\n    meaning: A synthetic definition that only the private exam holds, for the demo build.\n    source: N\n';
+    writeFileSet(privateExam, path.join(privateRoot, 'exams', 'private-notes'));
     const privateEnv = { QUIZ_BASE_PATH: '/demo-test', QUIZ_PRIVATE_DIR: privateRoot };
     const first = build(out, privateEnv);
     assert.equal(first.status, 0, first.stderr + first.stdout.slice(-2000));
@@ -175,6 +187,13 @@ test(
       filesUnder(out).some((file) => readFileSync(file).includes(Buffer.from(privateText))),
       false,
       'private reading text must not appear in the static build',
+    );
+    // The private exam is neither a page of the demo nor in its exam list, and none of its text is in any file.
+    assert.equal(existsSync(path.join(out, 'private-notes')), false, 'the private exam has no demo pages');
+    assert.equal(
+      filesUnder(out).some((file) => /private-notes|Quartz basics|only the private exam holds/.test(readFileSync(file, 'latin1'))),
+      false,
+      'a private exam must not appear in the static build',
     );
 
     // Every link, script and image on every page is under the base path, so none 404 on Pages.

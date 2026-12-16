@@ -40,6 +40,11 @@ fi
 # Next refuses to compile through a link that leaves its root.
 mkdir -p "$ROOT/.pages-work"
 work="$(mktemp -d "$ROOT/.pages-work/build.XXXXXX")"
+# The demo is built from exams/ alone: nothing below may see the private store, so a private exam cannot reach the build. An unset
+# QUIZ_PRIVATE_DIR would fall back to the operating system's data folder, so the build is pointed at a new empty one instead.
+# It is made with the other temporary folder, just before the trap that removes both.
+empty_store="$(mktemp -d "${TMPDIR:-/tmp}/build-pages-store.XXXXXX")"
+export QUIZ_PRIVATE_DIR="$empty_store"
 # The builds below run in the background, each in a process group of its own (set -m). An interrupt, a hang-up, a TERM or an
 # error stops them, and waits for them to end, before their folder is removed. A KILL of the script cannot be caught.
 set -m
@@ -48,14 +53,14 @@ pids=()
 cleanup() {
   for pid in ${pids[@]+"${pids[@]}"}; do kill -TERM -- "-$pid" 2>/dev/null || true; done
   for pid in ${pids[@]+"${pids[@]}"}; do wait "$pid" 2>/dev/null || true; done
-  rm -rf "$work"
+  rm -rf "$work" "$empty_store"
 }
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 129' HUP
 trap 'exit 143' TERM
 
-rsync -a --exclude node_modules --exclude '.next*' --exclude 'scores*' --exclude 'active-exam.json' --exclude '.env*' "$ROOT/quiz/" "$work/quiz/"
+rsync -a --exclude node_modules --exclude '.next*' --exclude '/scores*' --exclude 'active-exam.json' --exclude '.env*' "$ROOT/quiz/" "$work/quiz/"
 cp -R "$ROOT/exams" "$work/exams"
 
 # The demo's pages replace the three that need the local server; what needs a server goes.

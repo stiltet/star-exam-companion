@@ -3,37 +3,12 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import test, { after } from "node:test"
-import { examFromFiles, writeFileSet, type FileSet } from "./exam-v2.ts"
+import { examFromFiles, writeFileSet } from "./exam-v2.ts"
+import { plainFiles } from "./plain-exam-fixture.ts"
 import { listExams } from "./exam.ts"
 
 const scratch = mkdtempSync(path.join(tmpdir(), "exam-plain-"))
 after(() => rmSync(scratch, { recursive: true, force: true }))
-
-// An exam that is not a certification: no certification block, no vendor, no section weights and nothing to read aloud. The exams
-// are made up, two of them with different subjects, so nothing a real exam holds is baked into the proof.
-function plainFiles(id: string, subject: string): FileSet {
-  return {
-    "exam.json": {
-      schemaVersion: 2,
-      id,
-      title: `${subject} basics`,
-      description: `A made-up ${subject} exam.`,
-      language: "en",
-      kind: "school",
-      visibility: "public",
-      officialSources: "The teacher's own notes.",
-      unnumberedLabel: "Notes",
-      links: [],
-      practice: { questions: 5, minutes: 10 },
-    },
-    "sections.json": [{ id: "1", title: "One", studySections: ["one"] }, { id: "2", title: "Two", studySections: [] }],
-    "sources.json": [{ id: "N", title: "Notes", url: "https://example.com/notes", licence: "Written in the author's own words." }],
-    "glossary.yaml": "entries:\n  - term: Alpha\n    meaning: The first.\n    source: N\n",
-    "scenes.json": [],
-    "study.json": { sections: [{ id: "one", title: "One", weight: 100, description: "The first section.", topics: [] }], questions: [] },
-    "terms.txt": "Alpha\n",
-  }
-}
 
 for (const [id, subject] of [["plain-maths", "Maths"], ["plain-history", "History"]] as const) {
   test(`${id}: an exam with no certification, vendor or reading loads and names no official pages`, () => {
@@ -71,8 +46,8 @@ test("the exam list carries an exam's achievement and leaves it out for an exam 
   writeFileSet(withAward, path.join(scratch, "exams", "plain-maths"))
   writeFileSet(plainFiles("plain-history", "History"), path.join(scratch, "exams", "plain-history"))
   assert.deepEqual(listExams(scratch), [
-    { id: "plain-history", title: "History basics" },
-    { id: "plain-maths", title: "Maths basics", achievement: { issuer: "The board", result: "Passed June 2026" } },
+    { id: "plain-history", title: "History basics", visibility: "public" },
+    { id: "plain-maths", title: "Maths basics", visibility: "public", achievement: { issuer: "The board", result: "Passed June 2026" } },
   ])
 })
 
@@ -91,6 +66,13 @@ test("the footer keeps its exam page entry for an exam with no exam page and say
 test("the page description names a certification only for an exam that has one", () => {
   const layout = readFileSync(path.join(quizRoot, "app", "layout.tsx"), "utf8")
   assert.match(layout, /exam\.examPage !== undefined \? `the \$\{exam\.certification\} certification` : exam\.title/)
+})
+
+test("an exam's language is the language its exam.json names, for the page's html lang", () => {
+  const files = plainFiles("plain-maths", "Maths")
+  const json = { ...(files["exam.json"] as object), language: "sv" }
+  assert.equal(examFromFiles({ ...files, "exam.json": json }, "plain-maths", "/scratch/plain-maths").meta.language, "sv")
+  assert.equal(examFromFiles(plainFiles("plain-history", "History"), "plain-history", "/scratch/plain-history").meta.language, "en")
 })
 
 test("the Certification keyword is added only for an exam that has a certification page", () => {

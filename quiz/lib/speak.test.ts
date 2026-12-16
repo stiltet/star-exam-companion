@@ -4,7 +4,7 @@ import test from "node:test"
 import { acceptSpeak, clipsToEvict, MAX_CACHED_CLIPS, MAX_SPEAK_CHARS, speechFileName, speechKey, voiceIndex, voiceKeys, voiceText } from "./speak.ts"
 import { itemsFromGlossary } from "./round.ts"
 import { answerAloud, explanationParts, questionClips, saidHeading, speakable } from "./score.ts"
-import { parseGlossary } from "./sources.ts"
+import { parseGlossary } from "../vendors/google/legacy/glossary-md.ts"
 import { testBank, testExam } from "./test-exam.ts"
 
 test("every line the Voice Quiz can say has a key, and only those lines do", () => {

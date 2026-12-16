@@ -1,12 +1,11 @@
 import { createHash, randomUUID } from "node:crypto"
 import type { Dirent } from "node:fs"
 import { chmod, lstat, mkdir, readFile, readdir, realpath, rename, rm, stat, writeFile } from "node:fs/promises"
-import { homedir } from "node:os"
 import path from "node:path"
 import { repoRoot } from "./exam.ts"
+import { ID_PATTERN, isExamId, privateStoreRoot } from "./exam-roots.ts"
 import { PRIVATE_PAGE_ID } from "./page-id.ts"
 
-const EXAM_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const COURSE_ID = /^\d+$/
 const PAGE_ID = PRIVATE_PAGE_ID
 const MAX_TITLE_CHARS = 500
@@ -103,18 +102,7 @@ async function physicalPath(candidate: string): Promise<string> {
 }
 
 function configuredRoot(): string {
-  const configured = process.env.QUIZ_PRIVATE_DIR
-  if (configured !== undefined && !path.isAbsolute(configured)) {
-    throw new Error("QUIZ_PRIVATE_DIR must be an absolute path.")
-  }
-  if (configured) return path.resolve(configured)
-  const base = process.platform === "darwin"
-    ? path.join(homedir(), "Library", "Application Support")
-    : process.platform === "win32"
-      ? process.env.APPDATA || path.join(homedir(), "AppData", "Roaming")
-      : process.env.XDG_DATA_HOME || path.join(homedir(), ".local", "share")
-  if (!path.isAbsolute(base)) throw new Error("The operating-system data directory must be an absolute path.")
-  return path.join(base, "star-exam-companion", "private-reading")
+  return privateStoreRoot()
 }
 
 async function checkedRoot(): Promise<string> {
@@ -144,7 +132,7 @@ export async function assertPrivateReadingOutsideRepo(repositoryRoot: string): P
 }
 
 function courseDirectory(root: string, examId: string, courseId: string): string {
-  if (!EXAM_ID.test(examId)) throw new Error("The private reading exam id is invalid.")
+  if (!isExamId(examId)) throw new Error("The private reading exam id is invalid.")
   if (!COURSE_ID.test(courseId)) throw new Error("The private reading course id is invalid.")
   return path.join(root, examId, courseId)
 }
@@ -259,7 +247,9 @@ export async function allPrivateReadings(): Promise<PrivateReadingRecord[]> {
     return entries.filter((entry) => entry.isDirectory() && pattern.test(entry.name)).map((entry) => entry.name)
   }
   const records: PrivateReadingRecord[] = []
-  for (const exam of await directories(root, EXAM_ID)) {
+  for (const exam of await directories(root, ID_PATTERN)) {
+    // The private exams sit in the same store: their folder is not an exam's readings.
+    if (!isExamId(exam)) continue
     for (const course of await directories(path.join(root, exam), COURSE_ID)) {
       records.push(...await readPrivateReadings(exam, course))
     }

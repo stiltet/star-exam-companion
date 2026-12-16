@@ -4,7 +4,7 @@ import { acceptAnswer, acceptBatch, examSeconds, MAX_BATCH, storeAnswers } from 
 import type { ScoreLine } from "./learn.ts"
 import { readFileSync } from "node:fs"
 import { itemsFromGlossary } from "./round.ts"
-import { parseGlossary } from "./sources.ts"
+import { parseGlossary } from "../vendors/google/legacy/glossary-md.ts"
 import { practiceItems, writtenPool } from "./questions.ts"
 import { testBank, testExam } from "./test-exam.ts"
 

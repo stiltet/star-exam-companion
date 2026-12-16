@@ -16,6 +16,8 @@
     "gate:unit": "cd .. && pnpm gate:unit",
     "gate:browser": "cd .. && pnpm gate:browser",
     "lint": "eslint .",
+    "exam:migrate": "node scripts/exam-migrate.mts",
+    "exam:move": "node scripts/exam-move.mts",
     "reading:crawl": "node scripts/reading-crawl.mts",
     "reading:list": "node scripts/reading-list.mts",
     "reading:prune": "node scripts/reading-prune.mts",

@@ -194,3 +194,13 @@ test("the index is used from 50 captured parts up, and finds a leak the same way
     assert.equal(leakIn(clean, "/nowhere", captured), null, `${count} parts, clean file`)
   }
 })
+
+// The build leaves out only the quiz folder's own top-level score files, so a score-named file anywhere deeper is copied and checked.
+test("the static privacy guard checks a score-named file below the quiz folder's top level, which the build copies", (t) => {
+  const { root, text, run } = fixture(t)
+  mkdirSync(path.join(root, "quiz", "nested"), { recursive: true })
+  writeFileSync(path.join(root, "quiz", "nested", "scores.jsonl"), text)
+  const result = run()
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /contain text from the private reading store/)
+})

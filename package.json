@@ -15,6 +15,8 @@
     "gate:unit": "mkdir -p temp/gate && node --test --test-reporter=spec --test-reporter=./quiz/e2e/time-reporter.mjs --test-reporter-destination=stdout --test-reporter-destination=temp/gate/unit.json",
     "gate:browser": "pnpm e2e",
     "lint": "pnpm --dir quiz lint",
+    "exam:migrate": "pnpm --dir quiz exam:migrate",
+    "exam:move": "pnpm --dir quiz exam:move",
     "reading:crawl": "pnpm --dir quiz reading:crawl",
     "reading:list": "pnpm --dir quiz reading:list",
     "reading:prune": "pnpm --dir quiz reading:prune",

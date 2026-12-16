@@ -21,7 +21,7 @@ invented: content with no official source is left out and named in the exam's `h
 
 | File | What it holds |
 |---|---|
-| `exam.json` | `schemaVersion` (2), `id` (the folder name), `title`, `description` (a short description, shown on the home page above Exam Structure), `language` (a language tag such as `en`), `kind` (`certification`, `course`, `school`, `notes` or `other`), `visibility` (`public`; a private exam lives outside the repository), `officialSources` (what counts as official for this exam's subject), `vendor` (optional: the id of the vendor the exam belongs to, the name of a folder under `quiz/vendors/` such as `google`, kept as `meta.vendor` for the vendor-specific parts of the app; an exam with no vendor is generic and leaves it out), `certification` (optional: `name` and the https links `examPage`, `examGuide` and `learningPath`, the last being the home page button; an exam with no certification shows no exam page or learning path, and says so where they would be), `achievement` (optional: what the app's author achieved on this exam, `issuer` and `result` such as "Passed October 2026", listed under Certifications on the About page; an exam without one is left out of that list), `keywords` (optional: extra search keywords for the page metadata), `unnumberedLabel` (the Glossary and Flashcards group for a term the guide does not number, such as "Study guide"), `homeNotice` (optional: a plain statement that the exam is unfinished, shown as a yellow note on Home and on each of Study, Practice, Test exam, Glossary, Flashcards and Voice quiz whose data the exam does not have yet), `notice` (optional: the same statement for the online demo's Read Aloud page; an exam with a `notice` may have no glossary entries; the local Read Aloud page computes its own note from the courses it can read), `links` (extra footer links, https only), `notAsked` (optional: glossary terms no scene asks), and `practice` (the Test exam's `questions` and `minutes`, as the real exam's). A key that is not listed is refused. |
+| `exam.json` | `schemaVersion` (2), `id` (the folder name), `title`, `description` (a short description, shown on the home page above Exam Structure), `language` (a language tag such as `en`), `kind` (`certification`, `course`, `school`, `notes` or `other`), `visibility` (`public` in `exams/`, or `private` in the private store: see "Private exams"), `officialSources` (what counts as official for this exam's subject), `vendor` (optional: the id of the vendor the exam belongs to, the name of a folder under `quiz/vendors/` such as `google`, kept as `meta.vendor` for the vendor-specific parts of the app; an exam with no vendor is generic and leaves it out), `certification` (optional: `name` and the https links `examPage`, `examGuide` and `learningPath`, the last being the home page button; an exam with no certification shows no exam page or learning path, and says so where they would be), `achievement` (optional: what the app's author achieved on this exam, `issuer` and `result` such as "Passed October 2026", listed under Certifications on the About page; an exam without one is left out of that list), `keywords` (optional: extra search keywords for the page metadata), `unnumberedLabel` (the Glossary and Flashcards group for a term the guide does not number, such as "Study guide"), `homeNotice` (optional: a plain statement that the exam is unfinished, shown as a yellow note on Home and on each of Study, Practice, Test exam, Glossary, Flashcards and Voice quiz whose data the exam does not have yet), `notice` (optional: the same statement for the online demo's Read Aloud page; an exam with a `notice` may have no glossary entries; the local Read Aloud page computes its own note from the courses it can read), `links` (extra footer links, https only), `notAsked` (optional: glossary terms no scene asks), and `practice` (the Test exam's `questions` and `minutes`, as the real exam's). A key that is not listed is refused. |
 | `sections.json` | The exam sections: `[{ id, title, weight, studySections }]`. `id` is the exam-guide section number, `weight` its share in percent (give every section one or none; none splits the exam equally), and `studySections` the ids of the study sections in `study.json` that belong to it. |
 | `sources.json` | The sources a glossary entry can cite: `[{ id, title, url, licence? }]`. An entry's `source` starts with one of these ids (`SG p.3` cites `SG`), or holds a link in parentheses. |
 | `glossary.yaml` | `validated` (the day the whole glossary was last read against its sources) and `entries`: one per term, `{ term, meaning, guides, source, examNames?, renamed? }`, each with its source: an official page or document. Never invent a definition. `renamed` lists `{ from, to }` pairs, so a renamed product's two entries point at each other. |
@@ -32,7 +32,8 @@ invented: content with no official source is left out and named in the exam's `h
 
 Every file is checked against a zod schema (`quiz/lib/exam-schema.ts`) when the exam loads, and an error names the file and the
 place, such as `Exam sample: study.json questions.0: correctIndex is past the last option`. An exam folder without a `schemaVersion`
-(format 1: `glossary.md`, `sections.md`, `courses.json`) still loads; `quiz/vendors/google/legacy/migrate.ts` turns one into the files above.
+(format 1: `glossary.md`, `sections.md`, `courses.json`) is refused until `pnpm exam:migrate [exam]` upgrades it in place to the files above;
+with no name it upgrades every format 1 exam in `exams/`.
 
 An exam that has an official course to read aloud has a `reading.json`:
 `{ source, path, bundleBase, courses: [{ id, template, title, provider?, folder?, format? }] }`. `path` is
@@ -84,6 +85,26 @@ sections.json".
 - A scene never names its own answer, and each answer is a glossary term.
 - Section weights add up to 100.
 - Google's course text, PDFs and logos are not copied in.
+
+## Private exams
+
+An exam is public or private. A **public** exam is committed in `exams/<id>/`. A **private** exam is never committed, built or published: it
+lives in `$QUIZ_PRIVATE_DIR/exams/<id>/`, beside the private readings, on the machine that holds the store (without `QUIZ_PRIVATE_DIR`, the
+operating system's data folder, as for the readings). The quiz lists both kinds together and studies them the same way.
+
+- `exam.json` says `visibility`, and the folder it is in must agree, both ways: a private exam inside `exams/`, or a public one in the
+  store, is not listed and is refused when loaded. An id found in both roots is refused too.
+- The store must be outside the repository. A store inside one, or in a folder with a `.git`, gives no private exams, and neither does a store
+  whose `exams` folder is a link into one. The name `exams` is the store's own folder, so no exam can be called that.
+- The online demo is built from `exams/` alone: `scripts/build-pages.sh` refuses a private exam inside `exams/`, never reads the store's
+  exams, and fails if a private exam's text is found in a source file.
+- `pnpm exam:move <exam> --private` or `--public` moves an exam between the two and rewrites its `visibility`. A move to public first
+  checks that every source in `sources.json` says what lets it be published (a `licence`, or "own words" when the text is the author's
+  own) and that no private reading text or store path is in the exam, and refuses on any problem. The exam is copied to a staging folder
+  beside its destination, every check runs on that copy, and only then is it renamed into place and the old folder removed, so a
+  failed move leaves the exam where it was and the checks cover exactly what is published. A private exam's folders and files are
+  made readable by their owner alone. A move to private of an exam that was committed leaves its removal to commit, and earlier
+  commits still hold it. `pnpm exam:migrate` takes exam names only and refuses any option.
 
 ## Checking an exam
 
